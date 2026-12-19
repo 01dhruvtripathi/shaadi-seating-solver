@@ -17,7 +17,7 @@ When the real world breaks a plan, two features rescue planners. First, turning 
 
 Under the hood, the entire backend is pure Python 3.12 stdlib (0-byte `requirements.txt`) defined in AWS SAM for `ap-south-1`: **Amplify Hosting** serves the React/Vite app to a throttled **HTTP API Gateway** (10 req/s, burst 20, strict CORS) covering six routes (`GET /health`, `POST /events`, `POST /events/seed-demo`, `POST /solve`, `POST /repair`, `GET /plan/{eventId}`). Requests execute an **Express Step Functions** workflow (`Map` ×5 parallel 1769 MB `SolveWorker` Lambdas capped at reserved concurrency 5, `PickBest`, `Choice` `hv == 0`, `SavePlan` or `ExplainConflict`) backed by on-demand **DynamoDB** single-table storage, a 5-minute **EventBridge Scheduler** warmer, and **CloudWatch** alarms with 7-day logs. At sustained saturation, `SolveWorker` compute alone is `~$0.52/hr` (`5 × 1769/1024 × 3600 × $0.0000166667 = $0.518/hr`) and total `10 req/s` (`36k req/hr`) worst-case across HTTP API, SFN Express, Lambda, and DynamoDB is `~$0.94–$1.09/hr` outside free tier (estimates; `$0.00` inside free tier).
 
-Quality is backed by measured tests: 90/90 pytest (91% coverage), 10,000-move delta fuzzing (`max_hv_err = 0`), 2.24× faster optimization than v1 (`10.24 → 4.58 ms/1k` moves), 12/12 scale tests up to 500 guests (max 0.508s), 1,000/1,000 Python-to-TypeScript rule parity, 44/44 Vitest, 11/11 Playwright E2E, and 22/22 axe-core screens with zero serious or critical issues. Live AWS deployment is scripted via `scripts/test_live.py` and ready once credentials are provided; an honest lazy-loaded offline sample keeps read-only exploration working if the API is unreachable.
+Quality is backed by measured tests: 91/91 pytest (91% coverage), 10,000-move delta fuzzing (`max_hv_err = 0`), 2.24× faster optimization than v1 (`10.24 → 4.58 ms/1k` moves), 12/12 scale tests up to 500 guests (max 0.508s), 1,000/1,000 Python-to-TypeScript rule parity, 44/44 Vitest, 11/11 Playwright E2E, and 22/22 axe-core screens with zero serious or critical issues. Live AWS deployment is scripted via `scripts/test_live.py` and ready once credentials are provided; an honest lazy-loaded offline sample keeps read-only exploration working if the API is unreachable.
 <!-- MAIN_PROSE_END -->
 
 ---
@@ -29,5 +29,5 @@ Quality is backed by measured tests: 90/90 pytest (91% coverage), 10,000-move de
 - **Optimization:** Pure-Python simulated annealing across 3 flavors (Comfort-first, Family-together, Fewest-changes) cuts violations from 16 (list-order) to 0.
 - **Rescue flows:** Late RSVP repair seats a 5-guest family at warm **T28** (4 moved, 0 frozen); Heater-Off conflict explainer diagnoses 14/0 deficits and ranks 4 fixes.
 - **AWS (`ap-south-1`):** Amplify, HTTP API (10/20 throttle), Lambda (pure stdlib), Step Functions Express (`Map` ×5), DynamoDB, EventBridge warmer, CloudWatch.
-- **Quality:** 90/90 pytest, 1,000/1,000 rule parity, 44/44 Vitest, 11/11 Playwright, 0 serious/critical axe issues.
+- **Quality:** 91/91 pytest, 1,000/1,000 rule parity, 44/44 Vitest, 11/11 Playwright, 0 serious/critical axe issues.
 <!-- SHORT_BULLETS_END -->

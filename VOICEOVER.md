@@ -1,49 +1,49 @@
-# Voiceover Script — Shaadi Seating Solver (2:50 / 170s)
+# Voiceover Script — Shaadi Seating Solver (Synced to Real Clip Durations: `2:04.64`)
 
-8 crisp scenes timed to **170 seconds (`2:50`)** at a calm pace (~130–145 words/minute). Plain, direct words; zero filler.
+8 scenes synced directly to the **exact measured lengths** of `assets/video/01_*.webm` – `08_*.webm` (**`124.64s` / `2:04.64`** total). Every scene is written to fit comfortably **under 140 words/minute** (`118.9` wpm overall). Pair with a **20-second manual AWS Step Functions console recording** (see [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md)) for a final video of **~`2:25`** (safely under the 3:00 limit).
 
-| Scene | Time | Duration | Focus |
-| ---: | --- | ---: | --- |
-| 1 | `0:00–0:15` | 15s | Hook — winter wedding seating pain |
-| 2 | `0:15–0:40` | 25s | Load + Solve 400 guests |
-| 3 | `0:40–1:05` | 25s | Rules held & Why here? |
-| 4 | `1:05–1:25` | 20s | Before / after compare |
-| 5 | `1:25–1:50` | 25s | Heater-off conflict & fix |
-| 6 | `1:50–2:15` | 25s | Late RSVP ripple & place cards |
-| 7 | `2:15–2:40` | 25s | AWS panel & Step Functions |
-| 8 | `2:40–2:50` | 10s | Close + live URL placeholder |
-| **Total** | **`0:00–2:50`** | **`170s`** | |
+| Scene | Clip File | Real Time | Duration | Spoken Words | Pace (wpm) | Focus |
+| ---: | --- | --- | ---: | ---: | ---: | --- |
+| 1 | `01_problem_hook.webm` | `0:00.0–0:07.0` | 7.00s | 15 | 129 | Hook — winter wedding pain |
+| 2 | `02_load_and_solve.webm` | `0:07.0–0:21.4` | 14.44s | 28 | 116 | Load + solve 400 guests |
+| 3 | `03_rules_held_why_here.webm` | `0:21.4–0:34.8` | 13.40s | 27 | 121 | Rules held & Why here? |
+| 4 | `04_compare_before_after.webm` | `0:34.8–0:46.9` | 12.08s | 25 | 124 | Before / after compare |
+| 5 | `05_heater_off_conflict.webm` | `0:46.9–1:08.6` | 21.68s | 43 | 119 | Heater-off conflict & fix |
+| 6 | `06_late_rsvp_ripple.webm` | `1:08.6–1:24.8` | 16.24s | 31 | 115 | Late RSVP ripple & place cards |
+| 7 | `07_aws_panel.webm` | `1:24.8–1:52.8` | 27.96s | 56 | 120 | AWS panel, cost & `#judge` |
+| 8 | `08_close.webm` | `1:52.8–2:04.6` | 11.84s | 22 | 112 | Close + live URL slot |
+| **Total** | **`video/master_silent.mp4`** | **`0:00.0–2:04.6`** | **`124.64s`** | **247** | **119** | *(+ ~20s manual SFN clip = ~`2:25`)* |
 
 ---
 
-### Scene 1 — Hook (`0:00–0:15`, 15s)
+### Scene 1 — Hook (`0:00.0–0:07.0`, 7.00s)
 
-Winter Indian weddings make seating 400 guests stressful. Grandparents need warmth away from cold doors. Wheelchair users need wide aisle tables. Two feuding uncles cannot sit together. One late RSVP ruins printed cards. Meet Shaadi Seating Solver.
+Winter weddings make seating 400 guests brutal: cold elders, wheelchairs, feuding uncles, and late RSVPs.
 
-### Scene 2 — Load & Solve (`0:15–0:40`, 25s)
+### Scene 2 — Load & Solve (`0:07.0–0:21.4`, 14.44s)
 
-This demo pavilion holds 420 seats across 42 tables, including two Reserve tables, two patio heaters, doors, and windows. Click Try the demo wedding and five parallel runs return three valid layouts in under a second of compute: Comfort-first, Family-together, and Fewest-changes — all with zero rules broken. You can switch between English and Hindi while guest names stay untouched.
+Forty-two tables, two heaters, doors, and windows. Click Try the demo wedding and five parallel runs return three valid plans with zero rules broken — plus English and Hindi.
 
-### Scene 3 — Rules Held / Why Here (`0:40–1:05`, 25s)
+### Scene 3 — Rules Held / Why Here (`0:21.4–0:34.8`, 13.40s)
 
-Every seat comes with a clear reason, with no AI guesswork. Search for Chacha to open Why here? and see the feud line keeping Ramesh Sharma apart from Suresh Verma. Quick checks show all 14 elders warm in Comfort-first and all six wheelchair guests seated at accessible central-aisle tables.
+Search Chacha to open Why here? See the exact feud arc separating both uncles, all fourteen elders warm, and six wheelchair guests on the central accessible aisle.
 
-### Scene 4 — Before / After Compare (`1:05–1:25`, 20s)
+### Scene 4 — Before / After Compare (`0:34.8–0:46.9`, 12.08s)
 
-Click Compare with simple seating to test naive list order on the same 400 guests. Simple seating breaks 16 hard rules: seven draughty elders, six wheelchair errors, three feud clashes, and 27 split families. Our solver breaks zero rules and keeps all 14 elders warm.
+Compare against naive list-order seating: simple seating breaks sixteen hard rules and splits twenty-seven families. Our solver breaks zero and keeps all fourteen elders warm.
 
-### Scene 5 — Heater-Off Conflict (`1:25–1:50`, 25s)
+### Scene 5 — Heater-Off Conflict (`0:46.9–1:08.6`, 21.68s)
 
-Now turn both heaters off to see what happens when reality changes. Instead of returning a broken chart, the solver explains the exact shortfall: 14 elders need non-draughty seats and zero are available. It ranks four concrete fixes. Click Apply Fix to turn heaters back on and return to zero violations.
+Turn both heaters off to stress-test reality. Instead of returning a broken chart, the solver explains the exact shortfall — fourteen elders need non-draughty seats and zero are available — then ranks four concrete fixes. One click restores the heaters and clears every rule break.
 
-### Scene 6 — Late RSVP Ripple (`1:50–2:15`, 25s)
+### Scene 6 — Late RSVP Ripple (`1:08.6–1:24.8`, 16.24s)
 
-Lock your printed cards, then add the late five-guest Kulkarni family, including a 74-year-old elder and two kids. Preview who moves first. The repair keeps the entire family together at warm table T28 by moving only four guests and zero locked cards. Then preview all 42 place cards or copy a WhatsApp summary.
+Lock printed cards, then add the late five-guest Kulkarni family. Preview who moves first. Repair keeps them together at warm table T28 by moving only four guests and zero locked cards.
 
-### Scene 7 — AWS Panel & Step Functions (`2:15–2:40`, 25s)
+### Scene 7 — AWS Panel & `#judge` (`1:24.8–1:52.8`, 27.96s)
 
-Open How this runs on AWS to trace the serverless pipeline in ap-south-1: Amplify, throttled HTTP API, Python 3.12 Lambdas, Step Functions Express fanning out five parallel seeds, DynamoDB single-table storage, a five-minute warmer, and CloudWatch alarms. Even estimated per-solve cost is shown with the formula right beside measured stage timings.
+Open How this runs on AWS to trace the ap-south-1 pipeline: Amplify, throttled HTTP API, pure-stdlib Python 3.12 Lambdas, Step Functions Express fanning out five parallel seeds, DynamoDB single-table storage, EventBridge warmer, and CloudWatch alarms — plus real stage timings and estimated cost. Then open the judge page to verify all six live proofs in one click.
 
-### Scene 8 — Close (`2:40–2:50`, 10s)
+### Scene 8 — Close (`1:52.8–2:04.6`, 11.84s)
 
-Ninety passing tests, exact Python-to-browser rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver at `<LIVE_AMPLIFY_URL>` — keeping every family warm and happily seated.
+Over ninety automated tests, exact rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver at `<AMPLIFY_URL_AFTER_DEPLOY>` — keeping every family warm.

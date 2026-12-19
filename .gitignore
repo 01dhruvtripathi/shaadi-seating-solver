@@ -37,3 +37,5 @@ Thumbs.db
 .vscode/
 .idea/
 *.log
+frontend-dist.zip
+docs/step-functions-run.txt

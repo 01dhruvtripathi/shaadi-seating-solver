@@ -12,10 +12,10 @@
 | **Tagline / One-Liner** | `Deterministic winter-wedding seating optimizer for 400 guests on serverless AWS — elders warm, wheelchairs accessible, feuding uncles apart, late RSVPs repaired around printed cards.` |
 | **Short Summary (`< 120` words)** | Paste the **Short Bullet Version** from [`WRITEUP.md`](WRITEUP.md) |
 | **Full Project Description (`< 600` words)** | Paste the **Main Writeup** from [`WRITEUP.md`](WRITEUP.md) |
-| **Live Demo URL** | `<LIVE_AMPLIFY_URL>` *(placeholder — fill after Amplify deploy, e.g. `https://master.<app-id>.amplifyapp.com`)* |
-| **Judge Fast-Path URL** | `<LIVE_AMPLIFY_URL>#judge` |
-| **Demo Video URL (`≤ 3:00`)** | `<YOUTUBE_OR_LOOM_URL>` *(placeholder — Public/Unlisted, tested in incognito; follow [`VOICEOVER.md`](VOICEOVER.md) & [`SHOTLIST.md`](SHOTLIST.md))* |
-| **GitHub Repository URL** | `<PUBLIC_GITHUB_REPO_URL>` *(placeholder — confirm repo is Public & secret-free)* |
+| **Live Demo URL** | `<AMPLIFY_URL_AFTER_DEPLOY>` *(slot — fill after manual Amplify zip deploy, e.g. `https://main.<app-id>.amplifyapp.com`)* |
+| **Judge Fast-Path URL** | `<AMPLIFY_URL_AFTER_DEPLOY>#judge` |
+| **Demo Video URL (`≤ 3:00`)** | `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(slot — Public/Unlisted, tested in incognito; follow [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) + [`VOICEOVER.md`](VOICEOVER.md))* |
+| **GitHub Repository URL** | `<PUBLIC_GITHUB_REPO_URL>` *(slot — no git remote configured yet; push `master` + tags and make Public)* |
 | **GitHub Topics** | Paste all 16 lines from [`github-topics.txt`](github-topics.txt) |
 | **License** | `MIT` ([`LICENSE`](LICENSE)) |
 | **AWS Region** | `ap-south-1` (Mumbai) |
@@ -51,11 +51,7 @@
   Also open `<LIVE_AMPLIFY_URL>#judge`, run all 6 proofs, verify `API online · Xms` header badge, `How this runs on AWS` stage timings + ARN link, `POST /events` share link reload (`?event=shaadi-...`), and confirm EventBridge warmer pings appear in CloudWatch.
 - [ ] **Record & upload demo video (`2:50`, `≤ 3:00`):** Follow [`VOICEOVER.md`](VOICEOVER.md) + [`SHOTLIST.md`](SHOTLIST.md) at 1920×1080; verify `<YOUTUBE_OR_LOOM_URL>` opens cleanly in an **incognito** window.
 - [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill every field in Section 1, replace all 3 placeholders (`<LIVE_AMPLIFY_URL>`, `<YOUTUBE_OR_LOOM_URL>`, `<PUBLIC_GITHUB_REPO_URL>`), attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.
-- [ ] **Post-judging teardown (ONLY after judging ends!):**
-  ```bash
-  sam delete --stack-name shaadi-seating-solver --region ap-south-1
-  ```
-  Plus delete the Amplify app in AWS Console and confirm zero active billable resources in Billing Console.
+- [ ] **Post-judging teardown (ONLY after judging ends!):** Run `bash scripts/teardown.sh` (reads stack name + Amplify App ID from `LIVE_LOG.md`, prompts for `DELETE`), or run `sam delete --stack-name shaadi-seating-solver --region ap-south-1` and delete the Amplify app in AWS Console. Confirm zero active billable resources in Billing Console.
 
 ---
 
