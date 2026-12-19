@@ -4,7 +4,7 @@ Seat 400 winter-wedding guests safely — grandparents warm, wheelchairs accessi
 
 > **Live Demo:** `<AMPLIFY_URL_AFTER_DEPLOY>` (Judge Fast-Path: `<AMPLIFY_URL_AFTER_DEPLOY>#judge`)  
 > **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>`  
-> **Release:** **`v4-win`** (branch `win`; rollback tags: **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**) · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
+> **Release:** **`v5-live`** *(AWS live deploy blocked on missing local credentials; see [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`HUMAN_TODO.md`](HUMAN_TODO.md); rollback tags: **`v4-audited`**, **`v4-win`**, **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**)* · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
 > *No fake URLs or ARNs are listed here. Live AWS deploy is pending human AWS credentials — see [HUMAN_TODO.md](HUMAN_TODO.md). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
 
 ---
@@ -105,8 +105,8 @@ Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `ma
 | Naive list-order baseline vs solver | Naive: **`16` hard violations** (`elder_draughty: 7`, `feud: 3`, `wheelchair_inaccessible: 6`), `2/14` warm, `27/110` families split vs Solver: **`0` hard violations**, `14/14` warm (`comfort`), `0` split (`family`) | [`BENCHMARK.md`](BENCHMARK.md) (`v4-win`) |
 | Scale matrix & T3/T4 | **`12/12`** scale (`100–500` × `8/10/12`, max **`0.508s ≤ 9.0s`**); T3 Late RSVP **`15/15`** `hv=0, mv=4, frz=0, late=['T28']` (`7–8 ms`); T4 auto-apply **`3/3`** `hv=0` | [`BENCHMARK.md`](BENCHMARK.md) (`v4-win`) |
 | Backend contract & IaC (`v4-win`) | `stage_backend.py`: `20` files (`765.1 KB`); `sam validate --lint` **exit 0**; `cfn-lint` **exit 0**; backend contract pytest **`33/33` passed** (`76.31s`) | [`WIN_LOG.md`](WIN_LOG.md) |
-| Frontend build & bundle (`v4-win`) | `tsc --noEmit && vite build` PASS; entry `index-B6x1RXrE.js` **`345.23 kB` raw / `102.74 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `618.92 kB` raw (`171.91 kB` gzip) | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
-| Full `v4-win` regression gate | **`90/90` pytest** (`91%` coverage), **`44/44` Vitest** (6 files, incl. **`1,000/1,000`** Python↔TS rule parity & **`269/269`** EN/HI keys), **`11/11` Playwright E2E** (3 specs), **`22/22` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
+| Frontend build & bundle (`v4-audited`) | `tsc --noEmit && vite build` PASS; entry `index-BYvK8zYV.js` **`346.10 kB` raw / `102.93 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `619.79 kB` raw (`172.12 kB` gzip) | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
+| Full `v4-audited` regression gate | **`91/91` pytest** (`91%` coverage), **`44/44` Vitest** (6 files, incl. **`1,000/1,000`** Python↔TS rule parity & **`269/269`** EN/HI keys), **`11/11` Playwright E2E** (3 specs), **`22/22` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
 
 ---
 
