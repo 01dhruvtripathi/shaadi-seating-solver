@@ -3,7 +3,7 @@
 **Date:** `2026-12-19T19:09Z` (`2026-12-20 00:39 +05:30`, branch `master`, base `9729ec1` / `v4-audited` at `09fd3bc`)  
 **Release Status:** **Live AWS Deploy (`ap-south-1`), Backend Smoke, EventBridge Warmer, Live Playwright E2E/Axe & Live Silent Video: PASS**
 
-> Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo URL (no remote configured yet) and Video URL (pending human voiceover + upload) remain explicit slots — see [HUMAN_TODO.md](HUMAN_TODO.md).
+> Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo (`https://github.com/01dhruvtripathi/shaadi-seating-solver`) is currently Private and ready for push + Public visibility after verification; Demo Video URL (pending human voiceover + upload) remains an explicit slot — see [HUMAN_TODO.md](HUMAN_TODO.md).
 
 ## 1. Live Deployment Summary (`ap-south-1` Mumbai)
 
@@ -21,15 +21,15 @@
 | CloudWatch Alarms (`3/3`) | **`OK`** — `shaadi-seating-solver-api-5xx` (`>3`), `sfn-failed` (`>=1`), `solve-errors` (`>=2`) | `300s` period, `TreatMissingData: notBreaching` |
 | EventBridge 5-min Warmer | **PASS** — `shaadi-seating-solver-api-warmer` (`ENABLED`, `rate(5 minutes)`, `FlexibleTimeWindow=OFF`) | `≥ 10 min` check (`19:04:35Z`): **3** fires (`18:54Z`, `18:58Z`, `19:03Z`), `0` target errors; idle `ApiFunction` hit at `18:58:47Z` (`2.42 ms`, `101 MB`) |
 | Live Backend Smoke (`scripts/test_live.py`) | **PASS — 13/13** (`13/30` HTTP reqs, `18:53:58Z`..`18:54:24Z`) | Cold solve `6.27s` (`v=1, hv=0`), warm `2.36s` / `2.36s`, GET `0.64s`, repair `2.63s` (`mv=4, frz=0`), heater_off `4.98s` (`4` fixes), bad input `400`, oversized `276,526 B` `400`, CORS allowed/disallowed verified |
-| Step Functions Evidence | **PASS** — [docs/step-functions-run.txt](docs/step-functions-run.txt) (`216,032 B`, **0** unredacted 12-digit IDs) | `describe-state-machine` + CloudWatch Logs (`300` events, **5/5** unique Express executions `SUCCEEDED`, `0` failed) |
+| Step Functions Evidence | **PASS** — [docs/step-functions-run.txt](docs/step-functions-run.txt) *(local redacted log, gitignored)* (`216,032 B`, **0** unredacted 12-digit IDs) | `describe-state-machine` + CloudWatch Logs (`300` events, **5/5** unique Express executions `SUCCEEDED`, `0` failed) |
 | Live CloudWatch Metrics (`18:44:35Z..19:04:35Z`) | **PASS** — `0` Lambda errors, `0` API `5xx` | `ApiFunction` `96` samples (avg `1655.2 ms` / `2.42 ms` warmer / `1190.8 ms`); `SolveWorkerFunction` `145` inv (`703.9 ms` / `624.8 ms`); API `122` reqs (`0` `5xx`, `2` intentional `4xx`) |
 | Live Playwright E2E + Axe | **PASS — 11/11** (`2.5m`), **22/22** axe (`0` crit / `0` ser / `0` mod) | `API online · \d+ms`, `#judge` `6/6`, Late RSVP `+5 / mv=4 / frz=0`, Compare `16 vs 0`, CSV `405` rows, mobile `375/375` zero overflow |
-| `git remote` / GitHub Push | **PENDING (Human)** | `git remote -v` is empty — push `master` + tags in [HUMAN_TODO.md](HUMAN_TODO.md) |
+| `git remote` / GitHub Push | **IN PROGRESS / READY** — `https://github.com/01dhruvtripathi/shaadi-seating-solver` | Currently Private; push `master --tags`, switch to Public, apply [`github-topics.txt`](github-topics.txt) after verification |
 | Final Voiceover & Video URL | **PENDING (Human)** | Manual 20s SFN console clip + voiceover + upload — see [RECORDING_GUIDE.md](RECORDING_GUIDE.md) |
 
 > **New-account quota adjustment:** Account `****3818` starts with Lambda `ConcurrentExecutions: 10` (`UnreservedConcurrentExecutions: 10` minimum). Attempt 1 (`SolveReservedConcurrency=5`) rolled back cleanly. `backend/template.yaml` now uses `MinValue: 0` (keeping `Default: 5`), condition `HasReservedConcurrency`, and `AWS::NoValue`, validated by `tests/test_win_contract.py` (`1 passed` incl. `cfn-lint` + `sam validate --lint`). Deployed with `SolveReservedConcurrency=0`, allowing all 5 parallel `SolveMap` seeds to run inside the 10 unreserved slots.
 
-> **Express SFN history note:** AWS Step Functions does not expose `DescribeExecution`/`GetExecutionHistory` for `EXPRESS` workflows; full state transitions are logged to `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` and captured in [docs/step-functions-run.txt](docs/step-functions-run.txt). Similarly, `AWS/States` `Executions*`/`ExecutionTime` returned `0` datapoints for Express in the 20-minute metrics window.
+> **Express SFN history note:** AWS Step Functions does not expose `DescribeExecution`/`GetExecutionHistory` for `EXPRESS` workflows; full state transitions are logged to `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` and captured in [docs/step-functions-run.txt](docs/step-functions-run.txt) *(local redacted log, gitignored)*. Similarly, `AWS/States` `Executions*`/`ExecutionTime` returned `0` datapoints for Express in the 20-minute metrics window.
 
 ## 2. Live Frontend Build, E2E & Video Kit
 

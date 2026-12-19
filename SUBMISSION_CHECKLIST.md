@@ -15,13 +15,13 @@
 | **Live Demo URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com` |
 | **Judge Fast-Path URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com#judge` |
 | **Demo Video URL (`≤ 3:00`)** | `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(slot — record voiceover over `video/master_silent.mp4` (`2:05.36`) + 20s SFN console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md), upload Public/Unlisted, test in incognito)* |
-| **GitHub Repository URL** | `<PUBLIC_GITHUB_REPO_URL>` *(slot — no git remote configured yet; push `master` + tags and make Public)* |
+| **GitHub Repository URL** | `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(currently Private — push `master --tags`, set Public, and apply topics from [`github-topics.txt`](github-topics.txt) after verification)* |
 | **GitHub Topics** | Paste all 16 lines from [`github-topics.txt`](github-topics.txt) |
 | **License** | `MIT` ([`LICENSE`](LICENSE)) |
 | **AWS Region** | `ap-south-1` (Mumbai) |
 | **AWS Services Used** | `AWS Amplify Hosting, Amazon API Gateway (HTTP API v2), AWS Lambda (Python 3.12, pure stdlib), AWS Step Functions (Express), Amazon DynamoDB (On-Demand single-table), Amazon EventBridge Scheduler (rate(5 minutes) warmer), Amazon CloudWatch (Dashboard, Alarms, 7-day Logs), AWS SAM` |
 | **Architecture Diagram** | Attach [`assets/architecture.svg`](assets/architecture.svg) (`1200×640`, valid XML) |
-| **Supporting Docs in Repo** | [`JUDGES.md`](JUDGES.md), [`BENCHMARK.md`](BENCHMARK.md), [`IMPACT.md`](IMPACT.md), [`WRITEUP.md`](WRITEUP.md), [`VOICEOVER.md`](VOICEOVER.md), [`SHOTLIST.md`](SHOTLIST.md), [`FINAL_REPORT.md`](FINAL_REPORT.md), [`LIVE_REPORT.md`](LIVE_REPORT.md), [`docs/step-functions-run.txt`](docs/step-functions-run.txt) |
+| **Supporting Docs in Repo** | [`JUDGES.md`](JUDGES.md), [`BENCHMARK.md`](BENCHMARK.md), [`IMPACT.md`](IMPACT.md), [`WRITEUP.md`](WRITEUP.md), [`VOICEOVER.md`](VOICEOVER.md), [`SHOTLIST.md`](SHOTLIST.md), [`FINAL_REPORT.md`](FINAL_REPORT.md), [`LIVE_REPORT.md`](LIVE_REPORT.md) *(plus [`docs/step-functions-run.txt`](docs/step-functions-run.txt), local redacted log, gitignored)* |
 
 ---
 
@@ -41,14 +41,14 @@
 - [x] **Deploy frontend on AWS Amplify Hosting & lock strict CORS:** App ID `d2q3i7xzaymsbe`, branch `main`, Job `2` `SUCCEED` (`https://main.d2q3i7xzaymsbe.amplifyapp.com`), SPA regex rewrite + 5 security headers live, API Gateway `AllowOrigins` locked strictly to Amplify + local dev origins (zero `*`).
 - [x] **Run live smoke test, SFN evidence, EventBridge warmer & live Playwright/axe:**
   - `scripts/test_live.py`: **`13/13` passed** (`13/30` reqs, cold `6.27s`, warm `2.36s`).
-  - [`docs/step-functions-run.txt`](docs/step-functions-run.txt): **5/5** Express executions `SUCCEEDED` (`216,032 B`, `0` unredacted 12-digit IDs).
+  - [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*: **5/5** Express executions `SUCCEEDED` (`216,032 B`, `0` unredacted 12-digit IDs).
   - EventBridge warmer (`≥ 10 min` check): **3** fires, `0` errors; idle `ApiFunction` `2.42 ms`. CloudWatch alarms **3/3 `OK`**.
   - Live Playwright E2E + axe: **`11/11`**, **`22/22`** axe (`0` crit/ser/mod), mobile `375/375`, `#judge` `6/6 passed`, `API online`.
 - [x] **Live silent video & captions:** `video/master_silent.mp4` (`125.36s`, `7,631,623 B`, `1920×1080`, `25 fps`, `0` audio streams), [`VOICEOVER.md`](VOICEOVER.md) (`242` words, `115.8 wpm`), [`assets/video/captions.srt`](assets/video/captions.srt) (`8` cues, `1,914 B`).
 - [ ] **AWS Builder Center student check:** Log in to AWS Builder Center, add profile pic + bio, and verify your **student status badge** is active for Winter Hacks eligibility.
-- [ ] **Make GitHub repo Public & verify clean:** Add remote, push `master` + tags, add topics from [`github-topics.txt`](github-topics.txt), and verify no `.env`, `samconfig.toml`, `dist_src/`, or keys are tracked.
+- [ ] **Make GitHub repo Public & verify clean:** Push `master --tags` to `https://github.com/01dhruvtripathi/shaadi-seating-solver`, switch visibility from Private to **Public**, add topics from [`github-topics.txt`](github-topics.txt), and verify no `.env`, `samconfig.toml`, `dist_src/`, or keys are tracked.
 - [ ] **Record 20s SFN console clip, record voiceover & upload (`~2:25`, `≤ 3:00`):** Follow [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) + [`VOICEOVER.md`](VOICEOVER.md); test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an **incognito** window.
-- [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill Section 1, replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` and `<PUBLIC_GITHUB_REPO_URL>`, attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.
+- [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill Section 1, replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` (and verify GitHub repo is Public), attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.
 - [ ] **Post-judging teardown (ONLY after judging ends!):** Run `bash scripts/teardown.sh` (deletes stack `shaadi-seating-solver` + Amplify App `d2q3i7xzaymsbe` after `DELETE` prompt), empty/delete SAM bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo` if desired, and confirm zero active billable resources in Billing Console.
 
 ---

@@ -5,7 +5,8 @@ Seat 400 winter-wedding guests safely — grandparents warm, wheelchairs accessi
 > **Live Demo:** https://main.d2q3i7xzaymsbe.amplifyapp.com (Judge Fast-Path: https://main.d2q3i7xzaymsbe.amplifyapp.com#judge)  
 > **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(human voiceover + upload pending; silent live master `video/master_silent.mp4` `2:05.36` ready)*  
 > **Release:** **`v5-live`** *(live deployed & verified in `ap-south-1`; see [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`HUMAN_TODO.md`](HUMAN_TODO.md); rollback tags: **`v4-audited`**, **`v4-win`**, **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**)* · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
-> *No fabricated URLs or ARNs — account IDs are redacted (`<ACCOUNT_ID>`). GitHub repo URL is pending public push; see [HUMAN_TODO.md](HUMAN_TODO.md). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
+> **GitHub Repository:** https://github.com/01dhruvtripathi/shaadi-seating-solver *(configured for push + Public visibility with topics from [`github-topics.txt`](github-topics.txt))*  
+> *No fabricated URLs or ARNs — account IDs are redacted (`<ACCOUNT_ID>`). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
 
 ---
 
@@ -25,7 +26,7 @@ Start at [`JUDGES.md`](JUDGES.md) for the full criteria proof matrix, or open **
 
 ![Shaadi Seating Solver AWS Architecture](assets/architecture.svg)
 
-Live Express execution evidence (`5/5` succeeded, account ID redacted): [`docs/step-functions-run.txt`](docs/step-functions-run.txt). *(Manual 20s AWS Console graph clip pending human recording per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md).)*
+Live Express execution evidence (`5/5` succeeded, account ID redacted): [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*. *(Manual 20s AWS Console graph clip pending human recording per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md).)*
 
 ### Where Each AWS Service Fits
 
@@ -107,7 +108,7 @@ Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `ma
 | Backend contract & IaC (`v4-win`) | `stage_backend.py`: `20` files (`765.1 KB`); `sam validate --lint` **exit 0**; `cfn-lint` **exit 0**; backend contract pytest **`33/33` passed** (`76.31s`) | [`WIN_LOG.md`](WIN_LOG.md) |
 | Frontend build & bundle (`v4-audited`) | `tsc --noEmit && vite build` PASS; entry `index-BYvK8zYV.js` **`346.10 kB` raw / `102.93 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `619.79 kB` raw (`172.12 kB` gzip) | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
 | Full `v4-audited` regression gate | **`91/91` pytest** (`91%` coverage), **`44/44` Vitest** (6 files, incl. **`1,000/1,000`** Python↔TS rule parity & **`269/269`** EN/HI keys), **`11/11` Playwright E2E** (3 specs), **`22/22` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
-| Live AWS deploy & smoke (`v5-live`) | Stack `CREATE_COMPLETE` (**30** resources); Amplify Job `2` `SUCCEED` (5 security headers live); `test_live.py` **`13/13`** (cold `6.27s`, warm `2.36s`); SFN Express **`5/5`** `SUCCEEDED`; EventBridge warmer **`3` fires / `0` errors**; alarms **`3/3 OK`** | [`LIVE_REPORT.md`](LIVE_REPORT.md) · [`docs/step-functions-run.txt`](docs/step-functions-run.txt) |
+| Live AWS deploy & smoke (`v5-live`) | Stack `CREATE_COMPLETE` (**30** resources); Amplify Job `2` `SUCCEED` (5 security headers live); `test_live.py` **`13/13`** (cold `6.27s`, warm `2.36s`); SFN Express **`5/5`** `SUCCEEDED`; EventBridge warmer **`3` fires / `0` errors**; alarms **`3/3 OK`** | [`LIVE_REPORT.md`](LIVE_REPORT.md) · [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)* |
 | Live Playwright E2E, axe & video (`v5-live`) | **`11/11`** live Playwright (`2.5m`, `0` console/HTTP err, mobile `375/375`); **`22/22`** axe (`0/0/0` crit/ser/mod); `video/master_silent.mp4` **`125.36s`** (`7.28 MB`, `1920×1080`, `0` audio streams) | [`LIVE_REPORT.md`](LIVE_REPORT.md) · [`VOICEOVER.md`](VOICEOVER.md) |
 
 ---
@@ -173,7 +174,7 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 
 ## Honest Scope Notes & Known Limitations
 
-- **Live AWS deployment verified (`ap-south-1`):** Stack `shaadi-seating-solver` (`30` resources) and Amplify Hosting (`d2q3i7xzaymsbe`, Job `2`) are live and verified via [`scripts/test_live.py`](scripts/test_live.py) (`13/13`), [`docs/step-functions-run.txt`](docs/step-functions-run.txt) (`5/5`), EventBridge warmer (`3` fires / `0` errors), and live Playwright/axe (`11/11`, `22/22`). New-account Lambda quota is `10`, so `SolveReservedConcurrency=0` was used live (`Default: 5` remains in template for higher-quota accounts).
+- **Live AWS deployment verified (`ap-south-1`):** Stack `shaadi-seating-solver` (`30` resources) and Amplify Hosting (`d2q3i7xzaymsbe`, Job `2`) are live and verified via [`scripts/test_live.py`](scripts/test_live.py) (`13/13`), [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)* (`5/5`), EventBridge warmer (`3` fires / `0` errors), and live Playwright/axe (`11/11`, `22/22`). New-account Lambda quota is `10`, so `SolveReservedConcurrency=0` was used live (`Default: 5` remains in template for higher-quota accounts).
 - **W9 (Amazon Bedrock natural-language rules) skipped honestly:** Not implemented / no Bedrock model access configured, so W9 was skipped rather than mocked.
 - **Cost figures are estimates:** Calculated from verified `ap-south-1` unit pricing (`WIN_LOG.md`, queried 2026-12-19) with formulas shown transparently in the UI and above.
 - **Unauthenticated `?event=<id>` share links:** Events use unguessable `shaadi-<16-hex>` IDs (`secrets.token_hex(8)`) — use demo or non-sensitive planning data.

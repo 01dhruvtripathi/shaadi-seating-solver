@@ -22,7 +22,7 @@ AWS Console login cannot be automated, so record this short **20-second** real c
 1. Open the **AWS Console** and confirm the region selector (top-right) says **`Asia Pacific (Mumbai) ap-south-1`**.
 2. Go to **Step Functions → State machines → `SeatingStateMachine-JuGQzEo8Ldy6`** (`arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6`).
 3. Click the **Logging** / **CloudWatch Logs** tab (`/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow`) or **Definition → Graph view**:
-   - *Tip:* Because Express workflows do not expose `DescribeExecution`/`GetExecutionHistory`, show the **Graph view** alongside CloudWatch Logs — redacted live evidence (`5/5` executions `SUCCEEDED`) is already saved in [`docs/step-functions-run.txt`](docs/step-functions-run.txt).
+   - *Tip:* Because Express workflows do not expose `DescribeExecution`/`GetExecutionHistory`, show the **Graph view** alongside CloudWatch Logs — redacted live evidence (`5/5` executions `SUCCEEDED`) is already saved in [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*.
 4. Hit Record (`1920×1080`, 20 seconds) and slowly point your cursor across:
    1. **`CheckMode` → `ValidateSolve` / `ValidateRepair`** (validates input & caps budget at `9.0s`).
    2. **`SolveMap` (`MaxConcurrency: 5`) → `SolveWorker`** (five parallel `1769 MB` Python 3.12 Lambdas).

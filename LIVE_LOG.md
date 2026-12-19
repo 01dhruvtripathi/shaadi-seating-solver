@@ -6,7 +6,7 @@ Live deploy run: `2026-12-19T18:46:14Z` (`2026-12-20 00:16:14 +05:30`) → `2026
 ## PREFLIGHT Results (Live Deploy Session)
 - `date` (UTC / IST): `2026-12-19T18:46:14Z` / `2026-12-20 00:16:14 +05:30`
 - `git` baseline: `master` at `9729ec1` (`Merge branch 'live' (v5-live)`)
-- `git remote -v`: *(empty — no remote configured; user has not pushed to GitHub yet)*
+- `git remote`: target `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(currently Private; configured for push + Public visibility with topics from `github-topics.txt` after verification)*
 - `aws`: **`aws-cli/2.44.5`** (authenticated via `aws login`, profile `default`)
 - AWS Account / Role / Region (masked): **`last4=3818`** (`****3818`, `AccountFullAccessRole`), region **`ap-south-1`** (Mumbai)
 - `sam`: **`SAM CLI, version 1.175.0`**
@@ -47,7 +47,7 @@ Live deploy run: `2026-12-19T18:46:14Z` (`2026-12-20 00:16:14 +05:30`) → `2026
    - `ExplainConflictFunction`: `shaadi-seating-solver-ExplainConflictFunction-MXfQoiyiKRBa`
 4. **HTTP API `m6olxubk19` CORS & Throttling (`$default`):** `AllowOrigins` exact list = `localhost:4173`, `127.0.0.1:4173`, `localhost:5173`, `https://main.d2q3i7xzaymsbe.amplifyapp.com` (zero `*`); `ThrottlingRateLimit: 10`, `ThrottlingBurstLimit: 20`. *(Note: `scripts/test_live.py` prints a stale `[INFO]` comment `rate=5/burst=10`; actual deployed stage is `10/20`.)*
 5. **Security headers verified live (Job `2`):** `strict-transport-security: max-age=31536000; includeSubDomains`, `x-content-type-options: nosniff`, `x-frame-options: DENY`, `referrer-policy: strict-origin-when-cross-origin`, `permissions-policy: camera=(), microphone=(), geolocation=()`.
-6. **Remaining placeholders:** GitHub repo URL (no `git remote` configured yet) and Demo Video URL (for human voiceover + upload) stay explicitly marked as pending — never fabricated.
+6. **Remaining placeholders / pending items:** GitHub repo (`https://github.com/01dhruvtripathi/shaadi-seating-solver`) is currently Private and ready for push + Public visibility (do not mark pushed/Public until verified after push). Demo Video URL (`<DEMO_VIDEO_URL_AFTER_RECORDING>`) stays explicitly marked for human voiceover + upload. `docs/step-functions-run.txt` is intentionally gitignored (`.gitignore:41`) as a local redacted log.
 
 ## Command Log — Live Deploy Session (`2026-12-19 18:46–19:09 UTC`)
 - `18:46:14Z` PREFLIGHT: `aws-cli/2.44.5`, `aws login` profile `default`, masked account `last4=3818` (`AccountFullAccessRole`), `ap-south-1`, `SAM CLI 1.175.0`, `Python 3.12.10`, `node v24.18.1`, `npm 11.16.0`.

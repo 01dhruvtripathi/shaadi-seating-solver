@@ -21,13 +21,13 @@
 1. **[2 min] Confirm AWS billing budget alert (if not already set)**
    - In **AWS Console → Billing → Budgets**, make sure a `$0.01` zero-spend or `$5` monthly cost alert with confirmed email is active.
 
-2. **[10 min] Push to GitHub & make repo Public**
-   - `git remote -v` is still empty. Create an empty GitHub repo, then push:
+2. **[5 min] Push to GitHub & make repo Public (`https://github.com/01dhruvtripathi/shaadi-seating-solver`)**
+   - Repo is currently Private and ready for push + Public visibility (after verification):
      ```bash
-     git remote add origin https://github.com/<YOU>/shaadi-seating-solver.git
+     git remote add origin https://github.com/01dhruvtripathi/shaadi-seating-solver.git
      git push -u origin master --tags
      ```
-   - Switch visibility to **Public**, paste topics from [`github-topics.txt`](github-topics.txt), and verify zero secrets/env files appear on GitHub.
+   - Switch visibility to **Public**, paste topics from [`github-topics.txt`](github-topics.txt), and verify zero secrets/env files appear on GitHub. *(Note: `docs/step-functions-run.txt` is intentionally gitignored as a local redacted log.)*
 
 3. **[15 min] AWS Builder Center Student Verification (MANDATORY for prize)**
    - Log in to **AWS Builder Center**, complete **student verification**, add a clear **profile picture and bio**, and confirm your student badge is active.
@@ -40,7 +40,7 @@
    - Upload **Unlisted or Public** to YouTube/Loom with thumbnail [`assets/cover-1280x720.png`](assets/cover-1280x720.png). **Test the link in an incognito browser window!**
 
 6. **[10 min] Fill submission form & verify (before Sun Dec 20, 2026, 10:00 PM IST)**
-   - Paste every field from [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md) (live URL is already filled; add your public GitHub URL and uploaded video URL in `README.md` too; invite any teammates *before* submit — team locks on submit!).
+   - Paste every field from [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md) (live URL and GitHub URL are already filled; add your uploaded video URL in `README.md` too; invite any teammates *before* submit — team locks on submit!).
    - Submit, then **reopen the submission page** to confirm video link, live URL, repo link, and writeup all display cleanly. Save a confirmation screenshot.
 
 7. **[5 min, ONLY AFTER judging ends] Tear down AWS resources**

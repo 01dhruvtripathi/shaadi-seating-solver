@@ -56,7 +56,7 @@ Companion click-by-click guide to [`VOICEOVER.md`](VOICEOVER.md) so a human can 
 
 ### Scene 8 — Close (`1:52.0–2:05.4`, 13.32s)
 1. Switch back to Tab 1 showing the solved floor plan (`0` rules broken, warm glow) — or open `#judge` with `6/6 passed` visible.
-2. Overlay / show final URL card: **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** + public GitHub repo link (once pushed). Hold 3s and stop recording.
+2. Overlay / show final URL card: **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** + `https://github.com/01dhruvtripathi/shaadi-seating-solver`. Hold 3s and stop recording.
 
 ---
 
