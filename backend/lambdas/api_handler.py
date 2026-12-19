@@ -2,6 +2,7 @@
 
 Routes:
   - OPTIONS *               -> CORS preflight
+  - GET  /health            -> Lightweight health check / EventBridge warmer target (no DDB)
   - POST /events            -> Create a custom wedding event with unguessable event_id
   - POST /events/seed-demo  -> Seed baseline or heater_off demo into DynamoDB (idempotent)
   - POST /solve             -> Start Express Step Functions solve workflow
@@ -18,20 +19,24 @@ import base64
 import json
 import os
 import re
+import time
 import uuid
 from typing import Any
 from urllib.parse import unquote
 
 from lambdas.common import (
+    APP_VERSION,
     ApiError,
     BadRequestError,
     ConflictError,
+    DEFAULT_REGION,
     EVENT_META_SK,
     MAX_GUESTS_PER_EVENT,
     MAX_HTTP_BODY_BYTES,
     NotFoundError,
     ThrottledError,
     aws_error_code,
+    build_aws_meta,
     build_default_tables,
     build_default_venue,
     canonical_seed_hash,
@@ -51,6 +56,7 @@ from lambdas.common import (
     load_plan_version,
     log_json,
     merge_and_sort_guests,
+    normalize_timings,
     parse_venue_tables_config,
     query_prefix,
     table_sk,
@@ -513,6 +519,7 @@ def _handle_solve(
     state_machine_arn: str,
     request_id: str,
 ) -> dict[str, Any]:
+    req_t0 = time.perf_counter()
     event_id = body.get("event_id")
     if not isinstance(event_id, str) or not event_id.strip():
         raise BadRequestError("Field 'event_id' must be a non-empty string")
@@ -573,10 +580,21 @@ def _handle_solve(
     feasible = bool(sfn_out.get("feasible", False))
     elapsed_sec = float(sfn_out.get("elapsed_sec", 0.0))
     best_flavor = sfn_out.get("best_flavor")
+    req_ms = round((time.perf_counter() - req_t0) * 1000.0, 2)
+    aws_meta = build_aws_meta(execution_arn=exec_arn, state_machine_arn=state_machine_arn)
 
     if feasible and sfn_out.get("version") is not None:
         version = int(sfn_out["version"])
         plan_bundle = load_plan_version(ddb, event_id, version)
+        raw_timings = sfn_out.get("timings") or plan_bundle["meta"].get("timings")
+        timings = normalize_timings(
+            raw_timings,
+            total_ms=max(
+                float(raw_timings.get("total_ms", 0.0)) if isinstance(raw_timings, dict) else 0.0,
+                round(elapsed_sec * 1000.0, 2),
+                req_ms,
+            ),
+        )
         return {
             "event_id": event_id,
             "version": version,
@@ -588,9 +606,20 @@ def _handle_solve(
             "conflict": None,
             "elapsed_sec": elapsed_sec,
             "execution_arn": exec_arn,
+            "timings": timings,
+            "aws_meta": aws_meta,
             "request_id": request_id,
         }
 
+    raw_timings = sfn_out.get("timings")
+    timings = normalize_timings(
+        raw_timings,
+        total_ms=max(
+            float(raw_timings.get("total_ms", 0.0)) if isinstance(raw_timings, dict) else 0.0,
+            round(elapsed_sec * 1000.0, 2),
+            req_ms,
+        ),
+    )
     return {
         "event_id": event_id,
         "version": None,
@@ -602,6 +631,8 @@ def _handle_solve(
         "conflict": sfn_out.get("conflict"),
         "elapsed_sec": elapsed_sec,
         "execution_arn": exec_arn,
+        "timings": timings,
+        "aws_meta": aws_meta,
         "request_id": request_id,
     }
 
@@ -613,6 +644,7 @@ def _handle_repair(
     state_machine_arn: str,
     request_id: str,
 ) -> dict[str, Any]:
+    req_t0 = time.perf_counter()
     raw_new = body.get("new_guests")
     if isinstance(raw_new, list) and len(raw_new) > MAX_GUESTS_PER_EVENT:
         raise BadRequestError(
@@ -697,10 +729,21 @@ def _handle_repair(
     feasible = bool(sfn_out.get("feasible", False))
     elapsed_sec = float(sfn_out.get("elapsed_sec", 0.0))
     best_flavor = sfn_out.get("best_flavor")
+    req_ms = round((time.perf_counter() - req_t0) * 1000.0, 2)
+    aws_meta = build_aws_meta(execution_arn=exec_arn, state_machine_arn=state_machine_arn)
 
     if feasible and sfn_out.get("version") is not None:
         version = int(sfn_out["version"])
         plan_bundle = load_plan_version(ddb, event_id, version)
+        raw_timings = sfn_out.get("timings") or plan_bundle["meta"].get("timings")
+        timings = normalize_timings(
+            raw_timings,
+            total_ms=max(
+                float(raw_timings.get("total_ms", 0.0)) if isinstance(raw_timings, dict) else 0.0,
+                round(elapsed_sec * 1000.0, 2),
+                req_ms,
+            ),
+        )
         return {
             "event_id": event_id,
             "version": version,
@@ -712,9 +755,20 @@ def _handle_repair(
             "conflict": None,
             "elapsed_sec": elapsed_sec,
             "execution_arn": exec_arn,
+            "timings": timings,
+            "aws_meta": aws_meta,
             "request_id": request_id,
         }
 
+    raw_timings = sfn_out.get("timings")
+    timings = normalize_timings(
+        raw_timings,
+        total_ms=max(
+            float(raw_timings.get("total_ms", 0.0)) if isinstance(raw_timings, dict) else 0.0,
+            round(elapsed_sec * 1000.0, 2),
+            req_ms,
+        ),
+    )
     return {
         "event_id": event_id,
         "version": None,
@@ -726,6 +780,8 @@ def _handle_repair(
         "conflict": sfn_out.get("conflict"),
         "elapsed_sec": elapsed_sec,
         "execution_arn": exec_arn,
+        "timings": timings,
+        "aws_meta": aws_meta,
         "request_id": request_id,
     }
 
@@ -758,6 +814,8 @@ def _handle_get_plan(
     plans: dict[str, Any] = {}
     diff: dict[str, Any] | None = None
     conflict: dict[str, Any] | None = meta.get("conflict_latest")
+    timings: dict[str, Any] | None = None
+    aws_meta: dict[str, Any] | None = None
 
     target_v = requested_version if requested_version is not None else (
         int(latest_version) if latest_version is not None else None
@@ -771,8 +829,20 @@ def _handle_get_plan(
         plans = plan_bundle["plans"]
         diff = pmeta.get("diff")
         conflict = pmeta.get("conflict")
+        raw_t = pmeta.get("timings")
+        if isinstance(raw_t, dict):
+            timings = normalize_timings(raw_t)
+        raw_aws = pmeta.get("aws_meta")
+        if isinstance(raw_aws, dict):
+            aws_meta = raw_aws
     elif conflict is not None:
         feasible = False
+        raw_t = meta.get("timings_latest")
+        if isinstance(raw_t, dict):
+            timings = normalize_timings(raw_t)
+        raw_aws = meta.get("aws_meta_latest")
+        if isinstance(raw_aws, dict):
+            aws_meta = raw_aws
 
     log_json(
         "INFO",
@@ -798,8 +868,23 @@ def _handle_get_plan(
         "plans": plans,
         "diff": diff,
         "conflict": conflict,
+        "timings": timings,
+        "aws_meta": aws_meta,
         "updated_at": meta.get("updated_at"),
         "request_id": request_id,
+    }
+
+
+def _handle_health(event: dict[str, Any], request_id: str) -> dict[str, Any]:
+    warmer = event.get("source") == "eventbridge.warmer"
+    region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or DEFAULT_REGION
+    return {
+        "status": "ok",
+        "region": region,
+        "version": APP_VERSION,
+        "warmer": warmer,
+        "request_id": request_id,
+        "timestamp": utc_now_iso(),
     }
 
 
@@ -818,6 +903,15 @@ def handler(
 
     if method == "OPTIONS":
         return http_response(200, {}, request_origin=origin, request_id=request_id)
+
+    # Zero-DynamoDB fast path for GET /health and EventBridge Scheduler warmer pings.
+    if (method == "GET" and path == "/health") or event.get("source") == "eventbridge.warmer":
+        return http_response(
+            200,
+            _handle_health(event, request_id),
+            request_origin=origin,
+            request_id=request_id,
+        )
 
     try:
         ddb = table if table is not None else get_dynamodb_table()

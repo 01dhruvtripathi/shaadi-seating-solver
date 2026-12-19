@@ -1,0 +1,61 @@
+1
+00:00:00,000 --> 00:00:15,000
+Winter Indian weddings make seating 400 guests stressful.
+Grandparents need warmth away from cold doors. Wheelchair users need
+wide aisle tables. Two feuding uncles cannot sit together. One late
+RSVP ruins printed cards. Meet Shaadi Seating Solver.
+
+2
+00:00:15,000 --> 00:00:40,000
+This demo pavilion holds 420 seats across 42 tables, including two
+Reserve tables, two patio heaters, doors, and windows. Click Try the
+demo wedding and five parallel runs return three valid layouts in
+under a second of compute: Comfort-first, Family-together, and
+Fewest-changes — all with zero rules broken. You can switch between
+English and Hindi while guest names stay untouched.
+
+3
+00:00:40,000 --> 00:01:05,000
+Every seat comes with a clear reason, with no AI guesswork. Search
+for Chacha to open Why here? and see the feud line keeping Ramesh
+Sharma apart from Suresh Verma. Quick checks show all 14 elders warm
+in Comfort-first and all six wheelchair guests seated at accessible
+central-aisle tables.
+
+4
+00:01:05,000 --> 00:01:25,000
+Click Compare with simple seating to test naive list order on the
+same 400 guests. Simple seating breaks 16 hard rules: seven draughty
+elders, six wheelchair errors, three feud clashes, and 27 split
+families. Our solver breaks zero rules and keeps all 14 elders warm.
+
+5
+00:01:25,000 --> 00:01:50,000
+Now turn both heaters off to see what happens when reality changes.
+Instead of returning a broken chart, the solver explains the exact
+shortfall: 14 elders need non-draughty seats and zero are available.
+It ranks four concrete fixes. Click Apply Fix to turn heaters back
+on and return to zero violations.
+
+6
+00:01:50,000 --> 00:02:15,000
+Lock your printed cards, then add the late five-guest Kulkarni
+family, including a 74-year-old elder and two kids. Preview who
+moves first. The repair keeps the entire family together at warm
+table T28 by moving only four guests and zero locked cards. Then
+preview all 42 place cards or copy a WhatsApp summary.
+
+7
+00:02:15,000 --> 00:02:40,000
+Open How this runs on AWS to trace the serverless pipeline in
+ap-south-1: Amplify, throttled HTTP API, Python 3.12 Lambdas, Step
+Functions Express fanning out five parallel seeds, DynamoDB
+single-table storage, a five-minute warmer, and CloudWatch alarms.
+Even estimated per-solve cost is shown with the formula right beside
+measured stage timings.
+
+8
+00:02:40,000 --> 00:02:50,000
+Eighty-six passing tests, exact Python-to-browser rule parity, and
+zero serious accessibility issues. Try Shaadi Seating Solver at
+<LIVE_AMPLIFY_URL> — keeping every family warm and happily seated.

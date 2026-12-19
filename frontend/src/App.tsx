@@ -3,12 +3,16 @@ import {
   Accessibility,
   AlertTriangle,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   ClipboardCopy,
+  Cloud,
   Download,
   FileSpreadsheet,
   Flame,
+  HeartHandshake,
   HelpCircle,
+  Keyboard,
   Link2,
   Loader2,
   Lock,
@@ -23,13 +27,16 @@ import {
   Snowflake,
   Sparkles,
   Sun,
+  Tag,
   Undo2,
   UserPlus,
   Users,
   Wand2,
+  Wifi,
+  WifiOff,
   X,
 } from "lucide-react";
-import { ApiError, createCustomEvent, getPlan, repairEvent, seedDemo, solveEvent } from "./api";
+import { ApiError, checkHealth, createCustomEvent, getPlan, repairEvent, seedDemo, solveEvent } from "./api";
 import { ConflictPanel } from "./components/ConflictPanel";
 import { FloorPlan } from "./components/FloorPlan";
 import { HelpTooltip } from "./components/HelpTooltip";
@@ -66,8 +73,27 @@ const SetupWizard = lazy(() =>
 const WelcomeScreen = lazy(() =>
   import("./components/WelcomeScreen").then((m) => ({ default: m.WelcomeScreen })),
 );
+const AwsPanel = lazy(() =>
+  import("./components/AwsPanel").then((m) => ({ default: m.AwsPanel })),
+);
+const ComparePanel = lazy(() =>
+  import("./components/ComparePanel").then((m) => ({ default: m.ComparePanel })),
+);
+const ImpactCard = lazy(() =>
+  import("./components/ImpactCard").then((m) => ({ default: m.ImpactCard })),
+);
+const JudgePage = lazy(() =>
+  import("./components/JudgePage").then((m) => ({ default: m.JudgePage })),
+);
+const NotFoundView = lazy(() =>
+  import("./components/NotFoundView").then((m) => ({ default: m.NotFoundView })),
+);
+const ShortcutsModal = lazy(() =>
+  import("./components/ShortcutsModal").then((m) => ({ default: m.ShortcutsModal })),
+);
 import { loadSavedLang, saveLang, t, type Lang } from "./i18n";
 import type {
+  AwsMeta,
   ConflictReport,
   EventResponse,
   Flavor,
@@ -77,9 +103,11 @@ import type {
   RippleDiff,
   Scenario,
   Table,
+  TimingsMeta,
   Venue,
   WarmthZone,
 } from "./types";
+import { formatTableDisplay } from "./utils/ceremonyNames";
 import { downloadSeatingCsv } from "./utils/csv";
 import { DEMO_STORY_STEPS } from "./utils/demoStory";
 import {
@@ -133,6 +161,43 @@ type FailedAction =
   | { kind: "repair"; payload: LateRsvpSubmitPayload };
 
 type ConfirmKind = "reset" | "clearGuests" | null;
+type AppRoute = "hall" | "judge" | "notfound";
+type AwsMetaLike = AwsMeta & {
+  api_memory_mb?: number | null;
+  state_machine_arn_hint?: string | null;
+};
+
+interface RealOfflineSample {
+  source?: string;
+  generated_at?: string;
+  event_id?: string;
+  name?: string;
+  scenario?: Scenario;
+  venue: Venue;
+  tables: Table[];
+  guests: Guest[];
+  warmth_grid: EventResponse["warmth_grid"];
+  late_rsvp_demo: Guest[];
+  baseline_best_flavor?: Flavor;
+  baseline_plans: Partial<Record<Flavor, PlanResult>>;
+  repair_plan?: PlanResult | null;
+  repair_frozen_ids?: string[];
+  heater_off_conflict?: ConflictReport | null;
+  timings?: TimingsMeta | null;
+}
+
+function parseHashRoute(rawHash: string): AppRoute {
+  const h = rawHash.trim().toLowerCase();
+  if (!h || h === "#" || h === "#/" || h === "#main-workspace") return "hall";
+  if (h === "#judge" || h === "#/judge") return "judge";
+  return "notfound";
+}
+
+function extractAwsMeta(res: unknown): AwsMetaLike | null {
+  if (!res || typeof res !== "object") return null;
+  const r = res as { aws_meta?: AwsMetaLike | null; aws?: AwsMetaLike | null };
+  return r.aws_meta ?? r.aws ?? null;
+}
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => loadSavedLang());
@@ -146,6 +211,28 @@ export default function App() {
   const [conflict, setConflict] = useState<ConflictReport | null>(null);
   const [globalDiff, setGlobalDiff] = useState<RippleDiff | null>(null);
   const [lastElapsedSec, setLastElapsedSec] = useState<number | null>(null);
+  const [lastTimings, setLastTimings] = useState<TimingsMeta | null>(null);
+  const [lastAwsMeta, setLastAwsMeta] = useState<AwsMetaLike | null>(null);
+  const [lastExecutionArn, setLastExecutionArn] = useState<string | null>(null);
+  const [solvePulse, setSolvePulse] = useState(0);
+
+  // Hash routing (#judge, 404 unknown hash) + API health + W2–W5 panels
+  const [routeHash, setRouteHash] = useState<string>(() =>
+    typeof window !== "undefined" ? window.location.hash : "",
+  );
+  const route = parseHashRoute(routeHash);
+  const [healthState, setHealthState] = useState<{
+    status: "checking" | "online" | "offline";
+    latencyMs: number | null;
+  }>({ status: "checking", latencyMs: null });
+  const [isOfflineSample, setIsOfflineSample] = useState(false);
+  const [loadingOffline, setLoadingOffline] = useState(false);
+  const offlineBundleRef = useRef<RealOfflineSample | null>(null);
+  const [awsPanelOpen, setAwsPanelOpen] = useState(false);
+  const [comparePanelOpen, setComparePanelOpen] = useState(false);
+  const [impactOpen, setImpactOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [useCeremonyNames, setUseCeremonyNames] = useState(false);
 
   const [selectedGuestId, setSelectedGuestId] = useState<string | null>(null);
   const [highlightTableId, setHighlightTableId] = useState<string | null>(null);
@@ -210,6 +297,39 @@ export default function App() {
   useEffect(() => {
     saveLang(lang);
   }, [lang]);
+
+  // Hash routing listener (#judge, unknown hashes -> 404)
+  useEffect(() => {
+    const onHash = () => setRouteHash(window.location.hash);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  // Non-blocking GET /health probe on mount for header status chip
+  useEffect(() => {
+    let cancelled = false;
+    void checkHealth().then((res) => {
+      if (cancelled || !mountedRef.current) return;
+      setHealthState({
+        status: res.ok ? "online" : "offline",
+        latencyMs: res.latencyMs,
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const navigateHash = useCallback((nextHash: string) => {
+    if (typeof window === "undefined") return;
+    if (!nextHash) {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      setRouteHash("");
+    } else {
+      window.location.hash = nextHash;
+      setRouteHash(nextHash.startsWith("#") ? nextHash : `#${nextHash}`);
+    }
+  }, []);
 
   // Live stopwatch while solving or repairing
   useEffect(() => {
@@ -412,6 +532,168 @@ export default function App() {
     setHistoryVersion((v) => v + 1);
   }, []);
 
+  const ensureOfflineBundle = useCallback(async (): Promise<RealOfflineSample> => {
+    if (offlineBundleRef.current) return offlineBundleRef.current;
+    const mod = (await import("./data/offline_sample.json")) as { default: unknown };
+    const bundle = mod.default as RealOfflineSample;
+    offlineBundleRef.current = bundle;
+    return bundle;
+  }, []);
+
+  const applyOfflineBaseline = useCallback(
+    (sample: RealOfflineSample, clearInfo = true) => {
+      const ev: EventResponse = {
+        event_id: sample.event_id ?? "offline-demo-baseline",
+        name: sample.name ?? "Sharma–Verma Winter Shaadi (Offline Sample)",
+        scenario: "baseline",
+        venue: sample.venue,
+        tables: sample.tables,
+        guests: sample.guests,
+        warmth_grid: sample.warmth_grid ?? null,
+        late_rsvp_demo: sample.late_rsvp_demo ?? [],
+        latest_version: 1,
+      };
+      const bf = sample.baseline_best_flavor ?? "comfort";
+      const bp = sample.baseline_plans ?? {};
+      const baselineMs =
+        typeof sample.timings?.baseline_solve_ms === "number" ? sample.timings.baseline_solve_ms : 444;
+      setIsOfflineSample(true);
+      setErrorBanner(null);
+      if (clearInfo) setInfoBanner(null);
+      setMoveWarnings([]);
+      setMoveModeGuestId(null);
+      setScenario("baseline");
+      setEventData(ev);
+      setPlans(bp);
+      setBestFlavor(bf);
+      setActiveFlavor(bf);
+      setVersion(1);
+      setFeasible(true);
+      setConflict(null);
+      setGlobalDiff(null);
+      setLastElapsedSec(baselineMs / 1000);
+      setLastTimings(sample.timings ?? null);
+      setLastAwsMeta(null);
+      setLastExecutionArn(null);
+      setSelectedGuestId(null);
+      setHighlightTableId(null);
+      setSearchQuery("");
+      setNewGuestIds(new Set());
+      setFrozenIds(new Set());
+      resetHistory(bp[bf]?.assignment ?? {});
+      setWelcomeBannerDismissed(true);
+      setSolvePulse((n) => n + 1);
+      return { ev, plan: bp[bf] ?? null, elapsedSec: baselineMs / 1000 };
+    },
+    [resetHistory],
+  );
+
+  const applyOfflineHeaterOff = useCallback((sample: RealOfflineSample) => {
+    const conflictReport = sample.heater_off_conflict ?? null;
+    const ms =
+      typeof sample.timings?.conflict_explain_ms === "number" ? sample.timings.conflict_explain_ms : 7;
+    setIsOfflineSample(true);
+    setErrorBanner(null);
+    setMoveWarnings([]);
+    setMoveModeGuestId(null);
+    setScenario("heater_off");
+    setEventData((prev) => ({
+      event_id: prev?.event_id ?? sample.event_id ?? "offline-demo-baseline",
+      name: sample.name ?? "Sharma–Verma Winter Shaadi (Offline Sample)",
+      scenario: "heater_off",
+      venue: sample.venue,
+      tables: sample.tables,
+      guests: sample.guests,
+      warmth_grid: sample.warmth_grid ?? null,
+      late_rsvp_demo: sample.late_rsvp_demo ?? [],
+      latest_version: 1,
+    }));
+    setPlans({});
+    setFeasible(false);
+    setConflict(conflictReport);
+    setGlobalDiff(null);
+    setLastElapsedSec(ms / 1000);
+    setLastTimings(sample.timings ?? null);
+    setInfoBanner(
+      lang === "hi"
+        ? "ऑफ़लाइन सैंपल: हीटर बंद होने का वास्तविक कॉन्फ़्लिक्ट विश्लेषण दिखाया जा रहा है (लाइव नहीं)।"
+        : "Offline sample preview: showing recorded Heater Off conflict report (not live).",
+    );
+    return { conflict: conflictReport, elapsedSec: ms / 1000 };
+  }, [lang]);
+
+  const applyOfflineRepair = useCallback(
+    (sample: RealOfflineSample) => {
+      const repairPlan = sample.repair_plan ?? null;
+      if (!repairPlan) return null;
+      const incoming = sample.late_rsvp_demo ?? [];
+      const existingIds = new Set(sample.guests.map((g) => g.id));
+      const mergedGuests = [...sample.guests, ...incoming.filter((g) => !existingIds.has(g.id))];
+      const bf = sample.baseline_best_flavor ?? "comfort";
+      const nextPlans: Partial<Record<Flavor, PlanResult>> = {
+        ...sample.baseline_plans,
+        [bf]: repairPlan,
+        fewest_changes: repairPlan,
+      };
+      const ms = typeof sample.timings?.repair_ms === "number" ? sample.timings.repair_ms : 23;
+      setIsOfflineSample(true);
+      setErrorBanner(null);
+      setScenario("baseline");
+      setEventData({
+        event_id: sample.event_id ?? "offline-demo-baseline",
+        name: sample.name ?? "Sharma–Verma Winter Shaadi (Offline Sample)",
+        scenario: "baseline",
+        venue: sample.venue,
+        tables: sample.tables,
+        guests: mergedGuests,
+        warmth_grid: sample.warmth_grid ?? null,
+        late_rsvp_demo: incoming,
+        latest_version: 2,
+      });
+      setPlans(nextPlans);
+      setBestFlavor(bf);
+      setActiveFlavor("fewest_changes");
+      setVersion(2);
+      setFeasible(repairPlan.hard_violations === 0);
+      setConflict(null);
+      setGlobalDiff(repairPlan.diff ?? null);
+      setFrozenIds(new Set(sample.repair_frozen_ids ?? []));
+      setNewGuestIds(new Set(repairPlan.diff?.added_guests ?? incoming.map((g) => g.id)));
+      setLastElapsedSec(ms / 1000);
+      setLastTimings(sample.timings ?? null);
+      setModalOpen(false);
+      setSelectedGuestId(null);
+      resetHistory(repairPlan.assignment);
+      setSolvePulse((n) => n + 1);
+      setInfoBanner(
+        lang === "hi"
+          ? `ऑफ़लाइन सैंपल पूर्वावलोकन: +${repairPlan.diff?.added_guests.length ?? incoming.length} देर से आए मेहमान, ${repairPlan.diff?.moved_count ?? 0} बदलाव, ${repairPlan.diff?.frozen_moved_count ?? 0} लॉक सीटें हिलीं (लाइव नहीं)।`
+          : `Offline sample preview: recorded late RSVP repair (+${repairPlan.diff?.added_guests.length ?? incoming.length} added, ${repairPlan.diff?.moved_count ?? 0} moved, ${repairPlan.diff?.frozen_moved_count ?? 0} frozen moved — not live).`,
+      );
+      return {
+        diff: repairPlan.diff ?? null,
+        hv: repairPlan.hard_violations,
+        elapsedSec: ms / 1000,
+      };
+    },
+    [lang, resetHistory],
+  );
+
+  const handleLoadOfflineSample = useCallback(async () => {
+    setLoadingOffline(true);
+    try {
+      const sample = await ensureOfflineBundle();
+      if (!mountedRef.current) return;
+      applyOfflineBaseline(sample, true);
+      pushToast(t(lang, "win.offlineBanner"), "warning", 5000);
+    } catch {
+      if (!mountedRef.current) return;
+      pushToast(t(lang, "errors.generic"), "warning");
+    } finally {
+      if (mountedRef.current) setLoadingOffline(false);
+    }
+  }, [ensureOfflineBundle, applyOfflineBaseline, pushToast, lang]);
+
   const applyLocalAssignment = useCallback(
     (
       nextAssignment: Record<string, string>,
@@ -468,6 +750,17 @@ export default function App() {
 
   const handleLoadScenario = useCallback(
     async (targetScenario: Scenario, autoSolveAfter = false) => {
+      if (isOfflineSample) {
+        try {
+          const sample = await ensureOfflineBundle();
+          if (!mountedRef.current) return;
+          if (targetScenario === "heater_off") applyOfflineHeaterOff(sample);
+          else applyOfflineBaseline(sample, true);
+        } catch {
+          pushToast(t(lang, "errors.generic"), "warning");
+        }
+        return;
+      }
       setErrorBanner(null);
       setInfoBanner(null);
       setMoveWarnings([]);
@@ -475,8 +768,11 @@ export default function App() {
       setLoadingSeed(true);
       setScenario(targetScenario);
       try {
+        const startedAt = performance.now();
         const res = await seedDemo(targetScenario, SCENARIO_EVENT_IDS[targetScenario]);
+        const seedMs = Math.max(1, Math.round(performance.now() - startedAt));
         if (!mountedRef.current) return;
+        setHealthState({ status: "online", latencyMs: seedMs });
         lastFailedActionRef.current = null;
         setEventData(res);
         setPlans({});
@@ -500,8 +796,15 @@ export default function App() {
           setLoadingSeed(false);
           setLoadingSolve(true);
           try {
+            const solveStart = performance.now();
             const solveRes = await solveEvent(res.event_id);
+            const solveRttMs = Math.max(1, Math.round(performance.now() - solveStart));
             if (!mountedRef.current) return;
+            setHealthState({ status: "online", latencyMs: solveRttMs });
+            setLastTimings(solveRes.timings ?? null);
+            const meta = extractAwsMeta(solveRes);
+            setLastAwsMeta(meta);
+            setLastExecutionArn(solveRes.execution_arn ?? meta?.execution_arn ?? null);
             setPlans(solveRes.plans ?? {});
             const bf = solveRes.best_flavor ?? "comfort";
             setBestFlavor(bf);
@@ -512,6 +815,7 @@ export default function App() {
             setGlobalDiff(null);
             setLastElapsedSec(solveRes.elapsed_sec);
             resetHistory(solveRes.plans?.[bf]?.assignment ?? {});
+            if (solveRes.feasible) setSolvePulse((n) => n + 1);
             setInfoBanner(
               solveRes.feasible
                 ? `Solved baseline with both heaters on in ${formatSeconds(solveRes.elapsed_sec)} — 0 hard violations.`
@@ -519,6 +823,9 @@ export default function App() {
             );
           } catch (solveErr) {
             if (!mountedRef.current) return;
+            if (solveErr instanceof ApiError && (solveErr.status === 0 || solveErr.code === "NETWORK_ERROR")) {
+              setHealthState({ status: "offline", latencyMs: null });
+            }
             lastFailedActionRef.current = { kind: "solve" };
             setErrorBanner(formatApiErrorMessage(solveErr, "errors.solveFailed"));
           } finally {
@@ -528,14 +835,72 @@ export default function App() {
         }
       } catch (err) {
         if (!mountedRef.current) return;
+        if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+          setHealthState({ status: "offline", latencyMs: null });
+        }
         lastFailedActionRef.current = { kind: "seed", scenario: targetScenario, autoSolveAfter };
         setErrorBanner(formatApiErrorMessage(err, "errors.generic"));
       } finally {
         if (mountedRef.current) setLoadingSeed(false);
       }
     },
-    [formatApiErrorMessage, resetHistory],
+    [
+      isOfflineSample,
+      ensureOfflineBundle,
+      applyOfflineBaseline,
+      applyOfflineHeaterOff,
+      pushToast,
+      lang,
+      formatApiErrorMessage,
+      resetHistory,
+    ],
   );
+
+  const handleReconnect = useCallback(async () => {
+    setHealthState({ status: "checking", latencyMs: null });
+    const res = await checkHealth();
+    if (!mountedRef.current) return;
+    if (!res.ok) {
+      setHealthState({ status: "offline", latencyMs: res.latencyMs });
+      pushToast(
+        lang === "hi"
+          ? "API अभी भी ऑफ़लाइन है — ऑफ़लाइन सैंपल जारी रहेगा।"
+          : "API is still offline — staying on the offline sample.",
+        "warning",
+      );
+      return;
+    }
+    setHealthState({ status: "online", latencyMs: res.latencyMs });
+    setIsOfflineSample(false);
+    setErrorBanner(null);
+    setInfoBanner(null);
+    setLoadingSeed(true);
+    try {
+      const seeded = await seedDemo("baseline", SCENARIO_EVENT_IDS.baseline);
+      if (!mountedRef.current) return;
+      setScenario("baseline");
+      setEventData(seeded);
+      setPlans({});
+      setVersion(seeded.latest_version ?? null);
+      setFeasible(null);
+      setConflict(null);
+      setGlobalDiff(null);
+      setLastElapsedSec(null);
+      setLastTimings(null);
+      setLastAwsMeta(null);
+      setLastExecutionArn(null);
+      setFrozenIds(new Set());
+      setNewGuestIds(new Set());
+      resetHistory({});
+      pushToast(lang === "hi" ? "लाइव API से जुड़ गए।" : "Reconnected to live API.", "success");
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setIsOfflineSample(true);
+      setErrorBanner(formatApiErrorMessage(err, "errors.generic"));
+    } finally {
+      if (mountedRef.current) setLoadingSeed(false);
+    }
+  }, [lang, pushToast, resetHistory, formatApiErrorMessage]);
 
   // Resume from ?event=<id> URL param if present, else auto-load baseline
   useEffect(() => {
@@ -567,6 +932,11 @@ export default function App() {
           setFeasible(res.feasible);
           setConflict(res.conflict ?? null);
           setGlobalDiff(res.diff ?? null);
+          setLastTimings(res.timings ?? null);
+          const meta = extractAwsMeta(res);
+          setLastAwsMeta(meta);
+          setLastExecutionArn(meta?.execution_arn ?? null);
+          setHealthState((prev) => ({ status: "online", latencyMs: prev.latencyMs }));
           resetHistory(res.plans?.[bf]?.assignment ?? {});
           setWelcomeBannerDismissed(true);
           pushToast(`Loaded ${res.name}`, "info");
@@ -595,8 +965,15 @@ export default function App() {
       setMoveWarnings([]);
       setMoveModeGuestId(null);
       try {
+        const solveStart = performance.now();
         const res = await solveEvent(targetEventId, opts);
+        const solveRttMs = Math.max(1, Math.round(performance.now() - solveStart));
         if (!mountedRef.current) return null;
+        setHealthState({ status: "online", latencyMs: solveRttMs });
+        setLastTimings(res.timings ?? null);
+        const meta = extractAwsMeta(res);
+        setLastAwsMeta(meta);
+        setLastExecutionArn(res.execution_arn ?? meta?.execution_arn ?? null);
         lastFailedActionRef.current = null;
         setPlans(res.plans ?? {});
         const hasLock = Boolean(opts?.frozenIds?.length && opts?.currentAssignment);
@@ -611,6 +988,7 @@ export default function App() {
         const nextAssignment = res.plans?.[bf]?.assignment ?? {};
         resetHistory(nextAssignment);
         if (res.feasible) {
+          setSolvePulse((n) => n + 1);
           if (hasLock && opts?.frozenIds && opts.currentAssignment) {
             let movedLocked = 0;
             for (const fid of opts.frozenIds) {
@@ -641,6 +1019,9 @@ export default function App() {
         return res;
       } catch (err) {
         if (!mountedRef.current) return null;
+        if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+          setHealthState({ status: "offline", latencyMs: null });
+        }
         lastFailedActionRef.current = { kind: "solve" };
         setErrorBanner(formatApiErrorMessage(err, "errors.solveFailed"));
         return null;
@@ -653,6 +1034,13 @@ export default function App() {
 
   const handleSolve = useCallback(async () => {
     if (loadingSolve || loadingRepair || loadingSeed || loadingCustom) return;
+    if (isOfflineSample) {
+      const sample = await ensureOfflineBundle();
+      if (!mountedRef.current) return;
+      if (scenario === "heater_off") applyOfflineHeaterOff(sample);
+      else applyOfflineBaseline(sample, true);
+      return;
+    }
     setErrorBanner(null);
     setInfoBanner(null);
 
@@ -685,7 +1073,20 @@ export default function App() {
     }
 
     await handleSolveForEvent(targetEventId);
-  }, [eventData, scenario, loadingSolve, loadingRepair, loadingSeed, loadingCustom, formatApiErrorMessage, handleSolveForEvent]);
+  }, [
+    isOfflineSample,
+    ensureOfflineBundle,
+    applyOfflineBaseline,
+    applyOfflineHeaterOff,
+    eventData,
+    scenario,
+    loadingSolve,
+    loadingRepair,
+    loadingSeed,
+    loadingCustom,
+    formatApiErrorMessage,
+    handleSolveForEvent,
+  ]);
 
   const handleSaveCustomEvent = useCallback(
     async (payload: { name?: string; venue?: Venue; tables?: Table[]; guests: Guest[] }, autoSolve = false) => {
@@ -815,16 +1216,29 @@ export default function App() {
     pushToast(t(lang, "toast.redone"), "info", 2500);
   }, [applyLocalAssignment, pushToast]);
 
-  // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z / Escape move mode
+  // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z / Escape / "/" search / "?" shortcuts dialog
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      const inInput = target && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+      const inInput = Boolean(target && /INPUT|TEXTAREA|SELECT/.test(target.tagName));
       if (e.key === "Escape" && moveModeGuestId) {
         setMoveModeGuestId(null);
         return;
       }
       if (inInput) return;
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const input = document.getElementById("guest-search-input");
+        if (input instanceof HTMLInputElement) {
+          e.preventDefault();
+          input.focus();
+        }
+        return;
+      }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault();
+        setShortcutsOpen((prev) => !prev);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         if (e.shiftKey) {
           if (historyRef.current.canRedo) {
@@ -868,6 +1282,12 @@ export default function App() {
   const handleRepairSubmit = useCallback(
     async (payload: LateRsvpSubmitPayload) => {
       if (!eventData || !activePlan) return;
+      if (isOfflineSample) {
+        const sample = await ensureOfflineBundle();
+        if (!mountedRef.current) return;
+        applyOfflineRepair(sample);
+        return;
+      }
       setErrorBanner(null);
       setInfoBanner(null);
       setLoadingRepair(true);
@@ -881,6 +1301,7 @@ export default function App() {
       setFrozenIds(nextFrozen);
 
       try {
+        const repairStart = performance.now();
         const res = await repairEvent({
           event_id: eventData.event_id,
           base_version: version,
@@ -889,7 +1310,13 @@ export default function App() {
           frozen_ids: Array.from(nextFrozen),
           move_penalty: payload.movePenalty ?? undefined,
         });
+        const repairRttMs = Math.max(1, Math.round(performance.now() - repairStart));
         if (!mountedRef.current) return;
+        setHealthState({ status: "online", latencyMs: repairRttMs });
+        setLastTimings(res.timings ?? null);
+        const meta = extractAwsMeta(res);
+        setLastAwsMeta(meta);
+        setLastExecutionArn(res.execution_arn ?? meta?.execution_arn ?? null);
         lastFailedActionRef.current = null;
 
         setEventData((prev) => {
@@ -924,19 +1351,34 @@ export default function App() {
 
         const chosenDiff = res.plans?.[preferredFlavor]?.diff ?? res.diff;
         if (res.feasible && chosenDiff) {
+          setSolvePulse((n) => n + 1);
           setInfoBanner(
             `Repaired plan for ${payload.familyName} (+${payload.newGuests.length} guests): ${chosenDiff.moved_count} moved, ${chosenDiff.frozen_moved_count} frozen cards moved (${formatSeconds(res.elapsed_sec)}).`,
           );
         }
       } catch (err) {
         if (!mountedRef.current) return;
+        if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+          setHealthState({ status: "offline", latencyMs: null });
+        }
         lastFailedActionRef.current = { kind: "repair", payload };
         setErrorBanner(formatApiErrorMessage(err, "errors.repairFailed"));
       } finally {
         if (mountedRef.current) setLoadingRepair(false);
       }
     },
-    [eventData, activePlan, frozenIds, version, activeFlavor, formatApiErrorMessage, resetHistory],
+    [
+      isOfflineSample,
+      ensureOfflineBundle,
+      applyOfflineRepair,
+      eventData,
+      activePlan,
+      frozenIds,
+      version,
+      activeFlavor,
+      formatApiErrorMessage,
+      resetHistory,
+    ],
   );
 
   // GuestManager callbacks (keep local state in sync; persist via POST /events when edited)
@@ -1069,6 +1511,151 @@ export default function App() {
   const handlePrint = useCallback(() => {
     window.print();
   }, []);
+
+  // Judge verification (#judge) proof callbacks — real API/solver or explicit offline sample
+  const handleJudgeBaselineSolve = useCallback(async () => {
+    if (isOfflineSample) {
+      const sample = await ensureOfflineBundle();
+      if (!mountedRef.current) return null;
+      const applied = applyOfflineBaseline(sample, true);
+      if (!applied.plan) return null;
+      return { event: applied.ev, plan: applied.plan, elapsedSec: applied.elapsedSec };
+    }
+    try {
+      const seeded = await seedDemo("baseline", SCENARIO_EVENT_IDS.baseline);
+      if (!mountedRef.current) return null;
+      const solveStart = performance.now();
+      const solved = await solveEvent(seeded.event_id);
+      const rttMs = Math.max(1, Math.round(performance.now() - solveStart));
+      if (!mountedRef.current) return null;
+      const bf = solved.best_flavor ?? "comfort";
+      const chosenPlan = solved.plans?.[bf];
+      if (!chosenPlan) return null;
+      const meta = extractAwsMeta(solved);
+      setHealthState({ status: "online", latencyMs: rttMs });
+      setLastTimings(solved.timings ?? null);
+      setLastAwsMeta(meta);
+      setLastExecutionArn(solved.execution_arn ?? meta?.execution_arn ?? null);
+      setScenario("baseline");
+      setEventData(seeded);
+      setPlans(solved.plans ?? {});
+      setBestFlavor(bf);
+      setActiveFlavor(bf);
+      setVersion(solved.version ?? null);
+      setFeasible(solved.feasible);
+      setConflict(solved.conflict ?? null);
+      setGlobalDiff(null);
+      setLastElapsedSec(solved.elapsed_sec);
+      setNewGuestIds(new Set());
+      resetHistory(chosenPlan.assignment);
+      if (solved.feasible) setSolvePulse((n) => n + 1);
+      return { event: seeded, plan: chosenPlan, elapsedSec: solved.elapsed_sec };
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+        setHealthState({ status: "offline", latencyMs: null });
+      }
+      return null;
+    }
+  }, [isOfflineSample, ensureOfflineBundle, applyOfflineBaseline, resetHistory]);
+
+  const handleJudgeLateRsvpProof = useCallback(async () => {
+    if (isOfflineSample) {
+      const sample = await ensureOfflineBundle();
+      if (!mountedRef.current) return null;
+      return applyOfflineRepair(sample);
+    }
+    try {
+      const seeded = await seedDemo("baseline", SCENARIO_EVENT_IDS.baseline);
+      if (!mountedRef.current) return null;
+      const solved = await solveEvent(seeded.event_id);
+      if (!mountedRef.current) return null;
+      const bf = solved.best_flavor ?? "comfort";
+      const elderIds = seeded.guests.filter((g) => isElderGuest(g)).map((g) => g.id);
+      const lateGuests = seeded.late_rsvp_demo ?? [];
+      if (lateGuests.length === 0) return null;
+      const repStart = performance.now();
+      const rep = await repairEvent({
+        event_id: seeded.event_id,
+        base_version: solved.version,
+        base_flavor: bf,
+        new_guests: lateGuests,
+        frozen_ids: elderIds,
+      });
+      const rttMs = Math.max(1, Math.round(performance.now() - repStart));
+      if (!mountedRef.current) return null;
+      const meta = extractAwsMeta(rep);
+      setHealthState({ status: "online", latencyMs: rttMs });
+      setLastTimings(rep.timings ?? null);
+      setLastAwsMeta(meta);
+      setLastExecutionArn(rep.execution_arn ?? meta?.execution_arn ?? null);
+      const preferred: Flavor = rep.plans?.fewest_changes ? "fewest_changes" : (rep.best_flavor ?? bf);
+      const chosenPlan = rep.plans?.[preferred];
+      const chosenDiff = chosenPlan?.diff ?? rep.diff ?? null;
+      setEventData({
+        ...seeded,
+        guests: [...seeded.guests, ...lateGuests],
+        latest_version: rep.version ?? seeded.latest_version,
+      });
+      setScenario("baseline");
+      setPlans(rep.plans ?? {});
+      setBestFlavor(rep.best_flavor ?? preferred);
+      setActiveFlavor(preferred);
+      setVersion(rep.version ?? null);
+      setFeasible(rep.feasible);
+      setConflict(rep.conflict ?? null);
+      setGlobalDiff(chosenDiff);
+      setFrozenIds(new Set(elderIds));
+      setNewGuestIds(new Set(lateGuests.map((g) => g.id)));
+      setLastElapsedSec(rep.elapsed_sec);
+      resetHistory(chosenPlan?.assignment ?? {});
+      if (rep.feasible) setSolvePulse((n) => n + 1);
+      return {
+        diff: chosenDiff,
+        hv: chosenPlan?.hard_violations ?? (rep.feasible ? 0 : 1),
+        elapsedSec: rep.elapsed_sec,
+      };
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+        setHealthState({ status: "offline", latencyMs: null });
+      }
+      return null;
+    }
+  }, [isOfflineSample, ensureOfflineBundle, applyOfflineRepair, resetHistory]);
+
+  const handleJudgeConflictProof = useCallback(async () => {
+    if (isOfflineSample) {
+      const sample = await ensureOfflineBundle();
+      if (!mountedRef.current) return null;
+      return applyOfflineHeaterOff(sample);
+    }
+    try {
+      const seeded = await seedDemo("heater_off", SCENARIO_EVENT_IDS.heater_off);
+      if (!mountedRef.current) return null;
+      const start = performance.now();
+      const solved = await solveEvent(seeded.event_id);
+      const rttMs = Math.max(1, Math.round(performance.now() - start));
+      if (!mountedRef.current) return null;
+      const meta = extractAwsMeta(solved);
+      setHealthState({ status: "online", latencyMs: rttMs });
+      setLastTimings(solved.timings ?? null);
+      setLastAwsMeta(meta);
+      setLastExecutionArn(solved.execution_arn ?? meta?.execution_arn ?? null);
+      setScenario("heater_off");
+      setEventData(seeded);
+      setPlans(solved.plans ?? {});
+      setVersion(solved.version ?? null);
+      setFeasible(solved.feasible);
+      setConflict(solved.conflict ?? null);
+      setGlobalDiff(null);
+      setLastElapsedSec(solved.elapsed_sec);
+      return { conflict: solved.conflict ?? null, elapsedSec: solved.elapsed_sec };
+    } catch (err) {
+      if (err instanceof ApiError && (err.status === 0 || err.code === "NETWORK_ERROR")) {
+        setHealthState({ status: "offline", latencyMs: null });
+      }
+      return null;
+    }
+  }, [isOfflineSample, ensureOfflineBundle, applyOfflineHeaterOff]);
 
   // U8 Demo Story step driver
   const runStoryStep = useCallback(
@@ -1245,6 +1832,37 @@ export default function App() {
 
           <div className="hero-status-stack">
             <span className="aws-header-chip">{t(lang, "brand.awsBadges")}</span>
+            <span
+              className={`api-status-chip api-status-chip--${healthState.status}`}
+              aria-label={
+                healthState.status === "online"
+                  ? `${t(lang, "win.apiOnline")}${healthState.latencyMs ? ` ${healthState.latencyMs}ms` : ""}`
+                  : healthState.status === "offline"
+                    ? t(lang, "win.apiOffline")
+                    : t(lang, "win.apiChecking")
+              }
+            >
+              {healthState.status === "online" ? (
+                <Wifi size={12} aria-hidden="true" />
+              ) : healthState.status === "offline" ? (
+                <WifiOff size={12} aria-hidden="true" />
+              ) : (
+                <Loader2 size={12} className="spinner" aria-hidden="true" />
+              )}
+              <span className="tabular">
+                {healthState.status === "online"
+                  ? `${t(lang, "win.apiOnline")}${healthState.latencyMs ? ` · ${healthState.latencyMs}ms` : ""}`
+                  : healthState.status === "offline"
+                    ? t(lang, "win.apiOffline")
+                    : t(lang, "win.apiChecking")}
+              </span>
+            </span>
+            <a
+              href="#judge"
+              className={`hero-judge-link ${route === "judge" ? "is-active" : ""}`}
+            >
+              {t(lang, "win.forJudges")}
+            </a>
             <button
               type="button"
               className="lang-toggle"
@@ -1272,6 +1890,66 @@ export default function App() {
       </header>
 
       <main id="main-workspace" className="main-container">
+        {/* Prominent honest banner whenever viewing offline sample data */}
+        {isOfflineSample && (
+          <div className="banner banner-offline fade-in" role="status" aria-live="polite">
+            <div className="banner-content">
+              <WifiOff size={17} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+              <div>
+                <strong>{t(lang, "win.offlineBanner")}</strong>
+                <div className="banner-detail">{t(lang, "win.offlineDetail")}</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loadingSeed || healthState.status === "checking"}
+              onClick={() => void handleReconnect()}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              {t(lang, "win.reconnect")}
+            </button>
+          </div>
+        )}
+
+        {route === "judge" ? (
+          <Suspense
+            fallback={
+              <section className="surface-card hall-loading" role="status" aria-live="polite">
+                <Loader2 size={24} className="spinner" color="#5C1A2A" aria-hidden="true" />
+              </section>
+            }
+          >
+            <JudgePage
+              lang={lang}
+              eventData={eventData}
+              activePlan={activePlan}
+              plans={plans}
+              conflict={conflict}
+              isOfflineSample={isOfflineSample}
+              onRunBaselineSolve={handleJudgeBaselineSolve}
+              onRunLateRsvpProof={handleJudgeLateRsvpProof}
+              onRunConflictProof={handleJudgeConflictProof}
+              onInspectGuest={handleSelectGuest}
+              onBackToHall={() => navigateHash("")}
+            />
+          </Suspense>
+        ) : route === "notfound" ? (
+          <Suspense
+            fallback={
+              <section className="surface-card hall-loading" role="status" aria-live="polite">
+                <Loader2 size={24} className="spinner" color="#5C1A2A" aria-hidden="true" />
+              </section>
+            }
+          >
+            <NotFoundView
+              lang={lang}
+              routeHash={routeHash}
+              onGoHome={() => navigateHash("")}
+            />
+          </Suspense>
+        ) : (
+          <>
         {/* Compact non-blocking U1 Welcome Ribbon (before solve) */}
         {!welcomeBannerDismissed && !hasSolvedPlans && !conflict && (
           <section className="welcome-ribbon fade-in" aria-label="Quick start">
@@ -1499,14 +2177,50 @@ export default function App() {
             <button
               type="button"
               className="util-btn"
-              aria-label={t(lang, "actions.takeTour")}
+              aria-pressed={awsPanelOpen}
+              onClick={() => setAwsPanelOpen((v) => !v)}
+            >
+              <Cloud size={13} aria-hidden="true" />
+              {t(lang, "win.awsPanelToggle")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              aria-pressed={comparePanelOpen}
+              disabled={!eventData || !activePlan}
+              onClick={() => setComparePanelOpen((v) => !v)}
+            >
+              <BarChart3 size={13} aria-hidden="true" />
+              {t(lang, "win.compareToggle")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              aria-pressed={useCeremonyNames}
+              onClick={() => setUseCeremonyNames((v) => !v)}
+            >
+              <Tag size={13} aria-hidden="true" />
+              {t(lang, "win.ceremonyToggle")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              aria-haspopup="dialog"
+              onClick={() => setShortcutsOpen(true)}
+            >
+              <Keyboard size={13} aria-hidden="true" />
+              {t(lang, "win.shortcutsToggle")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
               onClick={() => {
                 setTourStep(0);
                 setTourOpen(true);
               }}
             >
               <HelpCircle size={13} aria-hidden="true" />
-              ?
+              {t(lang, "actions.takeTour")}
             </button>
             <button
               type="button"
@@ -1520,12 +2234,41 @@ export default function App() {
           </div>
         </section>
 
+        {/* W2 & W3 lazy-loaded Winning Layer diagnostic panels */}
+        {(awsPanelOpen || (comparePanelOpen && eventData && activePlan)) && (
+          <Suspense fallback={null}>
+            {awsPanelOpen && (
+              <AwsPanel
+                lang={lang}
+                timings={lastTimings}
+                awsMeta={lastAwsMeta}
+                executionArn={lastExecutionArn}
+                lastElapsedSec={lastElapsedSec}
+                healthLatencyMs={healthState.latencyMs}
+                isOfflineSample={isOfflineSample}
+                onClose={() => setAwsPanelOpen(false)}
+              />
+            )}
+            {comparePanelOpen && eventData && activePlan && (
+              <ComparePanel
+                lang={lang}
+                guests={eventData.guests}
+                tables={eventData.tables}
+                solverAssignment={activeAssignment}
+                frozenIds={frozenIds}
+                onClose={() => setComparePanelOpen(false)}
+              />
+            )}
+          </Suspense>
+        )}
+
         {/* Plain-language Summary Card once solved (U2) */}
         {activePlan && (
           <section
+            key={solvePulse > 0 ? `summary-${solvePulse}` : "summary-base"}
             className={`summary-card fade-in ${
               activePlan.hard_violations === 0 ? "summary-card--ok" : "summary-card--warn"
-            }`}
+            } ${solvePulse > 0 && activePlan.hard_violations === 0 ? "summary-card--pulse" : ""}`}
             aria-label="Seating plan summary"
           >
             <div className="summary-main tabular">
@@ -1709,6 +2452,15 @@ export default function App() {
             <div className="action-group">
               <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleRetryFailed}>
                 {retryLabel}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={loadingOffline}
+                onClick={() => void handleLoadOfflineSample()}
+              >
+                {loadingOffline ? <Loader2 size={14} className="spinner" aria-hidden="true" /> : null}
+                {t(lang, "win.loadOfflineSample")}
               </button>
               <button
                 type="button"
@@ -2052,7 +2804,7 @@ export default function App() {
               <div className="surface-card inspector-card fade-in" aria-live="polite">
                 <div className="inspector-card-header">
                   <h3>
-                    {selectedTable.label || selectedTable.id}
+                    {formatTableDisplay(selectedTable, useCeremonyNames)}
                     {lang === "hi" ? ` · ${t(lang, "table.title")}` : ""}
                   </h3>
                   <button
@@ -2266,6 +3018,31 @@ export default function App() {
           </aside>
         </div>
 
+        {/* W4 collapsible "Why this matters" card below hall */}
+        <section
+          className="impact-strip"
+          aria-label={lang === "hi" ? "प्रभाव और जज लिंक" : "Impact and judge links"}
+        >
+          <button
+            type="button"
+            className="util-btn"
+            aria-expanded={impactOpen}
+            onClick={() => setImpactOpen((v) => !v)}
+          >
+            <HeartHandshake size={14} aria-hidden="true" />
+            {t(lang, "win.impactToggle")}
+          </button>
+          <a href="#judge" className="util-btn" style={{ textDecoration: "none" }}>
+            <Sparkles size={14} aria-hidden="true" />
+            {t(lang, "win.forJudges")}
+          </a>
+        </section>
+        {impactOpen && (
+          <Suspense fallback={null}>
+            <ImpactCard lang={lang} onClose={() => setImpactOpen(false)} />
+          </Suspense>
+        )}
+
         {/* Print-only per-table place cards (U5) */}
         {eventData && activePlan && (
           <section className="print-roster" aria-hidden="true">
@@ -2280,7 +3057,7 @@ export default function App() {
                   <div key={tb.id} className="print-table-box">
                     <div className="print-table-head">
                       <span>
-                        {tb.label || tb.id} · {tb.zone}
+                        {formatTableDisplay(tb, useCeremonyNames)} · {tb.zone}
                         {tb.accessible ? " · Wheelchair Aisle" : ""}
                       </span>
                       <span>
@@ -2306,6 +3083,8 @@ export default function App() {
               })}
             </div>
           </section>
+        )}
+          </>
         )}
       </main>
 
@@ -2406,11 +3185,20 @@ export default function App() {
             guests={eventData.guests}
             assignment={activeAssignment}
             eventName={eventData.name}
+            useCeremonyNames={useCeremonyNames}
             onClose={() => setPlaceCardsOpen(false)}
             onPrint={() => {
               setPlaceCardsOpen(false);
               window.setTimeout(() => handlePrint(), 120);
             }}
+          />
+        )}
+
+        {shortcutsOpen && (
+          <ShortcutsModal
+            open={shortcutsOpen}
+            lang={lang}
+            onClose={() => setShortcutsOpen(false)}
           />
         )}
 

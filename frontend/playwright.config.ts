@@ -52,7 +52,7 @@ const pythonCmd = findPythonExecutable();
 
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: /(app|ux)\.spec\.ts/,
+  testMatch: /(app|ux|win)\.spec\.ts/,
   fullyParallel: false,
   workers: 1,
   retries: process.env.CI ? 1 : 0,

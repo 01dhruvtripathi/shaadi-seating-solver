@@ -61,7 +61,9 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         repair_mode=repair_mode,
     )
 
-    elapsed = round(time.perf_counter() - t0, 4)
+    dt = time.perf_counter() - t0
+    elapsed = round(dt, 4)
+    solve_ms = round(dt * 1000.0, 2)
     results = {flavor: res.to_dict() for flavor, res in compact_map.items()}
     log_json(
         "INFO",
@@ -73,10 +75,12 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "mode": mode,
             "seed": seed,
             "elapsed_sec": elapsed,
+            "solve_ms": solve_ms,
             "hv": {f: r["hard_violations"] for f, r in results.items()},
         },
     )
     return {
         "seed": seed,
+        "solve_ms": solve_ms,
         "results": results,
     }

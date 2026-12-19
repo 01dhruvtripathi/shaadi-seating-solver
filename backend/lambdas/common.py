@@ -34,6 +34,9 @@ MAX_GUESTS_PER_EVENT = 1000
 DEFAULT_ALLOWED_ORIGINS = "http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173"
 DEFAULT_SEEDS: list[int] = list(DEFAULT_CONFIG.seeds)
 DEFAULT_REGION = "ap-south-1"
+APP_VERSION = "v4-win"
+SOLVE_MEMORY_MB = 1769
+API_MEMORY_MB = 512
 
 _THROTTLE_ERROR_CODES = frozenset({
     "Throttling",
@@ -963,3 +966,92 @@ def parse_venue_tables_config(
     tables.sort(key=lambda t: t.id)
     config = SolverConfig.from_dict(meta.get("config") or {})
     return venue, tables, config
+
+
+def _safe_ms(value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0.0
+    val = float(value)
+    if not math.isfinite(val) or val < 0.0:
+        return 0.0
+    return round(val, 2)
+
+
+def normalize_timings(
+    raw: dict[str, Any] | None = None,
+    *,
+    validate_ms: float | None = None,
+    solve_ms_per_seed: dict[str, float] | None = None,
+    pick_best_ms: float | None = None,
+    save_ms: float | None = None,
+    explain_ms: float | None = None,
+    total_ms: float | None = None,
+) -> dict[str, Any]:
+    """Build a complete numeric per-stage timings dict."""
+    base = raw if isinstance(raw, dict) else {}
+    v_ms = _safe_ms(base.get("validate_ms") if validate_ms is None else validate_ms)
+
+    raw_seeds = solve_ms_per_seed if solve_ms_per_seed is not None else base.get("solve_ms_per_seed")
+    seeds_out: dict[str, float] = {}
+    if isinstance(raw_seeds, dict):
+        for k in sorted(raw_seeds.keys(), key=lambda x: str(x)):
+            seeds_out[str(k)] = _safe_ms(raw_seeds[k])
+
+    s_max = round(max(seeds_out.values(), default=0.0), 2) if seeds_out else _safe_ms(base.get("solve_max_ms"))
+    p_ms = _safe_ms(base.get("pick_best_ms") if pick_best_ms is None else pick_best_ms)
+    sv_ms = _safe_ms(base.get("save_ms") if save_ms is None else save_ms)
+    ex_ms = _safe_ms(base.get("explain_ms") if explain_ms is None else explain_ms)
+
+    stage_sum = round(v_ms + s_max + p_ms + sv_ms + ex_ms, 2)
+    base_total = _safe_ms(base.get("total_ms") if total_ms is None else total_ms)
+    tot_ms = round(max(base_total, stage_sum), 2)
+
+    return {
+        "validate_ms": v_ms,
+        "solve_ms_per_seed": seeds_out,
+        "solve_max_ms": s_max,
+        "pick_best_ms": p_ms,
+        "save_ms": sv_ms,
+        "explain_ms": ex_ms,
+        "total_ms": tot_ms,
+    }
+
+
+def _derive_state_machine_arn_hint(
+    execution_arn: str | None = None,
+    state_machine_arn: str | None = None,
+) -> str | None:
+    """Return a non-secret state machine ARN hint with account ID redacted."""
+    arn = state_machine_arn or os.environ.get("STATE_MACHINE_ARN") or ""
+    if arn and ":stateMachine:" in arn:
+        prefix, name = arn.split(":stateMachine:", 1)
+        parts = prefix.split(":")
+        region = parts[3] if len(parts) > 3 and parts[3] else DEFAULT_REGION
+        return f"arn:aws:states:{region}:redacted:stateMachine:{name}"
+    if execution_arn and ":express:" in execution_arn:
+        prefix, rest = execution_arn.split(":express:", 1)
+        parts = prefix.split(":")
+        region = parts[3] if len(parts) > 3 and parts[3] else DEFAULT_REGION
+        sm_name = rest.split(":", 1)[0]
+        if sm_name:
+            return f"arn:aws:states:{region}:redacted:stateMachine:{sm_name}"
+    return None
+
+
+def build_aws_meta(
+    *,
+    execution_arn: str | None = None,
+    state_machine_arn: str | None = None,
+) -> dict[str, Any]:
+    """Return additive AWS runtime metadata for UI telemetry panels."""
+    region = os.environ.get("AWS_REGION") or os.environ.get("AWS_DEFAULT_REGION") or DEFAULT_REGION
+    return {
+        "region": region,
+        "solve_memory_mb": SOLVE_MEMORY_MB,
+        "api_memory_mb": API_MEMORY_MB,
+        "execution_arn": execution_arn,
+        "state_machine_arn_hint": _derive_state_machine_arn_hint(
+            execution_arn=execution_arn,
+            state_machine_arn=state_machine_arn,
+        ),
+    }

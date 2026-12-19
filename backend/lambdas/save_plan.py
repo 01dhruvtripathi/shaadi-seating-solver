@@ -15,12 +15,14 @@ from lambdas.common import (
     BadRequestError,
     ConflictError,
     EVENT_META_SK,
+    build_aws_meta,
     get_dynamodb_table,
     guest_sk,
     is_conditional_check_failed,
     load_event_bundle,
     log_json,
     merge_and_sort_guests,
+    normalize_timings,
     parse_venue_tables_config,
     plan_flavor_sk,
     plan_meta_sk,
@@ -39,6 +41,7 @@ def handler(
     table: Any = None,
 ) -> dict[str, Any]:
     """Materialize winning plans, persist to DynamoDB, and return compact summary."""
+    t0 = time.perf_counter()
     meta_in = event.get("meta") if isinstance(event.get("meta"), dict) else {}
     event_id = str(event.get("event_id") or meta_in.get("event_id") or "").strip()
     if not event_id:
@@ -124,6 +127,17 @@ def handler(
     else:
         elapsed_sec = round(float(event.get("elapsed_sec", best_plan.elapsed_sec)), 3)
 
+    save_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    timings_in = event.get("timings") if isinstance(event.get("timings"), dict) else {}
+    timings = normalize_timings(
+        timings_in,
+        validate_ms=timings_in.get("validate_ms", meta_in.get("validate_ms")),
+        save_ms=save_ms,
+        explain_ms=0.0,
+        total_ms=round(elapsed_sec * 1000.0, 2),
+    )
+    aws_meta = build_aws_meta(execution_arn=execution_arn)
+
     # Atomically claim plan#<v>#meta via conditional write, retrying up to 3x on collision.
     claimed_version: int | None = None
     max_attempts = 4  # initial attempt + 3 retries
@@ -141,6 +155,8 @@ def handler(
             "conflict": None,
             "elapsed_sec": elapsed_sec,
             "execution_arn": execution_arn,
+            "timings": timings,
+            "aws_meta": aws_meta,
             "created_at": now_iso,
             "base_version": meta_in.get("base_version") if "base_version" in meta_in else event.get("base_version"),
             "base_flavor": meta_in.get("base_flavor") if "base_flavor" in meta_in else event.get("base_flavor"),
@@ -216,6 +232,7 @@ def handler(
             "feasible": feasible,
             "hard_violations": hard_violations,
             "new_guests_persisted": len(new_guest_objs) if mode == "repair" else 0,
+            "save_ms": save_ms,
             "elapsed_sec": elapsed_sec,
         },
     )
@@ -227,5 +244,7 @@ def handler(
         "hard_violations": hard_violations,
         "best_flavor": best_flavor,
         "elapsed_sec": elapsed_sec,
+        "timings": timings,
+        "aws_meta": aws_meta,
         "request_id": request_id,
     }

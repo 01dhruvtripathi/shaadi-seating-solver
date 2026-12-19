@@ -10,12 +10,13 @@ from __future__ import annotations
 import time
 from typing import Any
 
-from lambdas.common import BadRequestError, log_json
+from lambdas.common import BadRequestError, log_json, normalize_timings
 from solver.models import FLAVORS, CompactPlanResult
 
 
 def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     """Pick the best CompactPlanResult per flavor across all seeds."""
+    t0 = time.perf_counter()
     # Aligned with ASL PickBest input: {event_id, mode, seeds, meta, seed_results}.
     # Also supports legacy/direct {validate_out, seed_results} shape.
     meta = event.get("meta")
@@ -86,11 +87,39 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     else:
         elapsed_sec = round(max(p.elapsed_sec for p in best_by_flavor.values()), 3)
 
+    solve_ms_per_seed: dict[str, float] = {}
+    for idx, sr in enumerate(seed_results):
+        results_map = sr.get("results") or {}
+        seed_val = sr.get("seed")
+        if seed_val is None:
+            first_raw = next(iter(results_map.values()), None)
+            seed_val = first_raw.get("seed", idx) if isinstance(first_raw, dict) else idx
+        raw_ms = sr.get("solve_ms")
+        if not isinstance(raw_ms, bool) and isinstance(raw_ms, (int, float)) and raw_ms >= 0:
+            solve_ms_per_seed[str(seed_val)] = round(float(raw_ms), 2)
+        else:
+            max_sec = max(
+                (float(r.get("elapsed_sec", 0.0)) for r in results_map.values() if isinstance(r, dict)),
+                default=0.0,
+            )
+            solve_ms_per_seed[str(seed_val)] = round(max(0.0, max_sec * 1000.0), 2)
+
+    pick_best_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+    timings = normalize_timings(
+        validate_ms=meta.get("validate_ms"),
+        solve_ms_per_seed=solve_ms_per_seed,
+        pick_best_ms=pick_best_ms,
+        save_ms=0.0,
+        explain_ms=0.0,
+        total_ms=round(elapsed_sec * 1000.0, 2),
+    )
+
     meta_out: dict[str, Any] = {
         "event_id": event_id,
         "mode": mode,
         "request_id": request_id,
         "started_at": started_at,
+        "validate_ms": timings["validate_ms"],
         "execution_arn": meta.get("execution_arn"),
         "base_version": meta.get("base_version"),
         "base_flavor": meta.get("base_flavor"),
@@ -110,6 +139,7 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         "winning_seeds": {f: best_by_flavor[f].seed for f in FLAVORS},
         "compact_winners": {f: best_by_flavor[f].to_dict() for f in FLAVORS},
         "meta": meta_out,
+        "timings": timings,
         "elapsed_sec": elapsed_sec,
     }
 
@@ -126,6 +156,7 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
             "hard_violations": hard_violations,
             "winning_seeds": out["winning_seeds"],
             "seeds_count": len(seed_results),
+            "pick_best_ms": pick_best_ms,
             "elapsed_sec": elapsed_sec,
         },
     )

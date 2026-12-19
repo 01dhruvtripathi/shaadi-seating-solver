@@ -1,25 +1,23 @@
-# Human Action Checklist — Shaadi Seating Solver (`v3-ux`)
+# Human Action Checklist — Shaadi Seating Solver (`v4-win`)
 
-Everything local on branch **`ux`** (`v3-ux`, rollback tags **`v2-hardened`** and **`v1-baseline`**) is verified: **86/86 pytest** (`91%` coverage), `sam validate --lint` exit 0, `cfn-lint` exit 0, `bandit`/`pip-audit`/`npm audit` 0 findings, **34/34 Vitest** (incl. **`1,000/1,000`** rule parity & **256/256** EN/HI parity), **7/7 Playwright E2E**, **14/14 axe-core screens** (`0/0/0` crit/ser/mod), and Round 2 browser usability **6/6 PASS**.
+All steps below require **human AWS credentials, browser OAuth, account verification, or audio recording** that cannot be automated locally. For exact paste-ready form text and attachments, see [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
 
-The steps below require **human credentials, browser OAuth, or account verification** that cannot be automated in this environment.
-
-> **Target submission buffer:** Submit **before Sunday Dec 20, 10:00 PM IST (22:00 IST)** to leave a clean buffer before midnight.
+> **Target submission deadline:** Submit **before Sunday Dec 20, 2026, 10:00 PM IST (22:00 IST)** to leave clean margin before midnight.
 
 ---
 
-## 1. Install & Configure AWS CLI / SAM CLI (`ap-south-1`)
+## 1. Configure AWS CLI Credentials (`ap-south-1`)
 
-`SAM CLI 1.175.0` is installed at `C:\Program Files\Amazon\AWSSAMCLI\bin\sam.cmd`; `aws` CLI and `~/.aws` credentials were not present on this machine.
+`SAM CLI 1.175.0` is installed at `C:\Program Files\Amazon\AWSSAMCLI\bin\sam.cmd`; `aws` CLI and `~/.aws` credentials were absent locally.
 
-- [ ] Verify/install AWS CLI:
+- [ ] Verify or install AWS CLI:
   ```powershell
   aws --version
   sam --version
   winget install --id Amazon.AWSCLI -e
   ```
   *(Restart your terminal after installing so `PATH` refreshes.)*
-- [ ] Configure credentials for **`ap-south-1` (Mumbai)** using **AWS IAM Identity Center (SSO)** or a **least-privilege IAM user** (never commit keys, never use root):
+- [ ] Configure credentials for **`ap-south-1` (Mumbai)** using **IAM Identity Center (SSO)** or a **least-privilege IAM user** (never root, never commit keys):
   ```powershell
   aws configure sso --profile shaadi
   # or: aws configure  (region: ap-south-1, format: json)
@@ -28,24 +26,24 @@ The steps below require **human credentials, browser OAuth, or account verificat
 
 ---
 
-## 2. Set AWS Budgets Billing Alert (BEFORE Deploying)
+## 2. Create AWS Budgets Billing Alert (BEFORE Deploying)
 
 - [ ] Open **AWS Console → Billing and Cost Management → Budgets → Create budget**.
-- [ ] Create a **Zero spend budget** (`>$0.01`) **or** a monthly **$5 / $10 Cost budget** (80% & 100% email alerts) and confirm your email.
+- [ ] Create a **Zero spend budget** (`>$0.01`) **or** a monthly **$5 / $10 Cost budget** (80% & 100% email alerts) and confirm your email address.
 
-*(Free-tier-friendly stack: DynamoDB `PAY_PER_REQUEST`, zero NAT gateways, zero always-on compute, HTTP API throttling `10/5`, `SolveWorkerFunction` reserved concurrency `5`, 7-day CloudWatch Log retention with `IncludeExecutionData: false`.)*
+*(Guardrails built into [`backend/template.yaml`](backend/template.yaml): HTTP API `10 req/s` / `20` burst throttling, `SolveReservedConcurrency: 5`, DynamoDB `PAY_PER_REQUEST`, zero NAT gateways, 7-day CloudWatch log retention with `IncludeExecutionData: false`. Estimated worst-case 1h saturated Lambda compute at concurrency `5`: `~$0.52` outside free tier, `$0.00` inside 400k GB-s/mo free tier.)*
 
 ---
 
 ## 3. Deploy SAM Backend (`ap-south-1`)
 
-> **Important CORS & route note (`v3-ux`):** `backend/template.yaml` now includes **5 routes** (`POST /events` added for custom/shared weddings) and strict **`AllowedOrigins`** (`CommaDelimitedList`, defaulting to `http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173` — **never `*`**). Re-deploy with `AMPLIFY_ORIGIN=<AmplifyUrl>` after Step 4!
+`backend/template.yaml` defines **6 HTTP routes** (`GET /health`, `POST /events`, `POST /events/seed-demo`, `POST /solve`, `POST /repair`, `GET /plan/{eventId}`), strict `AllowedOrigins` (never `*`), and **`EnableWarmer`** (`"true"|"false"`, default `"true"` for the 5-minute EventBridge Scheduler ping to `GET /health`).
 
-- [ ] **Git Bash / Bash** (recommended):
+- [ ] **Initial deploy (Bash / Git Bash):**
   ```bash
   bash scripts/deploy.sh
   ```
-- [ ] **Or PowerShell equivalent:**
+- [ ] **Or PowerShell equivalent (with explicit `EnableWarmer=true|false`):**
   ```powershell
   py -3.12 scripts/stage_backend.py
   sam validate --lint --template backend/template.yaml --region ap-south-1
@@ -57,104 +55,92 @@ The steps below require **human credentials, browser OAuth, or account verificat
     --resolve-s3 `
     --capabilities CAPABILITY_IAM `
     --no-fail-on-empty-changeset `
-    --parameter-overrides 'SolveReservedConcurrency=5' 'AllowedOrigins=http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173' 'StageName=$default'
+    --parameter-overrides 'SolveReservedConcurrency=5' 'AllowedOrigins=http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173' 'StageName=$default' 'EnableWarmer=true'
   ```
-- [ ] Record all 4 CloudFormation outputs:
+- [ ] Record all CloudFormation outputs:
   - `ApiUrl`: `______________________________`
+  - `HealthUrl`: `______________________________`
+  - `DashboardName` (`shaadi-seating-solver-dashboard`): `______________________________`
+  - `WarmerScheduleName` (`shaadi-seating-solver-api-warmer`, when `EnableWarmer=true`): `______________________________`
   - `StateMachineArn`: `______________________________`
   - `TableName`: `______________________________`
   - `StateMachineLogGroupName`: `______________________________`
 
 ---
 
-## 4. Deploy Frontend via AWS Amplify Hosting & Lock CORS
+## 4. Deploy Frontend on AWS Amplify Hosting & Redeploy Strict CORS
 
-- [ ] Confirm GitHub repo is pushed and public (Step 6).
-- [ ] Open **AWS Console → AWS Amplify → Create new app → Deploy from GitHub**, authorize OAuth, select this repo and branch (`master` after merge).
+- [ ] Ensure the GitHub repo is pushed and **Public** (Step 7).
+- [ ] Open **AWS Console → AWS Amplify → Create new app → Deploy from GitHub**, authorize OAuth, select branch `master` (merged from `win`, tagged `v4-win`).
 - [ ] Confirm [`frontend/amplify.yml`](frontend/amplify.yml) is detected (`appRoot: frontend`, `baseDirectory: dist`).
-- [ ] Add Environment variable: **`VITE_API_URL`** = `<ApiUrl>` (no trailing slash), then trigger **Build/Redeploy**.
-- [ ] Copy live Amplify URL: `______________________________`
-- [ ] **REQUIRED — add Amplify origin to strict backend CORS and redeploy:**
+- [ ] Set environment variable **`VITE_API_URL`** = `<ApiUrl>` (no trailing slash) and run the build.
+- [ ] Copy live Amplify URL (`<AMPLIFY_URL_AFTER_DEPLOY>`): `______________________________`
+- [ ] **REQUIRED — redeploy backend with strict `AMPLIFY_ORIGIN=<url>` (and toggle `EnableWarmer=true|false` if desired):**
   ```bash
-  AMPLIFY_ORIGIN="https://<your-branch>.<your-app-id>.amplifyapp.com" bash scripts/deploy.sh
+  AMPLIFY_ORIGIN="<AMPLIFY_URL_AFTER_DEPLOY>" bash scripts/deploy.sh
   ```
+  *(To disable the 5-minute warmer after judging starts/ends, redeploy via `sam deploy` with `EnableWarmer=false` — `scripts/deploy.sh` uses the template default `EnableWarmer=true`.)*
 
 ---
 
-## 5. Run Live Smoke Verification (Test #10) & Check Against Live Amplify URL
+## 5. Verify Live Stack, Dashboard, Alarms, Warmer & Screenshots
 
-- [ ] Run capped live smoke script (`<= 30` HTTP requests total — covers `seed-demo`, 3× `solve` cold+warm, `GET /plan`, `repair`, `heater_off`, bad `400`, oversized `>256 KB`, allowed vs disallowed CORS, `429` note, optional SFN metadata check):
+- [ ] **Verify `GET /health`:**
   ```bash
-  make test-live \
-    API_URL="<ApiUrl>" \
-    ORIGIN="<AmplifyUrl>" \
-    SFN_ARN="<StateMachineArn>"
-
-  # Or directly:
-  python scripts/test_live.py \
-    --api-url "<ApiUrl>" \
-    --origin "<AmplifyUrl>" \
-    --sfn-arn "<StateMachineArn>" \
-    --region ap-south-1
+  curl -i "<HealthUrl>"
   ```
-- [ ] Verify `POST /events` custom share-link creation works against `<ApiUrl>` (create via **Import CSV** or **Guests & Rules** on `<AmplifyUrl>`, reload `?event=shaadi-...` to confirm persistence!).
-- [ ] Re-verify the live **Amplify URL** in a browser (and optionally point Playwright at it for a quick sanity check): Welcome ribbon `Try the demo wedding` → `Solve Seating` → `Chacha` search/`Why here?` → `Heater Off` + `Apply Fix` → Freeze + `+ Late RSVP` (`+5 / 4 moved / 0 frozen` at `T28`) → `Re-solve around locked guests` (`0 locked moved`) → **EN/हिंदी** toggle → **`Place cards`** preview → **`Copy summary (WhatsApp)`** → **`Export CSV`**.
-- [ ] Open **CloudWatch Log Group** (`StateMachineLogGroupName`) and confirm Express logs with `request_id` appear (for the 2:20–2:50 segment of [DEMO.md](DEMO.md)).
-- [ ] Optional direct Express timing check:
+  Confirm HTTP `200`, JSON health status, and zero DynamoDB latency overhead.
+- [ ] **Verify EventBridge Scheduler 5-minute ping:** AWS Console → **EventBridge → Schedules → `shaadi-seating-solver-api-warmer`** (`State: ENABLED`, `rate(5 minutes)`), and confirm periodic invocations appear in CloudWatch `ApiFunction` metrics/logs.
+- [ ] **Verify CloudWatch Dashboard & Alarms:** Open **CloudWatch → Dashboards → `ShaadiSeatingDashboard` / `shaadi-seating-solver-dashboard`** (4 widgets: Lambda Duration, Lambda Errors, Express Step Functions Executions, HTTP API 4xx/5xx/Latency) and verify alarms are `OK` (or `Insufficient data` before traffic):
+  - `shaadi-seating-solver-api-5xx` (`5xx > 3` in 5m)
+  - `shaadi-seating-solver-solve-errors` (`Errors >= 2` in 5m)
+  - `shaadi-seating-solver-sfn-failed` (`ExecutionsFailed >= 1` in 5m)
+- [ ] **Capture Step Functions Express execution graph screenshot:** Open **Step Functions Console (`ap-south-1`) → `SeatingStateMachine`** (definition graph + CloudWatch log snippet from `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` showing `request_id`), save screenshot, and attach it at the screenshot comment slot in [`README.md`](README.md) and your submission.
+- [ ] **Run capped live smoke test (`<= 30` HTTP requests):**
   ```bash
-  time aws stepfunctions start-sync-execution \
-    --region ap-south-1 \
-    --state-machine-arn "<StateMachineArn>" \
-    --name "smoke-solve-$(date +%s)" \
-    --input '{"mode":"solve","event_id":"demo-baseline","solve_budget_sec":9.0}' \
-    --query '{status:status,error:error,startDate:startDate,stopDate:stopDate,output:output}' \
-    --output json
+  make test-live API_URL="<ApiUrl>" ORIGIN="<AMPLIFY_URL_AFTER_DEPLOY>" SFN_ARN="<StateMachineArn>"
   ```
+- [ ] **Run Playwright E2E / browser check against live Amplify URL:**
+  - `frontend/playwright.config.ts` currently hardcodes local `http://127.0.0.1:4173` (and local `local_api.py` on `8787`), so after deploy either temporarily point a quick Playwright script at `<AMPLIFY_URL_AFTER_DEPLOY>` or walk through `<AMPLIFY_URL_AFTER_DEPLOY>#judge` manually: click **`Run all 6 proofs`**, verify header `API online · Xms`, `How this runs on AWS` stage timings + ARN link, `Compare with simple seating`, `Heater Off`, `Late RSVP` at `T28`, `POST /events` share link reload `?event=shaadi-...`, **EN/हिंदी**, **`Place cards`**, **`Copy summary (WhatsApp)`**, and **`Export CSV`**.
+  - *(And you can run `BASE_URL="<AMPLIFY_URL_AFTER_DEPLOY>" API_URL="<ApiUrl>" node frontend/scripts/record_demo.mjs` against the live stack for fresh 1920×1080 clips + screenshots!)*
 
 ---
 
-## 6. Verify Student Status on AWS Builder Center & Public Repo
+## 6. Record Voiceover & Upload Demo Video (`2:50`, `<= 3:00`)
 
-- [ ] Confirm **student verification** is active on **AWS Builder Center** (Winter Hacks eligibility).
-- [ ] Confirm GitHub repo is **Public** and secret-free:
+- [ ] Follow [`VOICEOVER.md`](VOICEOVER.md) (**8 scenes, `2:50` / `170s`**) and [`SHOTLIST.md`](SHOTLIST.md) (1920×1080 manual clicks), **or** record voiceover on top of the generated clips and captions in `assets/video/` from `node frontend/scripts/record_demo.mjs` (see [`DEMO.md`](DEMO.md)).
+- [ ] Confirm zero secrets, tokens, emails, or personal data appear on screen.
+- [ ] Upload as **Public** or **Unlisted**, test opening in an **incognito** window, and replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` in [`README.md`](README.md) and [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md).
+- [ ] Video URL: `______________________________`
+
+---
+
+## 7. Builder Center Student Check, Public Repo & Final Submission
+
+- [ ] **AWS Builder Center student check:** Confirm your student status badge is active for Winter Hacks eligibility.
+- [ ] **Public GitHub repo:** Merge `win` → `master`, tag `v4-win`, confirm repo is **Public**, paste all 16 topics from [`github-topics.txt`](github-topics.txt), and verify no secrets/artifacts are tracked:
   ```bash
   git ls-files | grep -E '(\.env$|samconfig\.toml$|dist_src/|\.pem$|\.key$)' || echo "Clean"
   ```
-- [ ] Copy public GitHub Repo URL: `______________________________`
+- [ ] **Paste & attach per [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md):**
+  - Paste **Main Writeup** (`517` words `< 600`) and **Short Bullet Version** (`103` words `< 120`) from [`WRITEUP.md`](WRITEUP.md)
+  - Fill `<AMPLIFY_URL_AFTER_DEPLOY>`, `<AMPLIFY_URL_AFTER_DEPLOY>#judge`, `<DEMO_VIDEO_URL_AFTER_RECORDING>`, and public GitHub URL
+  - Attach **`assets/cover-1280x720.png`**, **`assets/architecture.svg`**, **`assets/desktop.png`**, **`assets/mobile.png`**, and your **Step Functions Console screenshot**
+- [ ] **Submit before Sunday Dec 20, 2026, 10:00 PM IST (22:00 IST)** and save the confirmation screenshot.
 
 ---
 
-## 7. Record the 3-Minute Demo Video
-
-- [ ] Record following [DEMO.md](DEMO.md) (`0:00–3:00`; you can also trigger **`Play demo story`**!).
-- [ ] Confirm video plays in incognito (Public/Unlisted) and is **<= 3:00**.
-- [ ] Copy video URL: `______________________________`
-
----
-
-## 8. Fill & Submit Winter Hacks Form
-
-Submit **before Sunday Dec 20, 10:00 PM IST (22:00 IST)**.
-
-- [ ] Project Name: **Shaadi Seating Solver**
-- [ ] Public GitHub Repo URL / Live Amplify URL / 3-Minute Demo Video URL
-- [ ] AWS Builder Center profile verified
-- [ ] AWS services: Amplify Hosting, HTTP API Gateway v2, AWS Lambda (Python 3.12), AWS Step Functions (Express), Amazon DynamoDB (on-demand single-table), Amazon CloudWatch Logs, AWS SAM (`ap-south-1`)
-- [ ] Highlights: 400 winter-wedding guests (420 seats incl. 2 Reserve tables), grandparents warm, wheelchairs by aisle, Chacha/Mama apart, late RSVP repair (`+5 / 4 moved / 0 frozen` at `T28`), CSV import + Keep-apart rules, EN/हिंदी toggle, shareable `?event=` links, Place cards preview, 86/86 tests (`91%` cov), 1,000/1,000 rule parity, 14/14 axe-core clean.
-- [ ] Click **Submit** and save confirmation.
-
----
-
-## 9. Rollback & Post-Hackathon Teardown
+## 8. Rollback & Post-Judging Teardown
 
 ### Rollback (if ever needed after deploy)
 ```bash
-git checkout v2-hardened && bash scripts/deploy.sh   # previous hardened release
+git checkout v3-ux && bash scripts/deploy.sh         # previous UX release
 # or:
+git checkout v2-hardened && bash scripts/deploy.sh   # previous hardened release
 git checkout v1-baseline && bash scripts/deploy.sh   # original v1 baseline
 ```
 
-### Teardown (ONLY after judging officially ends!)
+### Teardown (ONLY after judging officially ends)
 - [ ] `sam delete --stack-name shaadi-seating-solver --region ap-south-1`
 - [ ] Delete the **AWS Amplify app** in AWS Console.
-- [ ] Clean up any leftover `aws-sam-cli-managed-default-samclisourcebucket-*` objects and verify in Billing Console that zero paid resources remain active.
+- [ ] Remove any leftover `aws-sam-cli-managed-default-samclisourcebucket-*` objects and verify in Billing Console that zero paid resources remain active.
