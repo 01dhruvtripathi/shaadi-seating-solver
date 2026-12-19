@@ -303,19 +303,23 @@ const FLOORPLAN_CSS = `
 }
 
 .fp-empty-banner {
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background: rgba(255, 253, 249, 0.92);
-  border: 1px solid rgba(92, 26, 42, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-bottom: 1px solid rgba(92, 26, 42, 0.1);
+  background: rgba(255, 251, 243, 0.96);
   color: var(--maroon-deep, #3e0f1b);
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 0.73rem;
+  font-size: 0.76rem;
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(62, 15, 27, 0.1);
+  text-align: center;
+}
+
+.fp-empty-banner--draught {
+  background: rgba(232, 242, 248, 0.96);
+  border-bottom-color: rgba(75, 114, 142, 0.25);
+  color: #24455c;
 }
 
 @keyframes fp-heater-pulse {
@@ -673,6 +677,11 @@ export function FloorPlan({
 
   const activeHeaterCount = useMemo(
     () => venue.fixtures.filter((f) => f.type === "heater" && f.enabled).length,
+    [venue.fixtures]
+  );
+
+  const hasOfflineHeater = useMemo(
+    () => venue.fixtures.some((f) => f.type === "heater" && !f.enabled),
     [venue.fixtures]
   );
 
@@ -1701,15 +1710,40 @@ export function FloorPlan({
         </div>
       </div>
 
+      {/* Non-overlapping pre-solve status strip */}
+      {assignedCount === 0 && (
+        <div
+          className={`fp-empty-banner ${hasOfflineHeater ? "fp-empty-banner--draught" : ""}`}
+          role="status"
+        >
+          {hasOfflineHeater ? (
+            <>
+              <span
+                className="fp-dot"
+                style={{ background: "#4B728E", flexShrink: 0 }}
+              />
+              <span>
+                Heaters offline · Click “Solve Seating” to diagnose draught
+                conflicts &amp; see ranked fixes
+              </span>
+            </>
+          ) : (
+            <>
+              <span
+                className="fp-dot"
+                style={{ background: "#E89B1C", flexShrink: 0 }}
+              />
+              <span>
+                Hall layout ready · Click “Solve Seating” to seat{" "}
+                {guests.length} guests
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
       {/* SVG Canvas */}
       <div className="fp-canvas-wrap">
-        {assignedCount === 0 && (
-          <div className="fp-empty-banner">
-            Hall layout ready · Click “Solve Seating” to seat {guests.length}{" "}
-            guests
-          </div>
-        )}
-
         <svg
           className="fp-svg"
           viewBox={`0 0 ${vbW} ${vbH}`}

@@ -59,18 +59,6 @@ function formatSeconds(sec: number): string {
   return `${sec.toFixed(1)}s`;
 }
 
-function getZoneCounts(tables: Table[]): { warm: number; neutral: number; draughty: number } {
-  let warm = 0;
-  let neutral = 0;
-  let draughty = 0;
-  for (const t of tables) {
-    if (t.zone === "warm") warm += 1;
-    else if (t.zone === "draughty") draughty += 1;
-    else neutral += 1;
-  }
-  return { warm, neutral, draughty };
-}
-
 function WeddingMotif() {
   return (
     <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -173,8 +161,6 @@ export default function App() {
     }
     return map;
   }, [eventData?.tables]);
-
-  const zoneCounts = useMemo(() => getZoneCounts(eventData?.tables ?? []), [eventData?.tables]);
 
   const movedGuestIds = useMemo(() => {
     const ids = new Set<string>();
@@ -538,8 +524,9 @@ export default function App() {
             </div>
             <div>
               <h1 className="brand-title">Shaadi Seating Solver</h1>
-              <p className="brand-subtitle">
-                400 winter-wedding guests. Zero cold elders. Zero feuding uncles.
+              <p className="brand-subtitle tabular">
+                {eventData && eventData.guests.length > 0 ? eventData.guests.length : 400}{" "}
+                winter-wedding guests. Zero cold elders. Zero feuding uncles.
               </p>
             </div>
           </div>
@@ -867,24 +854,6 @@ export default function App() {
         {/* Main Split Grid */}
         <div className="workspace-grid">
           <section className="surface-card floorplan-card" aria-label="Banquet hall floor plan">
-            <div className="floorplan-header">
-              <div className="floorplan-title-group">
-                <h2>{eventData?.venue.name ?? "Winter Shaadi Pavilion"}</h2>
-                <div className="floorplan-meta tabular">
-                  {eventData
-                    ? `${eventData.venue.width_m}m × ${eventData.venue.height_m}m · ${eventData.tables.length} tables · ${derivedStats.totalSeats} seats`
-                    : "Loading banquet layout…"}
-                </div>
-              </div>
-              {eventData && (
-                <div className="zone-pill-row">
-                  <span className="pill pill-warm tabular">{zoneCounts.warm} Warm</span>
-                  <span className="pill pill-neutral tabular">{zoneCounts.neutral} Neutral</span>
-                  <span className="pill pill-draughty tabular">{zoneCounts.draughty} Draughty</span>
-                </div>
-              )}
-            </div>
-
             {eventData ? (
               <FloorPlan
                 venue={eventData.venue}
@@ -1046,19 +1015,36 @@ export default function App() {
             {!activePlan && !conflict && !selectedTable && (
               <div className="surface-card inspector-card welcome-card">
                 <div className="inspector-card-header">
-                  <h3>Ready to Optimize</h3>
+                  <h3>{scenario === "heater_off" ? "Heaters Offline — Expect Conflict" : "Ready to Optimize"}</h3>
                 </div>
-                <p className="welcome-text">
-                  The winter marquee is set with{" "}
-                  <strong>{eventData?.tables.length ?? 42} tables</strong>,{" "}
-                  <strong>{derivedStats.totalElders} elders</strong>,{" "}
-                  <strong>{derivedStats.wheelchairCount} wheelchair guests</strong>, and two patio
-                  heaters keeping the center aisle warm.
-                </p>
-                <p className="welcome-text">
-                  Click <strong>Solve Seating</strong> to run 5 parallel seeds across Comfort-first,
-                  Family-together, and Fewest-changes plans.
-                </p>
+                {scenario === "heater_off" ? (
+                  <>
+                    <p className="welcome-text">
+                      Both patio heaters are switched <strong>OFF</strong>, leaving the{" "}
+                      <strong>{eventData?.tables.length ?? 42} tables</strong> exposed to cold door
+                      and window draughts with <strong>{derivedStats.totalElders} elders</strong>{" "}
+                      needing safe non-draughty seats.
+                    </p>
+                    <p className="welcome-text">
+                      Click <strong>Solve Seating</strong> to trigger the deterministic conflict
+                      explainer and see ranked hardware fixes to restore feasibility.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="welcome-text">
+                      The winter marquee is set with{" "}
+                      <strong>{eventData?.tables.length ?? 42} tables</strong>,{" "}
+                      <strong>{derivedStats.totalElders} elders</strong>,{" "}
+                      <strong>{derivedStats.wheelchairCount} wheelchair guests</strong>, and two
+                      patio heaters keeping the center aisle warm.
+                    </p>
+                    <p className="welcome-text">
+                      Click <strong>Solve Seating</strong> to run 5 parallel seeds across
+                      Comfort-first, Family-together, and Fewest-changes plans.
+                    </p>
+                  </>
+                )}
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -1067,7 +1053,7 @@ export default function App() {
                   onClick={() => void handleSolve()}
                 >
                   <Sparkles size={15} aria-hidden="true" />
-                  Solve Seating Now
+                  {scenario === "heater_off" ? "Run Conflict Check" : "Solve Seating Now"}
                 </button>
               </div>
             )}

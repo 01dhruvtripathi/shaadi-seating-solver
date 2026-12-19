@@ -42,4 +42,13 @@ Started: 2026-12-19 20:50 IST (target: Sunday Dec 20, 22:00 IST real deadline).
   - Measured DynamoDB items (< 409,600 B): `comfort=76,195 B`, `family=76,273 B`, `fewest_changes=76,193 B` (18.6%).
   - Live `local_api.py` runs identical `api_handler` -> `validate` -> 5-seed `solve_worker` -> `pick_best` -> `save_plan` | `explain_conflict` pipeline over `InMemoryTable` (8.944s solve, 8.019s repair, 2.511s heater-off).
   - Blocked items moved to `HUMAN_TODO.md`: configure AWS profile (`ap-south-1`), run `scripts/deploy.sh`, verify live `curl` + `aws stepfunctions start-sync-execution`.
-- **P3 (Frontend Local Build & Browser QA)**: build PASS (`npx tsc --noEmit && npm run build`, 2.23s, `dist/assets/index-CzPxfg21.js` 255.86 kB / 76.10 kB gzip); Amplify deploy blocked pending AWS/GitHub OAuth (`HUMAN_TODO.md`). Local browser QA starting now...
+- **P3 (Frontend Local Build & Browser QA)**: PASS locally; **Amplify deploy BLOCKED** (needs GitHub OAuth + AWS account, documented in `HUMAN_TODO.md`).
+  - `npx tsc --noEmit && npm run build`: exit 0 (`2.23s`).
+  - First browser QA (`1440x900`, `768x1024`, `390x844`): **8/8 flows PASS**, 0 console errors, 0 HTTP errors; surfaced 6 UX polish items.
+- **SAM CLI Local Verification**: Installed official `Amazon.SAM-CLI 1.175.0` via `winget`.
+  - `sam validate --lint --template-file backend/template.yaml --region ap-south-1`: **PASS** (exit 0, valid SAM template).
+  - `sam build --template-file backend/template.yaml` (native `Python 3.12.10`, zero Docker/layers): **Build Succeeded** (`backend/.aws-sam/build`).
+- **P4 (Polish & Local E2E Re-Verification)**: PASS locally; live AWS repair/conflict E2E blocked pending AWS creds (`HUMAN_TODO.md`).
+  - Fixed all 6 browser QA polish items: removed duplicate FloorPlan header, moved pre-solve/offline-heater strip above SVG (cleared `D1`), dynamic heater-off pre-solve copy, live top banner guest count (`400 -> 405`), sticky Late RSVP modal footer above fold, real guest names in `solver/explain.py` `"Why here?"` (`"With 3 family members (near Nitin Vyas, Kalpana Vyas)"`).
+  - Post-edit rebuild + verification: `tsc --noEmit && vite build` PASS (`2.15s`, `index-Ab1oKvu7.js` `256.59 kB / 76.21 kB gzip`); `stage_backend.py` PASS (`20 files, 659.7 KB`); `python -m pytest -v tests/` **30/30 passed in 69.93s**; secret scan **CLEAN**; browser re-check **5/5 PASS**, 0 console/network errors.
+- **P5 (Docs, Secret Scan, Final Report)**: PASS — `README.md`, `DEMO.md`, `HUMAN_TODO.md`, and `FINAL_REPORT.md` complete.

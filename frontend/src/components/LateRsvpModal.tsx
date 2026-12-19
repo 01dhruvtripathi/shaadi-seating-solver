@@ -319,8 +319,10 @@ export function LateRsvpModal({
         style={{
           width: "100%",
           maxWidth: 620,
-          maxHeight: "92vh",
-          overflowY: "auto",
+          maxHeight: "min(88vh, 760px)",
+          display: "flex",
+          flexDirection: "column",
+          overflow: "hidden",
           background: "var(--ivory-card, #FFFDF9)",
           borderRadius: 16,
           border: "1.5px solid #D9C3A3",
@@ -340,6 +342,7 @@ export function LateRsvpModal({
             alignItems: "flex-start",
             justifyContent: "space-between",
             gap: 12,
+            flexShrink: 0,
           }}
         >
           <div>
@@ -396,7 +399,24 @@ export function LateRsvpModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: 20 }}>
+        <form
+          onSubmit={handleSubmit}
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            flex: 1,
+            minHeight: 0,
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              flex: 1,
+              minHeight: 0,
+              overflowY: "auto",
+              padding: "18px 20px 14px",
+            }}
+          >
           {/* Quick demo preset */}
           <div
             style={{
@@ -745,13 +765,16 @@ export function LateRsvpModal({
               })}
             </div>
           </div>
+          </div>
 
-          {/* Actions */}
+          {/* Actions (fixed footer) */}
           <div
             style={{
-              marginTop: 18,
-              paddingTop: 14,
+              flexShrink: 0,
+              padding: "12px 20px 14px",
               borderTop: "1px solid #EADBC6",
+              background: "var(--ivory-card, #FFFDF9)",
+              boxShadow: "0 -4px 12px rgba(62, 15, 27, 0.05)",
               display: "flex",
               justifyContent: "flex-end",
               gap: 10,

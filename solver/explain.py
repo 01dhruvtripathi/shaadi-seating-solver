@@ -107,12 +107,15 @@ def _fixture_display_name(fixture) -> str:
 
 
 def _person_ref(guest: Guest) -> str:
-    """Short warm reference combining relation_note (if any) and name."""
+    """Short warm reference combining meaningful relation_note and name."""
     note = guest.relation_note.strip()
-    if note:
+    if note and note.lower() not in {"family member", "adult", "guest", "relative"}:
+        first_name = guest.name.split()[0]
+        if note.lower() in {"nani", "nana", "dadi", "dada", "chacha", "chachi", "mama", "mami", "bua", "fufa", "mausi", "mausa", "tau", "tai"}:
+            return f"{note} ({first_name})"
         if len(note) <= 28:
-            return note
-        return note[:25].rstrip() + "..."
+            return f"{first_name} ({note})"
+        return first_name
     return guest.name
 
 
