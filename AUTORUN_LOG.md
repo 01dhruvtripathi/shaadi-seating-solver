@@ -25,4 +25,13 @@ Started: 2026-12-19 20:50 IST (target: Sunday Dec 20, 22:00 IST real deadline).
 8. `solver/models.py` and `schemas/*.schema.json` are FROZEN after the contract commit (Amendment #2).
 
 ## Phase Log
-- **Contract Freeze**: PASS — `tests/test_schema_contract.py` 5/5 passed (Python 3.10.11, 0.12s); `py -3.12` import OK (`solve_budget_sec=9.0`). Contract (`solver/models.py`, `schemas/*.schema.json`) is now FROZEN.
+- **Contract Freeze**: PASS — `tests/test_schema_contract.py` 5/5 passed (Python 3.10.11, 0.12s); `py -3.12` import OK (`solve_budget_sec=9.0`). Contract (`solver/models.py`, `schemas/*.schema.json`) is now FROZEN. Commit: `348f3dc`.
+- **P1 (Solver, Demo Data, Pytest)**: PASS — 23/23 tests green (`python -m pytest -v`, 47.56s on Py 3.10.11; `py -3.12` smoke PASS in 2.083s with identical costs).
+  - Baseline (`data/demo_baseline.json`): 400 guests, 110 families, 14 elders (2 overlap WC), 6 wheelchairs, 25 minors, 5 symmetric feud pairs (0 intra-family), 42 tables (T01..T40 + T41/T42 reserve = 420 seats, mathematically required since 400 guests + 6 WC extra seats = 406, +5 late RSVP = 411). Zones: 4 warm (40 seats), 19 neutral (190), 19 draughty (190).
+  - Heater-off (`data/demo_heater_off.json`): H1 & H2 disabled -> 0 warm, 0 neutral, 42 draughty (deficit 14).
+  - Incremental delta fuzz (5,500 moves w/ 40 frozen): `max_cost_err=0.000e+00`, `max_delta_err=3.551e-09`.
+  - 5-seed determinism & budget (`<=9.0s`/seed, `<=3.0s`/flavor): Py 3.10.11 `2.334s–2.479s` per seed; Py 3.12.10 `2.083s` (seed 101). All 3 flavors `hv=0` on all 5 seeds; soft costs: comfort `301.71`, family `656.48`, fewest_changes `706.72`; all 400 guests have non-empty reasons.
+  - Repair (40 frozen + `F_LATE_DEMO` 5): `hv=0`, `frozen_moved=0`, `fewest_changes` `moved_count=0` (`0.537s`), `comfort`/`family` `moved_count=4` (keeps late family together).
+  - Conflict explainer (`heater_off`): `hv=14`, `feasible=False`, 2 conflicts, 4 ranked concrete fixes (incl. enable H1+H2, enable H2, portable heater near T22, relax elder_draughty).
+  - Payload sizes: SFN Express Map + compact meta `59,403 B / 262,144 B` (22.7%); DynamoDB largest item `86,941 B / 409,600 B` (21.2%).
+- **P2 (AWS SAM Backend)**: in progress...
