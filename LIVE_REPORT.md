@@ -1,71 +1,65 @@
 # Live Release Report — Shaadi Seating Solver (`v5-live`)
 
-**Date:** `2026-12-19 23:56 +05:30` (branch `live`, base `v4-audited` at `09fd3bc`)  
-**Release Status:** **Offline Release Kit & Local Gate: PASS** · **Live AWS Deployment: BLOCKED** *(no `aws` CLI and no `~/.aws` / `AWS*` credentials on this machine)*
+**Date:** `2026-12-19T19:09Z` (`2026-12-20 00:39 +05:30`, branch `master`, base `9729ec1` / `v4-audited` at `09fd3bc`)  
+**Release Status:** **Live AWS Deploy (`ap-south-1`), Backend Smoke, EventBridge Warmer, Live Playwright E2E/Axe & Live Silent Video: PASS**
 
-> No live URLs, ARNs, Amplify job IDs, or CloudWatch metrics were fabricated. Every number below comes from a command executed on this machine; every AWS-dependent item is explicitly marked `BLOCKED` and documented step-by-step in [HUMAN_TODO.md](HUMAN_TODO.md).
+> Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo URL (no remote configured yet) and Video URL (pending human voiceover + upload) remain explicit slots — see [HUMAN_TODO.md](HUMAN_TODO.md).
 
-## 1. Live Deployment Summary
+## 1. Live Deployment Summary (`ap-south-1` Mumbai)
 
-| Item | Value / Status | Reason / Evidence |
+| Item | Verified Value / Status | Evidence |
 |---|---|---|
-| AWS CLI (`aws`) | **BLOCKED** | Not found on `PATH` or `C:\Program Files\Amazon\AWSCLIV2\aws.exe` |
-| AWS Credentials | **BLOCKED** | `USERPROFILE\.aws` absent; zero `AWS*` env vars set |
-| Amplify App ID & URL | **BLOCKED** | Cannot run `aws amplify create-app` (`frontend/customHttp.yml` prepared offline) |
-| API Gateway HTTP API URL | **BLOCKED** | `sam deploy` not run (`sam validate --lint` & `cfn-lint` passed locally) |
-| Step Functions State Machine ARN | **BLOCKED** | Stack `shaadi-seating-solver` not deployed in `ap-south-1` |
-| CloudFormation Stack Resources Count | **BLOCKED** | Stack not created |
-| Live Tests (`make test-live`) | **BLOCKED** | No live API endpoint |
-| Amplify Deployment Job ID | **BLOCKED** | Manual zip deploy documented in [HUMAN_TODO.md](HUMAN_TODO.md) |
-| EventBridge 5-min Warmer Result | **BLOCKED** | `EnableWarmer` rule validated in `backend/template.yaml`, not deployed |
-| Live Playwright E2E + axe | **BLOCKED** | Local Playwright E2E + axe passed (`11/11`, `22/22` `0` critical/serious) |
-| Live Cold / Warm API Timings | **BLOCKED** | Not measured on AWS (local solver timings reported in Section 2) |
-| `docs/step-functions-run.txt` | **BLOCKED** | Requires live `aws stepfunctions get-execution-history` |
-| `git remote` / Push to GitHub | **BLOCKED** | `git remote -v` is empty; push steps listed in [HUMAN_TODO.md](HUMAN_TODO.md) |
+| AWS Auth & Region | **PASS** — `aws-cli/2.44.5`, `aws login` (`default`), `****3818` (`AccountFullAccessRole`), `ap-south-1` | Preflight `2026-12-19T18:46:14Z` |
+| Amplify App & Branch | **PASS** — `shaadi-seating-solver`, App ID **`d2q3i7xzaymsbe`**, branch `main` (`PRODUCTION`) | Created `2026-12-19T18:46:28Z` |
+| Live Amplify URL | **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** (`#judge` fast-path ready) | Job `2` `SUCCEED` (`2026-12-19T19:00:24Z`, `21` zip entries, `0` backslashes, `187,130 B`) |
+| Amplify SPA Rewrite & Security Headers | **PASS** — fixed static-asset MIME bug via official SPA regex (`status: 200`); all 5 headers live | `/` `text/html 2254 B`, `.js` `text/javascript 354441 B`, `.css` `text/css 34581 B`, `/some-route` `text/html 2254 B`; HSTS, `nosniff`, `DENY`, `strict-origin-when-cross-origin`, `Permissions-Policy` |
+| API Gateway HTTP API (`m6olxubk19`) | **`https://m6olxubk19.execute-api.ap-south-1.amazonaws.com`** (`/health` HTTP `200`, `557.6 ms`) | Stage `$default`, `ThrottlingRateLimit: 10`, `ThrottlingBurstLimit: 20`, strict `AllowOrigins` (zero `*`) |
+| CloudFormation Stack | **PASS** — `shaadi-seating-solver`, `CREATE_COMPLETE` (`18:51:03Z`..`18:53:45Z`), **30** resources | `SolveReservedConcurrency=0` (new-account Lambda quota `10`; see Note below). SAM bucket: `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo` |
+| Step Functions State Machine | `arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6` | `ACTIVE`, `EXPRESS`, `logLevel=ALL`, `IncludeExecutionData=false` |
+| DynamoDB Table | `shaadi-seating-solver-SeatingTable-TKTXNDJBYEDK` | `ACTIVE`, `PAY_PER_REQUEST`, `SSE: ENABLED` |
+| CloudWatch Dashboard & Log Group | `shaadi-seating-solver-dashboard` (body len `2193`) · `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` | `7`-day retention; `get-dashboard` verified |
+| CloudWatch Alarms (`3/3`) | **`OK`** — `shaadi-seating-solver-api-5xx` (`>3`), `sfn-failed` (`>=1`), `solve-errors` (`>=2`) | `300s` period, `TreatMissingData: notBreaching` |
+| EventBridge 5-min Warmer | **PASS** — `shaadi-seating-solver-api-warmer` (`ENABLED`, `rate(5 minutes)`, `FlexibleTimeWindow=OFF`) | `≥ 10 min` check (`19:04:35Z`): **3** fires (`18:54Z`, `18:58Z`, `19:03Z`), `0` target errors; idle `ApiFunction` hit at `18:58:47Z` (`2.42 ms`, `101 MB`) |
+| Live Backend Smoke (`scripts/test_live.py`) | **PASS — 13/13** (`13/30` HTTP reqs, `18:53:58Z`..`18:54:24Z`) | Cold solve `6.27s` (`v=1, hv=0`), warm `2.36s` / `2.36s`, GET `0.64s`, repair `2.63s` (`mv=4, frz=0`), heater_off `4.98s` (`4` fixes), bad input `400`, oversized `276,526 B` `400`, CORS allowed/disallowed verified |
+| Step Functions Evidence | **PASS** — [docs/step-functions-run.txt](docs/step-functions-run.txt) (`216,032 B`, **0** unredacted 12-digit IDs) | `describe-state-machine` + CloudWatch Logs (`300` events, **5/5** unique Express executions `SUCCEEDED`, `0` failed) |
+| Live CloudWatch Metrics (`18:44:35Z..19:04:35Z`) | **PASS** — `0` Lambda errors, `0` API `5xx` | `ApiFunction` `96` samples (avg `1655.2 ms` / `2.42 ms` warmer / `1190.8 ms`); `SolveWorkerFunction` `145` inv (`703.9 ms` / `624.8 ms`); API `122` reqs (`0` `5xx`, `2` intentional `4xx`) |
+| Live Playwright E2E + Axe | **PASS — 11/11** (`2.5m`), **22/22** axe (`0` crit / `0` ser / `0` mod) | `API online · \d+ms`, `#judge` `6/6`, Late RSVP `+5 / mv=4 / frz=0`, Compare `16 vs 0`, CSV `405` rows, mobile `375/375` zero overflow |
+| `git remote` / GitHub Push | **PENDING (Human)** | `git remote -v` is empty — push `master` + tags in [HUMAN_TODO.md](HUMAN_TODO.md) |
+| Final Voiceover & Video URL | **PENDING (Human)** | Manual 20s SFN console clip + voiceover + upload — see [RECORDING_GUIDE.md](RECORDING_GUIDE.md) |
 
-## 2. Local Release Gate (`scripts/test_all.sh --with-audit --with-e2e`)
+> **New-account quota adjustment:** Account `****3818` starts with Lambda `ConcurrentExecutions: 10` (`UnreservedConcurrentExecutions: 10` minimum). Attempt 1 (`SolveReservedConcurrency=5`) rolled back cleanly. `backend/template.yaml` now uses `MinValue: 0` (keeping `Default: 5`), condition `HasReservedConcurrency`, and `AWS::NoValue`, validated by `tests/test_win_contract.py` (`1 passed` incl. `cfn-lint` + `sam validate --lint`). Deployed with `SolveReservedConcurrency=0`, allowing all 5 parallel `SolveMap` seeds to run inside the 10 unreserved slots.
 
-Executed on `2026-12-19` (`exit 0`, duration `6m11s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`).
+> **Express SFN history note:** AWS Step Functions does not expose `DescribeExecution`/`GetExecutionHistory` for `EXPRESS` workflows; full state transitions are logged to `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` and captured in [docs/step-functions-run.txt](docs/step-functions-run.txt). Similarly, `AWS/States` `Executions*`/`ExecutionTime` returned `0` datapoints for Express in the 20-minute metrics window.
+
+## 2. Live Frontend Build, E2E & Video Kit
+
+- **Live production build (`VITE_API_URL=https://m6olxubk19.execute-api.ap-south-1.amazonaws.com`):** `tsc --noEmit && vite build` (`2.50s`), entry `dist/assets/index-HaB1PEL0.js` (`354,441 B` / `354.44 kB` / `105.69 kB` gzip; CSS `34,581 B` / `34.58 kB`). `frontend-dist.zip` deleted after upload.
+- **Zero-error live captures (all 10: desktop PNG, mobile PNG, `01..08.webm`):** `API online` confirmed (`1617ms`–`3796ms`), `0` offline banners, `consoleErr=0`, `pageErr=0`, `reqFail=0`, `httpErr=0`, zero localhost origins.
+- **Refreshed live screenshots:** [assets/desktop.png](assets/desktop.png) (`1280×800`, `314,904 B`), [assets/cover-1280x720.png](assets/cover-1280x720.png) (`1280×720`, `605,144 B`), [assets/mobile.png](assets/mobile.png) (`375×812`, `79,814 B`).
+- **Live silent master video:** [video/master_silent.mp4](video/master_silent.mp4) — `h264` (`yuv420p`), `1920×1080`, `25 fps`, `3,134` frames, **`125.360000s` (`2:05.36`)**, **`7,631,623 B` (`7.28 MB`)**, `487,021 bps`, **`0` audio streams**, `moov` faststart in first 4 KB (`Gyan.FFmpeg 9.1`).
+- **Live source clips (`assets/video/01..08.webm`, VP9 CRF 38, `1920×1080`, `25 fps`, `6,610,497 B` / `6.30 MB`):** `01=8.60s`, `02=13.04s`, `03=13.00s`, `04=11.84s`, `05=18.16s`, `06=19.12s`, `07=28.28s`, `08=13.32s`.
+- **Voiceover & captions:** [VOICEOVER.md](VOICEOVER.md) (**`242` words**, **`115.8 wpm`**, max scene **`128.8 wpm`** `<= 140`, live URL in Scene 8) and [assets/video/captions.srt](assets/video/captions.srt) (`8` cues, `0` overlaps, `0` gaps, `00:00:00,000 --> 00:02:05,360`, **`1,914 B`**).
+
+## 3. Baseline Local Release Gate (Pre-Deploy `scripts/test_all.sh --with-audit --with-e2e`)
+
+Executed on `2026-12-19` (`exit 0`, duration `6m11s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`):
 
 | Check | Result | Real Measured Numbers |
 |---|---|---|
-| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed in `120.89s`; **`91%` total coverage** (`5,305` stmts, `493` missed) |
-| Solver 20-seed benchmark (`comfort`) | **PASS** | `20/20` feasible; SA `mean=301.71` (`min=301.71`, `max=301.71`), `mean_t=0.427s`, `ms/1000=13.12` (vs greedy `632.37`, `-52.29%`; vs random `6,534,133.52`, `-99.9954%`) |
-| Solver 20-seed benchmark (`family`) | **PASS** | `20/20` feasible; SA `mean=656.48`, `mean_t=0.364s`, `ms/1000=11.19` (vs random `6,551,382.41`, `-99.9900%`) |
-| Solver 20-seed benchmark (`fewest_changes`) | **PASS** | `20/20` feasible; SA `mean=706.72`, `mean_t=0.104s`, `ms/1000=3.21` (vs random `6,535,822.12`, `-99.9892%`) |
-| Scale matrix (`100–500` guests × cap `8/10/12`) | **PASS** | `12/12` passed, `0` hard violations, wall **`0.424–0.494s`** vs `9.0s` budget (`5.07–5.90 ms/1k` moves) |
-| T3 Repair (`F_LATE_DEMO`, 5 guests, 40 frozen) | **PASS** | `5/5` seeds × `3/3` flavors: `hv=0`, `mv=4`, `frz=0`, Pooja at `T28 (warm)`, `0.007–0.008s` |
-| T4 Conflict auto-apply verification | **PASS** | `heater_off` (`4` fixes), `wc_shortage` (`2` fixes), `cap_shortage` (`2` fixes) → re-solve `hv=0` |
-| Backend Lambda staging (`scripts/stage_backend.py`) | **PASS** | `20` files staged (`765.4 KB`, `783,793 B`), stdlib-only |
-| `sam validate --lint` & `cfn-lint` | **PASS** | Valid SAM template (`backend/template.yaml`) |
-| `bandit -ll` & `pip-audit` | **PASS** | `bandit (-ll): OK`; `pip-audit: No known vulnerabilities found` |
-| `npm --prefix frontend audit --audit-level=high` | **PASS** | `found 0 vulnerabilities` |
-| Frontend unit tests (`vitest run --run`) | **PASS** | `6` files, **`44/44` passed** in `3.65s` |
-| Production build (`tsc --noEmit && vite build`) | **PASS** | `1,610` modules, built in `2.38s` |
-| Bundle budget (`check_bundle.mjs`) | **PASS** | Entry `index-BYvK8zYV.js`: **`354,407 B` (`346.10 kB` raw / `102.93 kB` gzip)** vs `450 / 110 kB` cap; `offline_sample` `138.73 kB` raw; total `19` chunks `619.79 kB` raw / `172.12 kB` gzip |
-| Playwright E2E (desktop `1280×800` & mobile `375×812`) | **PASS** | **`11/11` passed** (`2.4m`); `0` horizontal overflow at `375px`; repair `mv=4, frz=0`; CSV `405` rows; naive `16` broken vs solver `0` |
-| `axe-core` accessibility audits | **PASS** | **`22/22` screen/dialog audits**: **`0` critical, `0` serious** |
-| Solver golden-contract diff vs `v4-audited` | **PASS** | `git diff v4-audited -- solver/ tests/golden/` = `0` lines changed |
+| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed (`120.89s`), **`91%` coverage** (`5,305` stmts, `493` missed) |
+| Solver 20-seed benchmark (`comfort` / `family` / `fewest_changes`) | **PASS** | `20/20` feasible each; `comfort` `301.71` (`0.427s`), `family` `656.48` (`0.364s`), `fewest_changes` `706.72` (`0.104s`) |
+| Scale matrix (`100–500` × cap `8/10/12`) & T3/T4 | **PASS** | `12/12` (`0.424–0.494s ≤ 9.0s`); T3 `15/15` (`hv=0, mv=4, frz=0, T28`); T4 `3/3` → `hv=0` |
+| Backend staging, IaC & security audits | **PASS** | `20` files (`783,793 B`), `sam validate --lint` + `cfn-lint`, `bandit -ll`, `pip-audit`, `npm audit` all clean |
+| Frontend unit tests (`vitest`) & offline bundle | **PASS** | `6` files, **`44/44`** (`3.65s`); local entry `index-BYvK8zYV.js` `346.10 kB` raw / `102.93 kB` gzip (`≤ 450 / 110 kB`) |
+| Solver golden-contract diff | **PASS** | `0` lines changed in `solver/` or `tests/golden/` |
 
-## 3. Video Kit & Documentation Readiness
+## 4. Estimated Worst-Case Cost (`ap-south-1`, Estimate Only)
 
-- **`Gyan.FFmpeg 9.1`** installed via `winget` (`exit 0`).
-- **Master silent video:** [video/master_silent.mp4](video/master_silent.mp4) — `h264` (`yuv420p`), `1920×1080`, `25 fps`, **`124.64s` (`2:04.64`)**, **`7,365,518 B` (~`7.02 MiB`)**, `472,754 bps`, `moov` atom fast-start, `0` audio streams (strictly under the `3:00` limit).
-- **Source clips (`assets/video/01..08.webm`):** `01=7.00s`, `02=14.44s`, `03=13.40s`, `04=12.08s`, `05=21.68s`, `06=16.24s`, `07=27.96s`, `08=11.84s` (local-API captures; re-record against Amplify URL after deploy).
-- **Voiceover & captions:** [VOICEOVER.md](VOICEOVER.md) (`247` spoken words = **`118.9 wpm`**, every scene `<= 140 wpm`, says `"Over ninety automated tests"`, no fabricated narration audio) and [assets/video/captions.srt](assets/video/captions.srt) (`8` cues, `0` overlaps, ends `124.64s`, `1,900 B`).
-- **Recording guide:** [RECORDING_GUIDE.md](RECORDING_GUIDE.md) covers Clipchamp / OBS voiceover recording and the manual ~20s AWS Step Functions console clip.
-- **Writeup word counts:** [WRITEUP.md](WRITEUP.md) main body `570` words (`599` incl. headings, `< 600`), short bullet summary `109` words (`< 120`).
-- **Release helpers created offline:** [scripts/teardown.sh](scripts/teardown.sh) (interactive `DELETE` prompt, **not executed**), [frontend/customHttp.yml](frontend/customHttp.yml) (Amplify security headers).
-- **Fresh clone test & secret scan:** **PASS** — fresh `git clone --branch live` (temp dir deleted): `py -3.12 -m backend.lambdas.local_api --port 8791` → `GET /health` `200 ok`, `POST /events/seed-demo` (`demo-baseline`), `POST /solve` (`feasible=True, comfort_hv=0, 2023 ms`); `npm install` (`159` pkgs, `8s`), `npm run build` (`2.51s`), `vitest` `44/44` (`4.21s`), `python -m pytest` smoke `7/7` (`4.39s`). Doc links `112/112` valid across 11 docs; secret scan `0` hits (`184` text files + `3,353,295` chars `git log -p --all`).
+- **Configured throttle:** `10 req/s` rate / `20` burst, `SolveWorkerFunction` (`1769 MB`, live deployed with `SolveReservedConcurrency=0` inside the account's `10` unreserved concurrency quota; template `Default: 5`), `EnableWarmer=true` (`rate(5 minutes)`).
+- **`SolveWorker` compute (at 5 concurrent):** `5 × 1769/1024 GB × 3,600 s × $0.0000166667/GB-s = ~$0.518/hr` outside free tier.
+- **Total sustained `10 req/s` (`36,000 req/hr`) worst-case:** **`~$0.94–$1.09/hr`** outside free tier (**`$0.00`** within free tier allowances).
+- **EventBridge 5-min warmer:** `8,640` pings/month (`< $0.002/mo`, `$0.00` within free tier). Set `EnableWarmer=false` or run [scripts/teardown.sh](scripts/teardown.sh) after judging.
 
-## 4. Estimated Worst-Case Cost at Configured Throttle (`ap-south-1`, Estimate Only)
+## 5. Remaining Human Steps
 
-Configuration in `backend/template.yaml`: `ThrottlingRateLimit: 10 req/s`, `ThrottlingBurstLimit: 20`, `SolveReservedConcurrency: 5` (`1769 MB`), `EnableWarmer=true` (`rate(5 minutes)`). Pricing reference (`ap-south-1`, queried `2026-12-19`, documented in `WIN_LOG.md`):
-
-- **`SolveWorker` Lambda compute only** (`5` concurrent × `1769/1024 GB` × `3,600 s` × `$0.0000166667/GB-s`): **`~$0.518/hr`** max sustained outside free tier.
-- **Total sustained `10 req/s` (`36,000 req/hr`)** (including API Gateway HTTP API, Step Functions Express transitions, Lambda invocations, `ApiFunction`, and DynamoDB on-demand writes/reads): **`~$0.94–$1.09/hr`** outside AWS Free Tier (**`$0.00`** within free tier allowances).
-- **EventBridge Scheduler 5-min warmer:** `8,640` pings/month (`< $0.002/mo`, **`$0.00`** within free tier). Set `EnableWarmer=false` after judging or run [scripts/teardown.sh](scripts/teardown.sh).
-
-## 5. Next Human Steps
-
-See [HUMAN_TODO.md](HUMAN_TODO.md) for the exact ordered checklist (AWS CLI + credentials → Amplify app → SAM deploy `ap-south-1` → `make test-live` → `docs/step-functions-run.txt` → Amplify zip deploy → GitHub push → Builder Center student verification → 20s SFN clip → voiceover & upload → submit before Dec 20, 10:00 PM IST → `scripts/teardown.sh` after results).
+See [HUMAN_TODO.md](HUMAN_TODO.md): GitHub push & Public repo → AWS Builder Center student verification → billing budget alert check → 20s manual SFN console clip → voiceover recording & upload → Winter Hacks form submission (before Sun Dec 20, 2026, 10:00 PM IST) → post-judging teardown (`scripts/teardown.sh`, plus deleting SAM managed S3 bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`).

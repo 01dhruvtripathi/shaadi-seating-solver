@@ -1,31 +1,31 @@
 1
-00:00:00,000 --> 00:00:07,000
+00:00:00,000 --> 00:00:08,600
 Winter weddings make seating 400 guests brutal: cold elders, wheelchairs, feuding uncles, and late RSVPs.
 
 2
-00:00:07,000 --> 00:00:21,440
+00:00:08,600 --> 00:00:21,640
 Forty-two tables, two heaters, doors, and windows. Click Try the demo wedding and five parallel runs return three valid plans with zero rules broken — plus English and Hindi.
 
 3
-00:00:21,440 --> 00:00:34,840
+00:00:21,640 --> 00:00:34,640
 Search Chacha to open Why here? See the exact feud arc separating both uncles, all fourteen elders warm, and six wheelchair guests on the central accessible aisle.
 
 4
-00:00:34,840 --> 00:00:46,920
+00:00:34,640 --> 00:00:46,480
 Compare against naive list-order seating: simple seating breaks sixteen hard rules and splits twenty-seven families. Our solver breaks zero and keeps all fourteen elders warm.
 
 5
-00:00:46,920 --> 00:01:08,600
-Turn both heaters off to stress-test reality. Instead of returning a broken chart, the solver explains the exact shortfall — fourteen elders need non-draughty seats and zero are available — then ranks four concrete fixes. One click restores the heaters and clears every rule break.
+00:00:46,480 --> 00:01:04,640
+Turn both heaters off to stress-test reality. Instead of a broken chart, the solver shows the exact shortfall — fourteen elders need non-draughty seats, zero available — then ranks four fixes. One click restores heaters and clears every break.
 
 6
-00:01:08,600 --> 00:01:24,840
+00:01:04,640 --> 00:01:23,760
 Lock printed cards, then add the late five-guest Kulkarni family. Preview who moves first. Repair keeps them together at warm table T28 by moving only four guests and zero locked cards.
 
 7
-00:01:24,840 --> 00:01:52,800
+00:01:23,760 --> 00:01:52,040
 Open How this runs on AWS to trace the ap-south-1 pipeline: Amplify, throttled HTTP API, pure-stdlib Python 3.12 Lambdas, Step Functions Express fanning out five parallel seeds, DynamoDB single-table storage, EventBridge warmer, and CloudWatch alarms — plus real stage timings and estimated cost. Then open the judge page to verify all six live proofs in one click.
 
 8
-00:01:52,800 --> 00:02:04,640
-Over ninety automated tests, exact rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver at <AMPLIFY_URL_AFTER_DEPLOY> — keeping every family warm.
+00:01:52,040 --> 00:02:05,360
+Over ninety automated tests, exact rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver live at https://main.d2q3i7xzaymsbe.amplifyapp.com — keeping every family warm.

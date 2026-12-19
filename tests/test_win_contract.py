@@ -310,6 +310,8 @@ def test_template_w2_w5_resources_iam_and_lint() -> None:
 
     # Parameters & conditions
     assert params["SolveReservedConcurrency"]["Default"] == 5
+    assert params["SolveReservedConcurrency"]["MinValue"] == 0
+    assert "HasReservedConcurrency" in conditions
     assert params["EnableWarmer"]["Default"] == "true"
     assert params["EnableWarmer"]["AllowedValues"] == ["true", "false"]
     assert "ShouldEnableWarmer" in conditions
@@ -358,7 +360,13 @@ def test_template_w2_w5_resources_iam_and_lint() -> None:
     assert resources["SeatingTable"]["Properties"]["BillingMode"] == "PAY_PER_REQUEST"
     assert resources["SeatingTable"]["Properties"]["SSESpecification"]["SSEEnabled"] is True
     assert resources["StateMachineLogGroup"]["Properties"]["RetentionInDays"] == 7
-    assert resources["SolveWorkerFunction"]["Properties"]["ReservedConcurrentExecutions"] == {"Fn::Ref": "SolveReservedConcurrency"}
+    assert resources["SolveWorkerFunction"]["Properties"]["ReservedConcurrentExecutions"] == {
+        "Fn::If": [
+            "HasReservedConcurrency",
+            {"Fn::Ref": "SolveReservedConcurrency"},
+            {"Fn::Ref": "AWS::NoValue"},
+        ]
+    }
 
     # New outputs
     for out_key in ("HealthUrl", "DashboardName", "WarmerScheduleName"):

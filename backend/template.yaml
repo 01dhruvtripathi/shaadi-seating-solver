@@ -6,9 +6,9 @@ Parameters:
   SolveReservedConcurrency:
     Type: Number
     Default: 5
-    MinValue: 1
+    MinValue: 0
     MaxValue: 20
-    Description: Reserved concurrency cap for SolveWorkerFunction to bound cost while allowing 5 parallel Map seeds.
+    Description: Reserved concurrency cap for SolveWorkerFunction to bound cost while allowing 5 parallel Map seeds (set to 0 for unreserved execution on new accounts with ConcurrentExecutions quota = 10).
   AllowedOrigins:
     Type: CommaDelimitedList
     Default: "http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173"
@@ -28,6 +28,7 @@ Parameters:
 Conditions:
   IsDefaultStage: !Equals [!Ref StageName, "$default"]
   ShouldEnableWarmer: !Equals [!Ref EnableWarmer, "true"]
+  HasReservedConcurrency: !Not [!Equals [!Ref SolveReservedConcurrency, 0]]
 
 Globals:
   Function:
@@ -97,7 +98,7 @@ Resources:
       Handler: lambdas.solve_worker.handler
       MemorySize: 1769
       Timeout: 25
-      ReservedConcurrentExecutions: !Ref SolveReservedConcurrency
+      ReservedConcurrentExecutions: !If [HasReservedConcurrency, !Ref SolveReservedConcurrency, !Ref "AWS::NoValue"]
 
   PickBestFunction:
     Type: AWS::Serverless::Function

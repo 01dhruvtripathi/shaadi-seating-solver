@@ -2,16 +2,16 @@
 
 Seat 400 winter-wedding guests safely — grandparents warm, wheelchairs accessible, feuding uncles apart, late RSVPs handled in seconds — built on AWS Amplify, Step Functions, Lambda & DynamoDB.
 
-> **Live Demo:** `<AMPLIFY_URL_AFTER_DEPLOY>` (Judge Fast-Path: `<AMPLIFY_URL_AFTER_DEPLOY>#judge`)  
-> **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>`  
-> **Release:** **`v5-live`** *(AWS live deploy blocked on missing local credentials; see [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`HUMAN_TODO.md`](HUMAN_TODO.md); rollback tags: **`v4-audited`**, **`v4-win`**, **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**)* · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
-> *No fake URLs or ARNs are listed here. Live AWS deploy is pending human AWS credentials — see [HUMAN_TODO.md](HUMAN_TODO.md). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
+> **Live Demo:** https://main.d2q3i7xzaymsbe.amplifyapp.com (Judge Fast-Path: https://main.d2q3i7xzaymsbe.amplifyapp.com#judge)  
+> **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(human voiceover + upload pending; silent live master `video/master_silent.mp4` `2:05.36` ready)*  
+> **Release:** **`v5-live`** *(live deployed & verified in `ap-south-1`; see [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`HUMAN_TODO.md`](HUMAN_TODO.md); rollback tags: **`v4-audited`**, **`v4-win`**, **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**)* · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
+> *No fabricated URLs or ARNs — account IDs are redacted (`<ACCOUNT_ID>`). GitHub repo URL is pending public push; see [HUMAN_TODO.md](HUMAN_TODO.md). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
 
 ---
 
 ## Verify in 60 Seconds
 
-Start at [`JUDGES.md`](JUDGES.md) for the full criteria proof matrix, or open **`#judge`** (click **`For judges`** in the app header — `<AMPLIFY_URL_AFTER_DEPLOY>#judge` once deployed, or `http://127.0.0.1:4173/#judge` locally) and click **`Run all 6 proofs`**:
+Start at [`JUDGES.md`](JUDGES.md) for the full criteria proof matrix, or open **`#judge`** (click **`For judges`** in the app header — https://main.d2q3i7xzaymsbe.amplifyapp.com#judge live, or `http://127.0.0.1:4173/#judge` locally) and click **`Run all 6 proofs`**:
 
 1. **`Try the demo wedding`** — Solves `400` guests (`42` tables / `420` seats incl. Reserve `T41–T42`, `2` patio heaters, `2` cold doors, `3` windows) across 3 flavors (**`Comfort-first`**, **`Family-together`**, **`Fewest-changes`**) with **`0` rules broken** (`14/14` elders warm in `Comfort-first`, `6/6` wheelchairs at accessible aisle tables, `5/5` feud pairs separated).
 2. **`Compare with simple seating`** — Live side-by-side comparison vs sequential list-order seating (**`16` broken hard rules**, `7` draughty elders, `6` wheelchair errors, `3` feud clashes, `27` split families vs solver's **`0`** broken rules and **`14/14`** warm elders).
@@ -25,7 +25,7 @@ Start at [`JUDGES.md`](JUDGES.md) for the full criteria proof matrix, or open **
 
 ![Shaadi Seating Solver AWS Architecture](assets/architecture.svg)
 
-<!-- Attach ap-south-1 Step Functions Express execution graph screenshot here after deploy -->
+Live Express execution evidence (`5/5` succeeded, account ID redacted): [`docs/step-functions-run.txt`](docs/step-functions-run.txt). *(Manual 20s AWS Console graph clip pending human recording per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md).)*
 
 ### Where Each AWS Service Fits
 
@@ -35,7 +35,7 @@ Defined as code in [`backend/template.yaml`](backend/template.yaml) and [`backen
 | --- | --- | --- |
 | **AWS Amplify Hosting** | Builds & hosts React 18 / Vite 7 SPA | [`frontend/amplify.yml`](frontend/amplify.yml), `appRoot: frontend`, `baseDirectory: dist`, env `VITE_API_URL` |
 | **Amazon API Gateway (HTTP API v2)** | Throttled public API + strict CORS | **`10 req/s` rate / `20` burst**; `AllowedOrigins` (`CommaDelimitedList`, never `*`, `MaxAge: 600`); **6 routes**: `GET /health`, `POST /events`, `POST /events/seed-demo`, `POST /solve`, `POST /repair`, `GET /plan/{eventId}` |
-| **AWS Lambda (Python 3.12, `x86_64`)** | Pure-stdlib handlers (`0`-byte `requirements.txt`, no layers) | `ApiFunction` (512 MB/29s), `ValidateFunction` (512 MB/20s), `SolveWorkerFunction` (1769 MB/25s, **`ReservedConcurrentExecutions: 5`**, `9.0s` budget), `PickBestFunction` (512 MB/20s), `SavePlanFunction` (512 MB/25s), `ExplainConflictFunction` (512 MB/20s) |
+| **AWS Lambda (Python 3.12, `x86_64`)** | Pure-stdlib handlers (`0`-byte `requirements.txt`, no layers) | `ApiFunction` (512 MB/29s), `ValidateFunction` (512 MB/20s), `SolveWorkerFunction` (1769 MB/25s, `SolveReservedConcurrency` default `5` / `MinValue: 0`, live deployed at `0` for new-account Lambda quota `10`, `9.0s` budget), `PickBestFunction` (512 MB/20s), `SavePlanFunction` (512 MB/25s), `ExplainConflictFunction` (512 MB/20s) |
 | **AWS Step Functions (Express)** | Synchronous solve/repair fan-out | `StartSyncExecution`, `SolveMap` (`INLINE`, `MaxConcurrency: 5`), stage timings (`validate_ms`, `solve_ms`, `pick_best_ms`, `save_ms`, `explain_ms`), `Retry` & `Catch → FormatError` |
 | **Amazon DynamoDB** | Single-table store (`PK`/`SK`) | `PAY_PER_REQUEST`, SSE enabled; `event#meta`, `table#<id>`, `guest#<id>`, `plan#<v>#meta` (conditional `attribute_not_exists`), `plan#<v>#<flavor>` |
 | **Amazon EventBridge Scheduler** | Optional cold-start warmer | `ApiWarmerSchedule` (`shaadi-seating-solver-api-warmer`), `rate(5 minutes)` ping to `GET /health`, gated by **`EnableWarmer`** (`"true"|"false"`, default `"true"`), least-privilege IAM (`ApiFunction` ARN only) |
@@ -87,8 +87,8 @@ bash scripts/test_all.sh --with-audit --with-e2e
 # Standard gate without online audit or browser E2E
 bash scripts/test_all.sh
 
-# Live AWS smoke verification (<= 30 HTTP requests; requires deployed stack)
-make test-live API_URL="<ApiUrl>" ORIGIN="<AmplifyUrl>" SFN_ARN="<StateMachineArn>"
+# Live AWS smoke verification (<= 30 HTTP requests; deployed stack outputs, account ID redacted)
+make test-live API_URL="https://m6olxubk19.execute-api.ap-south-1.amazonaws.com" ORIGIN="https://main.d2q3i7xzaymsbe.amplifyapp.com" SFN_ARN="arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6"
 ```
 
 Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `make stage`, `make sam-validate`, `make deploy`.
@@ -107,6 +107,8 @@ Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `ma
 | Backend contract & IaC (`v4-win`) | `stage_backend.py`: `20` files (`765.1 KB`); `sam validate --lint` **exit 0**; `cfn-lint` **exit 0**; backend contract pytest **`33/33` passed** (`76.31s`) | [`WIN_LOG.md`](WIN_LOG.md) |
 | Frontend build & bundle (`v4-audited`) | `tsc --noEmit && vite build` PASS; entry `index-BYvK8zYV.js` **`346.10 kB` raw / `102.93 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `619.79 kB` raw (`172.12 kB` gzip) | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
 | Full `v4-audited` regression gate | **`91/91` pytest** (`91%` coverage), **`44/44` Vitest** (6 files, incl. **`1,000/1,000`** Python↔TS rule parity & **`269/269`** EN/HI keys), **`11/11` Playwright E2E** (3 specs), **`22/22` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`AUDIT_REPORT.md`](AUDIT_REPORT.md) |
+| Live AWS deploy & smoke (`v5-live`) | Stack `CREATE_COMPLETE` (**30** resources); Amplify Job `2` `SUCCEED` (5 security headers live); `test_live.py` **`13/13`** (cold `6.27s`, warm `2.36s`); SFN Express **`5/5`** `SUCCEEDED`; EventBridge warmer **`3` fires / `0` errors**; alarms **`3/3 OK`** | [`LIVE_REPORT.md`](LIVE_REPORT.md) · [`docs/step-functions-run.txt`](docs/step-functions-run.txt) |
+| Live Playwright E2E, axe & video (`v5-live`) | **`11/11`** live Playwright (`2.5m`, `0` console/HTTP err, mobile `375/375`); **`22/22`** axe (`0/0/0` crit/ser/mod); `video/master_silent.mp4` **`125.36s`** (`7.28 MB`, `1920×1080`, `0` audio streams) | [`LIVE_REPORT.md`](LIVE_REPORT.md) · [`VOICEOVER.md`](VOICEOVER.md) |
 
 ---
 
@@ -114,8 +116,8 @@ Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `ma
 
 Stack guardrails in [`backend/template.yaml`](backend/template.yaml):
 - **HTTP API throttling:** **`10 req/s` steady rate**, **`20` burst**
-- **Compute cap:** `SolveWorkerFunction` **`ReservedConcurrentExecutions: 5`** (`1769 MB` each)
-- **Cold-start warmer:** **`EnableWarmer=true`** (`rate(5 minutes)` EventBridge Scheduler ping to `GET /health`; `8,640` pings/month → `< $0.002/mo` Lambda requests, `$0.00` in free tier)
+- **Compute cap:** `SolveWorkerFunction` (`1769 MB`, template `Default: 5`, `MinValue: 0`; deployed live at `SolveReservedConcurrency=0` due to new-account Lambda `ConcurrentExecutions: 10` quota, so all 5 parallel `SolveMap` seeds run in the 10 unreserved slots)
+- **Cold-start warmer:** **`EnableWarmer=true`** (`rate(5 minutes)` EventBridge Scheduler ping to `GET /health`; verified live: `3` fires in `≥ 10 min`, `0` target errors, `ApiFunction` `2.42 ms` warm hit; `8,640` pings/month → `< $0.002/mo` Lambda requests, `$0.00` in free tier)
 
 **Unit pricing (`ap-south-1` Mumbai, queried 2026-12-19 — estimate only):**
 - **Lambda (`x86_64`):** `$0.20 / 1M` requests, `$0.0000166667 / GB-s` *(Free tier: 1M req + 400,000 GB-s/mo)*
@@ -148,13 +150,13 @@ Full step-by-step instructions: [HUMAN_TODO.md](HUMAN_TODO.md).
 # 1. Deploy backend to ap-south-1 (defaults to EnableWarmer=true)
 bash scripts/deploy.sh
 
-# 2. Deploy frontend on AWS Amplify Hosting (appRoot: frontend, env VITE_API_URL=<ApiUrl>)
+# 2. Deploy frontend on AWS Amplify Hosting (appRoot: frontend, env VITE_API_URL=https://m6olxubk19.execute-api.ap-south-1.amazonaws.com)
 
 # 3. Lock strict CORS allowlist to your live Amplify URL
-AMPLIFY_ORIGIN="<AMPLIFY_URL_AFTER_DEPLOY>" bash scripts/deploy.sh
+AMPLIFY_ORIGIN="https://main.d2q3i7xzaymsbe.amplifyapp.com" bash scripts/deploy.sh
 
 # 4. Run capped live smoke verification (<= 30 HTTP requests)
-make test-live API_URL="<ApiUrl>" ORIGIN="<AMPLIFY_URL_AFTER_DEPLOY>" SFN_ARN="<StateMachineArn>"
+make test-live API_URL="https://m6olxubk19.execute-api.ap-south-1.amazonaws.com" ORIGIN="https://main.d2q3i7xzaymsbe.amplifyapp.com" SFN_ARN="arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6"
 
 # Rollback tags (if ever needed)
 git checkout v3-ux && bash scripts/deploy.sh
@@ -171,12 +173,12 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 
 ## Honest Scope Notes & Known Limitations
 
-- **Live AWS deploy pending credentials:** `~/.aws` and `AWS*` env vars are absent locally, so live verification runs via [`scripts/test_live.py`](scripts/test_live.py) once deployed.
-- **W9 (Amazon Bedrock natural-language rules) skipped honestly:** No AWS account/Bedrock model access is configured in the local environment, so W9 was skipped entirely rather than mocked.
+- **Live AWS deployment verified (`ap-south-1`):** Stack `shaadi-seating-solver` (`30` resources) and Amplify Hosting (`d2q3i7xzaymsbe`, Job `2`) are live and verified via [`scripts/test_live.py`](scripts/test_live.py) (`13/13`), [`docs/step-functions-run.txt`](docs/step-functions-run.txt) (`5/5`), EventBridge warmer (`3` fires / `0` errors), and live Playwright/axe (`11/11`, `22/22`). New-account Lambda quota is `10`, so `SolveReservedConcurrency=0` was used live (`Default: 5` remains in template for higher-quota accounts).
+- **W9 (Amazon Bedrock natural-language rules) skipped honestly:** Not implemented / no Bedrock model access configured, so W9 was skipped rather than mocked.
 - **Cost figures are estimates:** Calculated from verified `ap-south-1` unit pricing (`WIN_LOG.md`, queried 2026-12-19) with formulas shown transparently in the UI and above.
 - **Unauthenticated `?event=<id>` share links:** Events use unguessable `shaadi-<16-hex>` IDs (`secrets.token_hex(8)`) — use demo or non-sensitive planning data.
 - **Offline fallback is strictly labeled:** [`frontend/src/data/offline_sample.json`](frontend/src/data/offline_sample.json) (`143,554` bytes of real solver output) lazy-loads only when the API is unreachable and shows an amber **`Offline sample, not live`** banner.
-- **CLI tooling notes:** `ffmpeg` and `Lighthouse` CLIs are not installed on this machine; per-scene clips record as `.webm` via Playwright's bundled encoder, and accessibility/budget checks run via `@axe-core/playwright` and `frontend/scripts/check_bundle.mjs`.
+- **Tooling notes:** `Gyan.FFmpeg 9.1` is installed (`video/master_silent.mp4` built at `125.36s`, `0` audio streams; voiceover + 20s SFN console clip pending human recording). `Lighthouse` CLI is not installed on this machine; accessibility/budget checks run via `@axe-core/playwright` and `frontend/scripts/check_bundle.mjs`.
 
 ---
 
@@ -187,12 +189,13 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 | [`JUDGES.md`](JUDGES.md) | 60-second verification path + 5-criterion proof matrix |
 | [`BENCHMARK.md`](BENCHMARK.md) | 20-seed `naive`/`random`/`greedy`/`SA_V1`/`SA_V2` benchmarks, 12-case scale matrix, T3/T4 proofs |
 | [`IMPACT.md`](IMPACT.md) | 3 real-world personas and pain-to-solution mapping (zero invented stats) |
-| [`WRITEUP.md`](WRITEUP.md) | Submission-ready writeup (`536` words main `< 600`, `103` words bullets `< 120`) |
-| [`VOICEOVER.md`](VOICEOVER.md) | 8-scene **2:50 (`170s`)** narration script (`372` words) |
+| [`WRITEUP.md`](WRITEUP.md) | Submission-ready writeup (`< 600` words main, `< 120` words bullets) |
+| [`VOICEOVER.md`](VOICEOVER.md) | 8-scene **2:05.36 (`125.36s`)** narration script (`242` words, `115.8 wpm`) |
+| [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) | Free-tools voiceover & manual 20s Step Functions console clip guide |
 | [`SHOTLIST.md`](SHOTLIST.md) | Manual 1920×1080 click-by-click recording guide |
-| [`DEMO.md`](DEMO.md) | Demo recording workflow, automated clip script & live judging tips |
-| [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md) | Every Winter Hacks form field, attachment, and human step |
-| [`HUMAN_TODO.md`](HUMAN_TODO.md) | Step-by-step AWS deploy, verification, video, and submission checklist |
-| [`FINAL_REPORT.md`](FINAL_REPORT.md) | Full `v3-ux` test matrix, module coverage, and usability testing rounds |
-| [`UX_LOG.md`](UX_LOG.md) · [`HARDEN_LOG.md`](HARDEN_LOG.md) · [`WIN_LOG.md`](WIN_LOG.md) | Phase-by-phase engineering & pricing logs |
+| [`DEMO.md`](DEMO.md) | Demo recording workflow, live clip kit & live judging tips |
+| [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md) | Every Winter Hacks form field, attachment, and remaining human step |
+| [`HUMAN_TODO.md`](HUMAN_TODO.md) | Completed AWS checklist + remaining human submission & teardown steps |
+| [`FINAL_REPORT.md`](FINAL_REPORT.md) · [`LIVE_REPORT.md`](LIVE_REPORT.md) | `v4-win` test matrix + `v5-live` live AWS deployment & E2E report |
+| [`LIVE_LOG.md`](LIVE_LOG.md) · [`UX_LOG.md`](UX_LOG.md) · [`HARDEN_LOG.md`](HARDEN_LOG.md) · [`WIN_LOG.md`](WIN_LOG.md) | Phase-by-phase engineering, deploy & pricing logs |
 | [`LICENSE`](LICENSE) | MIT License |
