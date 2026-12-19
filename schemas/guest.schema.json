@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shaadi-seating-solver.local/schemas/guest.schema.json",
+  "title": "Guest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "family_id", "age"],
+  "properties": {
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "family_id": { "type": "string", "minLength": 1 },
+    "age": { "type": "integer", "minimum": 0, "maximum": 120 },
+    "is_elder": { "type": "boolean", "default": false },
+    "elder_priority": { "type": "integer", "minimum": 0, "default": 0 },
+    "wheelchair": { "type": "boolean", "default": false },
+    "is_minor": { "type": "boolean", "default": false },
+    "can_be_guardian": { "type": "boolean", "default": true },
+    "side": { "type": "string", "enum": ["bride", "groom", "both"], "default": "both" },
+    "diet": { "type": "string", "enum": ["veg", "jain", "non_veg"], "default": "veg" },
+    "friend_group": { "type": ["string", "null"], "default": null },
+    "feud_ids": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "default": []
+    },
+    "is_late_rsvp": { "type": "boolean", "default": false },
+    "frozen": { "type": "boolean", "default": false },
+    "relation_note": { "type": "string", "default": "" }
+  }
+}

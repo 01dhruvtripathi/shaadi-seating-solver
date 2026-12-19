@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shaadi-seating-solver.local/schemas/plan.schema.json",
+  "title": "PlanResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "flavor",
+    "flavor_label",
+    "seed",
+    "assignment",
+    "reasons",
+    "violations",
+    "hard_violations",
+    "cost",
+    "elapsed_sec",
+    "iterations"
+  ],
+  "properties": {
+    "flavor": { "type": "string", "enum": ["comfort", "family", "fewest_changes"] },
+    "flavor_label": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "reasons": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": { "type": "string", "minLength": 1 }
+      }
+    },
+    "violations": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Violation" }
+    },
+    "hard_violations": { "type": "integer", "minimum": 0 },
+    "cost": { "$ref": "#/$defs/CostBreakdown" },
+    "elapsed_sec": { "type": "number", "minimum": 0 },
+    "iterations": { "type": "integer", "minimum": 0 },
+    "diff": { "oneOf": [{ "$ref": "#/$defs/RippleDiff" }, { "type": "null" }] }
+  },
+  "$defs": {
+    "Violation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "table_id", "guest_ids", "message"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "capacity",
+            "feud",
+            "elder_draughty",
+            "wheelchair_inaccessible",
+            "wheelchair_over_limit",
+            "minor_without_guardian",
+            "frozen_moved"
+          ]
+        },
+        "table_id": { "type": ["string", "null"] },
+        "guest_ids": { "type": "array", "items": { "type": "string" } },
+        "message": { "type": "string", "minLength": 1 }
+      }
+    },
+    "CostBreakdown": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hard_cost",
+        "soft_cost",
+        "total_cost",
+        "family_split",
+        "elder_warmth",
+        "side_imbalance",
+        "diet_split",
+        "friend_split",
+        "move_penalty"
+      ],
+      "properties": {
+        "hard_cost": { "type": "number" },
+        "soft_cost": { "type": "number" },
+        "total_cost": { "type": "number" },
+        "family_split": { "type": "number" },
+        "elder_warmth": { "type": "number" },
+        "side_imbalance": { "type": "number" },
+        "diet_split": { "type": "number" },
+        "friend_split": { "type": "number" },
+        "move_penalty": { "type": "number" }
+      }
+    },
+    "GuestMove": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["guest_id", "name", "from_table", "to_table", "is_new", "reason"],
+      "properties": {
+        "guest_id": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "from_table": { "type": ["string", "null"] },
+        "to_table": { "type": "string", "minLength": 1 },
+        "is_new": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "RippleDiff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "added_guests",
+        "moved_guests",
+        "moved_count",
+        "frozen_moved_count",
+        "frozen_count"
+      ],
+      "properties": {
+        "added_guests": { "type": "array", "items": { "type": "string" } },
+        "moved_guests": { "type": "array", "items": { "$ref": "#/$defs/GuestMove" } },
+        "moved_count": { "type": "integer", "minimum": 0 },
+        "frozen_moved_count": { "type": "integer", "minimum": 0 },
+        "frozen_count": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

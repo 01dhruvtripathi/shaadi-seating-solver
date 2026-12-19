@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shaadi-seating-solver.local/schemas/repair_io.schema.json",
+  "title": "RepairIO",
+  "$defs": {
+    "RepairRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["event_id", "new_guests"],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "base_version": { "type": ["integer", "null"], "minimum": 1 },
+        "base_flavor": {
+          "type": "string",
+          "enum": ["comfort", "family", "fewest_changes"],
+          "default": "comfort"
+        },
+        "current_assignment": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "new_guests": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "guest.schema.json" }
+        },
+        "frozen_ids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "move_penalty": { "type": ["number", "null"], "minimum": 0 },
+        "seed": { "type": ["integer", "null"] },
+        "solve_budget_sec": { "type": ["number", "null"], "exclusiveMinimum": 0 }
+      }
+    },
+    "ConflictItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message", "required", "available", "deficit"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "message": { "type": "string", "minLength": 1 },
+        "required": { "type": "integer", "minimum": 0 },
+        "available": { "type": "integer", "minimum": 0 },
+        "deficit": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ConflictFix": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "description", "impact", "action_type", "params"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "impact": { "type": "string", "minLength": 1 },
+        "action_type": {
+          "type": "string",
+          "enum": [
+            "add_heater",
+            "convert_accessible",
+            "relax_rule",
+            "add_table",
+            "split_feud"
+          ]
+        },
+        "params": { "type": "object" }
+      }
+    },
+    "ConflictReport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["feasible", "hard_violations", "summary", "conflicts", "fixes"],
+      "properties": {
+        "feasible": { "type": "boolean" },
+        "hard_violations": { "type": "integer", "minimum": 0 },
+        "summary": { "type": "string", "minLength": 1 },
+        "conflicts": { "type": "array", "items": { "$ref": "#/$defs/ConflictItem" } },
+        "fixes": { "type": "array", "items": { "$ref": "#/$defs/ConflictFix" } }
+      }
+    },
+    "RepairResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "version",
+        "feasible",
+        "plans",
+        "best_flavor",
+        "diff",
+        "conflict",
+        "elapsed_sec"
+      ],
+      "properties": {
+        "event_id": { "type": "string", "minLength": 1 },
+        "version": { "type": ["integer", "null"], "minimum": 1 },
+        "feasible": { "type": "boolean" },
+        "plans": {
+          "type": "object",
+          "additionalProperties": { "$ref": "plan.schema.json" }
+        },
+        "best_flavor": {
+          "type": "string",
+          "enum": ["comfort", "family", "fewest_changes"]
+        },
+        "diff": {
+          "oneOf": [
+            { "$ref": "plan.schema.json#/$defs/RippleDiff" },
+            { "type": "null" }
+          ]
+        },
+        "conflict": {
+          "oneOf": [
+            { "$ref": "#/$defs/ConflictReport" },
+            { "type": "null" }
+          ]
+        },
+        "elapsed_sec": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shaadi-seating-solver.local/schemas/venue.schema.json",
+  "title": "Venue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["width_m", "height_m", "aisle_x_min", "aisle_x_max", "fixtures"],
+  "properties": {
+    "name": { "type": "string", "default": "Winter Shaadi Pavilion" },
+    "width_m": { "type": "number", "exclusiveMinimum": 0 },
+    "height_m": { "type": "number", "exclusiveMinimum": 0 },
+    "aisle_x_min": { "type": "number" },
+    "aisle_x_max": { "type": "number" },
+    "fixtures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "type", "x", "y"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "type": { "type": "string", "enum": ["heater", "door", "window"] },
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "weight": { "type": ["number", "null"], "default": null },
+          "enabled": { "type": "boolean", "default": true },
+          "label": { "type": "string", "default": "" }
+        }
+      }
+    }
+  }
+}

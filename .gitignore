@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# AWS / SAM
+.aws-sam/
+samconfig.toml.local
+*.pem
+*.key
+.env
+.env.*
+!.env.example
+credentials
+aws-exports.js
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
