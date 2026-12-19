@@ -109,30 +109,83 @@ def _feud_graph(guests: list[Guest]) -> tuple[dict[str, set[str]], list[tuple[st
     return adj, sorted(edges), sorted(set(self_feuds))
 
 
-def _max_clique_nodes(adj: dict[str, set[str]]) -> list[str]:
-    """Exact Bron-Kerbosch clique search on the sparse feud subgraph."""
+def _max_clique_nodes(
+    adj: dict[str, set[str]],
+    stop_exceeds: int | None = None,
+    max_steps: int = 50_000,
+) -> list[str]:
+    """Bounded deterministic Bron-Kerbosch clique search on the feud subgraph."""
+    if not adj:
+        return []
+
+    # Fast deterministic greedy clique lower bound (highest-degree order).
     best: list[str] = []
+    ordered = sorted(adj.keys(), key=lambda v: (-len(adj.get(v, ())), v))
+    for start in ordered[: min(16, len(ordered))]:
+        cand_clique = [start]
+        common = set(adj.get(start, ()))
+        for u in ordered:
+            if u != start and u in common:
+                cand_clique.append(u)
+                common &= adj.get(u, set())
+                if not common:
+                    break
+        if len(cand_clique) > len(best):
+            best = sorted(cand_clique)
+            if stop_exceeds is not None and len(best) > stop_exceeds:
+                return best
+
+    steps = 0
+    aborted = False
 
     def bron_kerbosch(r: list[str], p: set[str], x: set[str]) -> None:
-        nonlocal best
+        nonlocal best, steps, aborted
+        if aborted:
+            return
+        steps += 1
+        if steps > max_steps:
+            aborted = True
+            return
         if not p and not x:
             if len(r) > len(best):
                 best = sorted(r)
+                if stop_exceeds is not None and len(best) > stop_exceeds:
+                    aborted = True
             return
         if len(r) + len(p) <= len(best):
             return
-        pivot = max(p | x, key=lambda v: len(adj.get(v, ())))
-        candidates = list(p - adj.get(pivot, set()))
+        pivot = max(sorted(p | x), key=lambda v: len(adj.get(v, ())))
+        candidates = sorted(p - adj.get(pivot, set()))
         for v in candidates:
             nv = adj.get(v, set())
             bron_kerbosch(r + [v], p & nv, x & nv)
+            if aborted:
+                return
             p.remove(v)
             x.add(v)
 
-    nodes = set(adj.keys())
-    if nodes:
-        bron_kerbosch([], nodes, set())
+    bron_kerbosch([], set(adj.keys()), set())
     return best
+
+
+def _is_bipartite(adj: dict[str, set[str]]) -> bool:
+    """Return True iff the feud graph is 2-colorable (feasible on 2 tables)."""
+    color: dict[str, int] = {}
+    for start in sorted(adj.keys()):
+        if start in color:
+            continue
+        color[start] = 0
+        stack = [start]
+        while stack:
+            u = stack.pop()
+            cu = color[u]
+            for v in sorted(adj.get(u, ())):
+                if v not in color:
+                    color[v] = 1 - cu
+                    stack.append(v)
+                elif color[v] == cu:
+                    return False
+    return True
 
 
 def _wc_slots_for_table(table: Table, config: SolverConfig) -> int:
@@ -365,7 +418,8 @@ def explain_conflicts(
 
     # (e) Feud graph feasibility / table count check
     feud_adj, feud_edges, self_feuds = _feud_graph(guests)
-    clique = _max_clique_nodes(feud_adj)
+    clique = _max_clique_nodes(feud_adj, stop_exceeds=len(eff_tables))
+    odd_cycle_conflict = False
     if self_feuds:
         hard_conflicts.append(
             ConflictItem(
@@ -402,10 +456,26 @@ def explain_conflicts(
                 deficit=len(clique) - len(eff_tables),
             )
         )
+    elif len(eff_tables) == 2 and feud_edges and not _is_bipartite(feud_adj):
+        odd_cycle_conflict = True
+        hard_conflicts.append(
+            ConflictItem(
+                kind="feud",
+                message=(
+                    f"Feud graph contains an odd cycle requiring at least 3 tables, "
+                    f"only {len(eff_tables)} available."
+                ),
+                required=3,
+                available=len(eff_tables),
+                deficit=1,
+            )
+        )
 
     # (f) Minor-without-guardian check
+    minor_guardian_deficit = 0
     if minors:
         if len(guardians) == 0:
+            minor_guardian_deficit = 1
             hard_conflicts.append(
                 ConflictItem(
                     kind="minor_without_guardian",
@@ -421,6 +491,7 @@ def explain_conflicts(
         elif max_table_cap >= 2:
             min_guardians_needed = math.ceil(len(minors) / (max_table_cap - 1))
             if len(guardians) < min_guardians_needed:
+                minor_guardian_deficit = min_guardians_needed - len(guardians)
                 hard_conflicts.append(
                     ConflictItem(
                         kind="minor_without_guardian",
@@ -431,7 +502,7 @@ def explain_conflicts(
                         ),
                         required=min_guardians_needed,
                         available=len(guardians),
-                        deficit=min_guardians_needed - len(guardians),
+                        deficit=minor_guardian_deficit,
                     )
                 )
 
@@ -596,6 +667,10 @@ def explain_conflicts(
         feud_edges=feud_edges,
         viol_counts=viol_counts,
         frozen_issue_ids=frozen_issue_ids,
+        feud_clique_size=len(clique),
+        self_feuds=self_feuds,
+        odd_cycle_conflict=odd_cycle_conflict,
+        minor_guardian_deficit=minor_guardian_deficit,
     )
 
     headline = hard_conflicts[0].message if hard_conflicts else (
@@ -721,6 +796,10 @@ def _rank_fixes(
     feud_edges: list[tuple[str, str]],
     viol_counts: Counter[str],
     frozen_issue_ids: set[str],
+    feud_clique_size: int = 0,
+    self_feuds: list[str] | None = None,
+    odd_cycle_conflict: bool = False,
+    minor_guardian_deficit: int = 0,
 ) -> list[ConflictFix]:
     fixes: list[ConflictFix] = []
     used_action_keys: set[str] = set()
@@ -734,15 +813,27 @@ def _rank_fixes(
     )
     needs_wc = needs_wc_hard or (wc_elder_deficit > 0 and elder_deficit == 0)
     needs_capacity = cap_deficit > 0 or viol_counts.get("capacity", 0) > 0
-    needs_feud = viol_counts.get("feud", 0) > 0 or (len(feud_edges) > 0 and len(eff_tables) < 2)
+    feud_tables_needed = max(
+        0,
+        (2 - len(eff_tables)) if (feud_edges and len(eff_tables) < 2) else 0,
+        (feud_clique_size - len(eff_tables)) if feud_clique_size > len(eff_tables) else 0,
+        1 if odd_cycle_conflict else 0,
+    )
+    needs_feud = (
+        viol_counts.get("feud", 0) > 0
+        or bool(self_feuds)
+        or feud_tables_needed > 0
+    )
+    needs_guardian = (
+        minor_guardian_deficit > 0 or viol_counts.get("minor_without_guardian", 0) > 0
+    )
 
-    # 1. Re-enable disabled heaters (when warmth/elder draughty conflict exists)
-    if disabled_heaters and (needs_warmth or warm_deficit > 0):
+    # 1. Re-enable disabled heaters (HARD warmth/elder draughty conflict first!)
+    if disabled_heaters and needs_warmth:
         gain_all_nd = sim_all_nd - non_draughty_seats
         gain_all_warm = sim_all_warm - warm_seats
         h_ids = [f.id for f in disabled_heaters]
         if len(disabled_heaters) > 1:
-            # Check whether a single heater alone already resolves the elder deficit.
             best_single = None
             for dh in disabled_heaters:
                 sim_fx = [
@@ -780,7 +871,6 @@ def _rank_fixes(
             )
             used_action_keys.add("reenable_all")
 
-            # If a single heater alone hits the threshold, mention it too.
             if best_single is not None and best_single[3] >= len(elders) and best_single[1] > 0:
                 dh, g_nd, g_w, s_nd, s_w = best_single
                 fixes.append(
@@ -827,8 +917,8 @@ def _rank_fixes(
             )
             used_action_keys.add("reenable_all")
 
-    # 2. Add a portable heater near the best draughty table ID
-    if needs_warmth or warm_deficit > 0:
+    # 2. Add a portable heater near the best draughty table ID (when HARD warmth conflict exists)
+    if needs_warmth:
         best_t, g_nd, g_warm, upgraded = _best_portable_heater_table(
             tables, eff_tables, venue, config, non_draughty_seats, warm_seats, base_total_warmth
         )
@@ -862,61 +952,90 @@ def _rank_fixes(
             )
             used_action_keys.add(f"portable_{best_t.id}")
 
-    # 3. Convert a non-accessible near-aisle table to accessible
+    # 3. Convert non-accessible near-aisle table(s) to accessible (covers full WC deficit!)
     if needs_wc:
-        cand = _pick_accessible_candidate(
-            eff_tables, venue, prefer_non_draughty=(wc_elder_deficit > 0), exclude_ids=set()
+        need_slots = max(
+            1,
+            wc_deficit
+            or wc_elder_deficit
+            or viol_counts.get("wheelchair_inaccessible", 0)
+            or viol_counts.get("wheelchair_over_limit", 1),
         )
-        if cand is not None and (needs_wc_hard or cand.zone != "draughty"):
-            added_slots = _wc_slots_for_table(cand, config)
-            aisle_txt = "near-aisle " if cand.near_aisle else ""
+        chosen_acc: list[Table] = []
+        exclude_ids: set[str] = set()
+        added_slots = 0
+        while added_slots < need_slots:
+            cand = _pick_accessible_candidate(
+                eff_tables,
+                venue,
+                prefer_non_draughty=(wc_elder_deficit > 0),
+                exclude_ids=exclude_ids,
+            )
+            if cand is None or (not needs_wc_hard and cand.zone == "draughty"):
+                break
+            chosen_acc.append(cand)
+            exclude_ids.add(cand.id)
+            added_slots += _wc_slots_for_table(cand, config)
+
+        if chosen_acc:
+            first_c = chosen_acc[0]
+            c_ids = [c.id for c in chosen_acc]
+            if len(chosen_acc) == 1:
+                aisle_txt = "near-aisle " if first_c.near_aisle else ""
+                title = f"Convert {first_c.id} to wheelchair-accessible"
+                desc = (
+                    f"Open aisle clearance around {aisle_txt}table {first_c.id} "
+                    f"({first_c.capacity} seats, {first_c.zone} zone)."
+                )
+            else:
+                id_txt = ", ".join(c_ids)
+                title = f"Convert {len(c_ids)} tables ({id_txt}) to wheelchair-accessible"
+                desc = (
+                    f"Open aisle clearance around tables {id_txt} "
+                    f"to cover the {need_slots}-spot wheelchair deficit."
+                )
             fixes.append(
                 ConflictFix(
-                    id=f"fix_convert_accessible_{cand.id}",
-                    title=f"Convert {cand.id} to wheelchair-accessible",
-                    description=(
-                        f"Open aisle clearance around {aisle_txt}table {cand.id} "
-                        f"({cand.capacity} seats, {cand.zone} zone)."
-                    ),
+                    id=f"fix_convert_accessible_{first_c.id}",
+                    title=title,
+                    description=desc,
                     impact=f"+{added_slots} wheelchair spots",
                     action_type="convert_accessible",
                     params={
-                        "table_id": cand.id,
-                        "near_aisle": cand.near_aisle,
+                        "table_id": first_c.id,
+                        "table_ids": c_ids,
+                        "near_aisle": first_c.near_aisle,
                         "added_wheelchair_slots": added_slots,
                     },
                 )
             )
-            used_action_keys.add(f"accessible_{cand.id}")
+            used_action_keys.add(f"accessible_{first_c.id}")
+            if added_slots < need_slots and "add_table" not in used_action_keys:
+                rem = need_slots - added_slots
+                extra_tables = max(1, math.ceil(rem / max(1, config.max_wheelchairs_per_table)))
+                fixes.append(
+                    ConflictFix(
+                        id="fix_add_accessible_table",
+                        title=f"Add {extra_tables} accessible reserve table(s)",
+                        description=(
+                            f"Add {extra_tables} accessible 10-seat table(s) to cover the "
+                            f"remaining {rem} wheelchair spot deficit."
+                        ),
+                        impact=f"+{extra_tables * config.max_wheelchairs_per_table} wheelchair spots, +{extra_tables * 10} seats",
+                        action_type="add_table",
+                        params={
+                            "capacity": 10,
+                            "count": extra_tables,
+                            "added_seats": extra_tables * 10,
+                            "accessible": True,
+                            "zone_preference": "warm" if (wc_elder_deficit > 0 or needs_warmth) else "neutral",
+                        },
+                    )
+                )
+                used_action_keys.add("add_table")
 
-    # 4. Relax draughty-table rule for lowest-priority elders
-    if needs_warmth and elders:
-        relax_count = max(1, elder_deficit or viol_counts.get("elder_draughty", 1))
-        relax_count = min(relax_count, len(elders))
-        ordered_elders = sorted(elders, key=lambda e: (e.elder_priority, e.age, e.id))
-        chosen = ordered_elders[:relax_count]
-        fixes.append(
-            ConflictFix(
-                id="fix_relax_elder_draughty",
-                title=f"Relax draughty-table rule for {relax_count} lowest-priority elder(s)",
-                description=(
-                    f"Allow the {relax_count} lowest-priority elder(s) "
-                    f"({_fmt_names([e.name for e in chosen], limit=3)}) to sit at "
-                    f"the warmest available neutral/draughty seats with shawls or blankets."
-                ),
-                impact=f"Clears {relax_count} elder draughty seat deficit(s)",
-                action_type="relax_rule",
-                params={
-                    "rule": "elder_draughty",
-                    "elder_count": relax_count,
-                    "guest_ids": [e.id for e in chosen],
-                },
-            )
-        )
-        used_action_keys.add("relax_elder_draughty")
-
-    # 5. Add reserve table(s) (+10 seats each)
-    if needs_capacity:
+    # 4. Add reserve table(s) (+10 seats each) when capacity shortage exists
+    if needs_capacity and "add_table" not in used_action_keys:
         needed_seats = max(1, cap_deficit or viol_counts.get("capacity", 1))
         tables_needed = max(1, math.ceil(needed_seats / 10))
         added_seats = tables_needed * 10
@@ -942,25 +1061,48 @@ def _rank_fixes(
         )
         used_action_keys.add("add_table")
 
-    # 6. Split feud / relax frozen rule
+    # 5. Split feud / add buffer tables
     if needs_feud:
+        t_need = max(1, feud_tables_needed)
         fixes.append(
             ConflictFix(
                 id="fix_split_feud",
-                title="Add buffer table or waive feud constraint",
+                title=f"Add {t_need} buffer table(s) or waive feud constraint",
                 description=(
-                    f"Separate the {len(feud_edges)} feuding pair(s) by adding a table "
-                    f"or confirming one pair can share opposite sides of a table."
+                    f"Separate the {len(feud_edges)} feuding pair(s) by adding {t_need} table(s) "
+                    f"or confirming conflicting guests can share opposite sides of a table."
                 ),
-                impact=f"Resolves {max(1, viol_counts.get('feud', 1))} feud conflict(s)",
+                impact=f"Resolves {max(1, viol_counts.get('feud', 0), feud_tables_needed)} feud conflict(s)",
                 action_type="split_feud",
                 params={
                     "pairs": [list(p) for p in feud_edges[:5]],
-                    "tables_needed": 1,
+                    "tables_needed": t_need,
                 },
             )
         )
 
+    # 6. Minor without guardian
+    if needs_guardian:
+        g_need = max(1, minor_guardian_deficit or viol_counts.get("minor_without_guardian", 1))
+        fixes.append(
+            ConflictFix(
+                id="fix_assign_guardian",
+                title=f"Designate or invite {g_need} adult guardian(s)",
+                description=(
+                    f"Seat unaccompanied minor(s) with {g_need} designated adult guardian(s) "
+                    f"(age >= {config.minor_age_threshold}) so every table with minors is supervised."
+                ),
+                impact=f"Clears {g_need} guardian deficit(s)",
+                action_type="relax_rule",
+                params={
+                    "rule": "minor_without_guardian",
+                    "guardians_needed": g_need,
+                    "count": g_need,
+                },
+            )
+        )
+
+    # 7. Unfreeze conflicting printed-card guests
     if frozen_issue_ids or viol_counts.get("frozen_moved", 0) > 0:
         f_list = sorted(frozen_issue_ids)
         count = max(len(f_list), viol_counts.get("frozen_moved", 0))
@@ -981,6 +1123,83 @@ def _rank_fixes(
                 },
             )
         )
+
+    # 8. Relax draughty-table rule for lowest-priority elders
+    if needs_warmth and elders:
+        relax_count = max(1, elder_deficit or viol_counts.get("elder_draughty", 1))
+        relax_count = min(relax_count, len(elders))
+        ordered_elders = sorted(elders, key=lambda e: (e.elder_priority, e.age, e.id))
+        chosen = ordered_elders[:relax_count]
+        fixes.append(
+            ConflictFix(
+                id="fix_relax_elder_draughty",
+                title=f"Relax draughty-table rule for {relax_count} lowest-priority elder(s)",
+                description=(
+                    f"Allow the {relax_count} lowest-priority elder(s) "
+                    f"({_fmt_names([e.name for e in chosen], limit=3)}) to sit at "
+                    f"the warmest available neutral/draughty seats with shawls or blankets."
+                ),
+                impact=f"Clears {relax_count} elder draughty seat deficit(s)",
+                action_type="relax_rule",
+                params={
+                    "rule": "elder_draughty",
+                    "elder_count": relax_count,
+                    "guest_ids": [e.id for e in chosen],
+                },
+            )
+        )
+        used_action_keys.add("relax_elder_draughty")
+
+    # 9. Soft warmth advisory fixes (only ranked AFTER hard conflict fixes!)
+    if not needs_warmth and warm_deficit > 0 and len(fixes) < 4:
+        if disabled_heaters and "reenable_all" not in used_action_keys:
+            gain_all_nd = sim_all_nd - non_draughty_seats
+            gain_all_warm = sim_all_warm - warm_seats
+            h_ids = [f.id for f in disabled_heaters]
+            fixes.append(
+                ConflictFix(
+                    id="fix_reenable_all_heaters",
+                    title=f"Re-enable heater(s) {' and '.join(h_ids)}",
+                    description="Turn disabled heater(s) on to add warm seats for elders.",
+                    impact=f"+{gain_all_nd} non-draughty seats, +{gain_all_warm} warm seats",
+                    action_type="add_heater",
+                    params={
+                        "mode": "enable_existing",
+                        "fixture_ids": h_ids,
+                        "enabled": True,
+                        "added_non_draughty_seats": gain_all_nd,
+                        "added_warm_seats": gain_all_warm,
+                    },
+                )
+            )
+            used_action_keys.add("reenable_all")
+        if len(fixes) < 4:
+            best_t, g_nd, g_warm, upgraded = _best_portable_heater_table(
+                tables, eff_tables, venue, config, non_draughty_seats, warm_seats, base_total_warmth
+            )
+            if best_t is not None and f"portable_{best_t.id}" not in used_action_keys:
+                fixes.append(
+                    ConflictFix(
+                        id=f"fix_portable_heater_{best_t.id}",
+                        title=f"Place a portable heater near {best_t.id}",
+                        description=(
+                            f"Add a portable heater (weight {config.warmth.heater_weight:g}) "
+                            f"at ({best_t.x:.1f}m, {best_t.y:.1f}m) next to {best_t.id}."
+                        ),
+                        impact=f"+{g_nd} non-draughty seats, +{g_warm} warm seats",
+                        action_type="add_heater",
+                        params={
+                            "mode": "add_portable",
+                            "near_table_id": best_t.id,
+                            "x": round(best_t.x, 2),
+                            "y": round(best_t.y, 2),
+                            "weight": config.warmth.heater_weight,
+                            "added_non_draughty_seats": g_nd,
+                            "added_warm_seats": g_warm,
+                            "tables_upgraded": upgraded,
+                        },
+                    )
+                )
 
     # Ensure >= 2 concrete fixes whenever infeasible.
     if len(fixes) < 2:

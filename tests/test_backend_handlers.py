@@ -33,6 +33,8 @@ from solver.models import FLAVORS, ConflictReport, PlanResult
 
 SFN_EXPRESS_LIMIT = 262_144  # 256 KB
 DDB_ITEM_LIMIT = 409_600     # 400 KB
+ALLOWED_ORIGIN = "http://localhost:4173"
+DISALLOWED_ORIGIN = "https://evil.example"
 
 
 def _make_event(
@@ -42,23 +44,27 @@ def _make_event(
     *,
     query: dict[str, str] | None = None,
     path_params: dict[str, str] | None = None,
+    headers: dict[str, str] | None = None,
+    request_id: str = "test-req-01",
 ) -> dict[str, Any]:
     raw_body: str | None
     if isinstance(body, dict):
         raw_body = json.dumps(body)
     else:
         raw_body = body
-    return {
+    event: dict[str, Any] = {
         "requestContext": {
             "http": {"method": method},
-            "requestId": "test-req-01",
+            "requestId": request_id,
         },
         "rawPath": path,
         "queryStringParameters": query,
         "pathParameters": path_params,
+        "headers": dict(headers) if headers is not None else {},
         "body": raw_body,
         "isBase64Encoded": False,
     }
+    return event
 
 
 def _invoke(
@@ -70,9 +76,23 @@ def _invoke(
     *,
     query: dict[str, str] | None = None,
     path_params: dict[str, str] | None = None,
+    origin: str | None = ALLOWED_ORIGIN,
+    headers: dict[str, str] | None = None,
+    request_id: str = "test-req-01",
 ) -> tuple[int, dict[str, str], dict[str, Any]]:
+    req_headers = dict(headers) if headers is not None else {}
+    if origin is not None and not any(k.lower() == "origin" for k in req_headers):
+        req_headers["Origin"] = origin
     resp = api_handler.handler(
-        _make_event(method, path, body, query=query, path_params=path_params),
+        _make_event(
+            method,
+            path,
+            body,
+            query=query,
+            path_params=path_params,
+            headers=req_headers,
+            request_id=request_id,
+        ),
         table=table,
         sfn_client=sfn,
         state_machine_arn=local_api.LOCAL_STATE_MACHINE_ARN,
@@ -80,12 +100,45 @@ def _invoke(
     return int(resp["statusCode"]), dict(resp["headers"]), json.loads(resp["body"])
 
 
-def _assert_cors(headers: dict[str, str]) -> None:
-    assert "Access-Control-Allow-Origin" in headers
+def _assert_cors(
+    headers: dict[str, str],
+    *,
+    expected_origin: str | None = ALLOWED_ORIGIN,
+    expected_request_id: str | None = "test-req-01",
+) -> None:
+    acao = headers.get("Access-Control-Allow-Origin")
+    assert acao != "*", "Access-Control-Allow-Origin must NEVER be wildcard '*'"
+    if expected_origin is None:
+        assert "Access-Control-Allow-Origin" not in headers
+    else:
+        assert acao == expected_origin
+    assert headers.get("Vary") == "Origin"
     assert "GET" in headers["Access-Control-Allow-Methods"]
     assert "POST" in headers["Access-Control-Allow-Methods"]
     assert "OPTIONS" in headers["Access-Control-Allow-Methods"]
     assert "Content-Type" in headers["Access-Control-Allow-Headers"]
+    assert "X-Request-Id" in headers["Access-Control-Allow-Headers"]
+    if expected_request_id is not None:
+        assert headers.get("X-Request-Id") == expected_request_id
+
+
+def _assert_error_shape(
+    headers: dict[str, str],
+    body: dict[str, Any],
+    *,
+    expected_request_id: str = "test-req-01",
+    expected_code: str | None = None,
+) -> None:
+    assert {"error", "code", "message", "request_id"}.issubset(body.keys())
+    assert isinstance(body["error"], str) and body["error"]
+    assert body["error"] == body["message"]
+    assert body["request_id"] == expected_request_id
+    assert headers.get("X-Request-Id") == expected_request_id
+    if expected_code is not None:
+        assert body["code"] == expected_code
+    serialized = json.dumps(body)
+    assert "Traceback" not in serialized
+    assert 'File "' not in serialized
 
 
 def _select_40_frozen_ids(guests: list[dict[str, Any]]) -> list[str]:
@@ -203,61 +256,98 @@ def test_structured_json_logger_redacts_secrets() -> None:
     assert parsed["extra"]["auth_token"] == "[REDACTED]"
 
 
-def test_options_cors_and_error_handling() -> None:
+def test_options_cors_and_error_handling(monkeypatch: pytest.MonkeyPatch) -> None:
     table = InMemoryTable()
     sfn = local_api.LocalStateMachine(table, parallel=True)
 
-    # OPTIONS preflight on any route
-    status, headers, body = _invoke(table, sfn, "OPTIONS", "/solve")
+    # OPTIONS preflight with allowed Origin -> echoes exact origin (never '*')
+    status, headers, body = _invoke(table, sfn, "OPTIONS", "/solve", origin=ALLOWED_ORIGIN)
     assert status == 200
-    _assert_cors(headers)
+    _assert_cors(headers, expected_origin=ALLOWED_ORIGIN)
     assert body == {}
+
+    # OPTIONS preflight with disallowed Origin -> omits Access-Control-Allow-Origin
+    status, headers, body = _invoke(table, sfn, "OPTIONS", "/solve", origin=DISALLOWED_ORIGIN)
+    assert status == 200
+    _assert_cors(headers, expected_origin=None)
+    assert body == {}
+
+    # OPTIONS preflight with missing Origin -> omits Access-Control-Allow-Origin
+    status, headers, body = _invoke(table, sfn, "OPTIONS", "/solve", origin=None)
+    assert status == 200
+    _assert_cors(headers, expected_origin=None)
+    assert body == {}
+
+    # OPTIONS preflight with wildcard Origin -> never echoes '*'
+    status, headers, body = _invoke(table, sfn, "OPTIONS", "/solve", origin="*")
+    assert status == 200
+    _assert_cors(headers, expected_origin=None)
+    assert body == {}
+
+    # Even if ALLOWED_ORIGINS misconfigured with '*', wildcard is filtered out
+    monkeypatch.setenv("ALLOWED_ORIGINS", "*, http://localhost:4173")
+    status, headers, _ = _invoke(table, sfn, "OPTIONS", "/solve", origin="*")
+    assert status == 200
+    _assert_cors(headers, expected_origin=None)
+    status, headers, _ = _invoke(table, sfn, "OPTIONS", "/solve", origin=ALLOWED_ORIGIN)
+    assert status == 200
+    _assert_cors(headers, expected_origin=ALLOWED_ORIGIN)
+    monkeypatch.delenv("ALLOWED_ORIGINS", raising=False)
 
     # Unknown route -> 404
     status, headers, body = _invoke(table, sfn, "GET", "/does-not-exist")
     assert status == 404
     _assert_cors(headers)
-    assert "error" in body
+    _assert_error_shape(headers, body, expected_code="NOT_FOUND")
 
     # Malformed JSON -> 400
     status, headers, body = _invoke(table, sfn, "POST", "/solve", "{not-json")
     assert status == 400
     _assert_cors(headers)
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
     # Invalid scenario -> 400
-    status, headers, _ = _invoke(table, sfn, "POST", "/events/seed-demo", {"scenario": "monsoon"})
+    status, headers, body = _invoke(table, sfn, "POST", "/events/seed-demo", {"scenario": "monsoon"})
     assert status == 400
     _assert_cors(headers)
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
     # Empty event_id -> 400
-    status, headers, _ = _invoke(table, sfn, "POST", "/events/seed-demo", {"scenario": "baseline", "event_id": "  "})
+    status, headers, body = _invoke(table, sfn, "POST", "/events/seed-demo", {"scenario": "baseline", "event_id": "  "})
     assert status == 400
     _assert_cors(headers)
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
     # Missing event -> 404 on solve and GET plan
-    status, headers, _ = _invoke(table, sfn, "POST", "/solve", {"event_id": "missing-evt"})
+    status, headers, body = _invoke(table, sfn, "POST", "/solve", {"event_id": "missing-evt"})
     assert status == 404
     _assert_cors(headers)
+    _assert_error_shape(headers, body, expected_code="NOT_FOUND")
 
-    status, headers, _ = _invoke(table, sfn, "GET", "/plan/missing-evt")
+    status, headers, body = _invoke(table, sfn, "GET", "/plan/missing-evt")
     assert status == 404
     _assert_cors(headers)
+    _assert_error_shape(headers, body, expected_code="NOT_FOUND")
 
     # Seed baseline and test bad version / repair validation errors
-    status, _, seeded = _invoke(table, sfn, "POST", "/events/seed-demo", "")
+    status, headers, seeded = _invoke(table, sfn, "POST", "/events/seed-demo", "")
     assert status == 200
+    _assert_cors(headers)
     assert seeded["scenario"] == "baseline"
     eid = seeded["event_id"]
 
-    status, _, _ = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "abc"})
+    status, headers, body = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "abc"})
     assert status == 400
-    status, _, _ = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "0"})
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
+    status, headers, body = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "0"})
     assert status == 400
-    status, _, _ = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "9"})
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
+    status, headers, body = _invoke(table, sfn, "GET", f"/plan/{eid}", query={"version": "9"})
     assert status == 404
+    _assert_error_shape(headers, body, expected_code="NOT_FOUND")
 
     # Repair before solve -> 400
-    status, _, _ = _invoke(
+    status, headers, body = _invoke(
         table,
         sfn,
         "POST",
@@ -265,9 +355,10 @@ def test_options_cors_and_error_handling() -> None:
         {"event_id": eid, "new_guests": seeded["late_rsvp_demo"], "frozen_ids": []},
     )
     assert status == 400
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
     # Empty new_guests -> 400
-    status, _, _ = _invoke(
+    status, headers, body = _invoke(
         table,
         sfn,
         "POST",
@@ -275,11 +366,12 @@ def test_options_cors_and_error_handling() -> None:
         {"event_id": eid, "new_guests": [], "frozen_ids": []},
     )
     assert status == 400
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
     # Invalid guest age -> 400
     bad_guest = dict(seeded["late_rsvp_demo"][0])
     bad_guest["age"] = -5
-    status, _, _ = _invoke(
+    status, headers, body = _invoke(
         table,
         sfn,
         "POST",
@@ -287,6 +379,7 @@ def test_options_cors_and_error_handling() -> None:
         {"event_id": eid, "new_guests": [bad_guest], "frozen_ids": []},
     )
     assert status == 400
+    _assert_error_shape(headers, body, expected_code="BAD_REQUEST")
 
 
 def test_full_seed_solve_repair_get_plan_and_payload_sizes() -> None:
@@ -538,36 +631,70 @@ def test_local_api_http_server_smoke() -> None:
     thread.start()
     try:
         base = f"http://127.0.0.1:{port}"
-        # OPTIONS preflight
-        req = urllib.request.Request(f"{base}/solve", method="OPTIONS")
+        # OPTIONS preflight with allowed Origin -> echoes exact origin (never '*')
+        req = urllib.request.Request(
+            f"{base}/solve",
+            method="OPTIONS",
+            headers={"Origin": ALLOWED_ORIGIN},
+        )
         with urllib.request.urlopen(req, timeout=5) as resp:
             assert resp.status == 200
-            assert resp.headers.get("Access-Control-Allow-Origin") == "*"
+            assert resp.headers.get("Access-Control-Allow-Origin") == ALLOWED_ORIGIN
+            assert resp.headers.get("Vary") == "Origin"
+            assert resp.headers.get("X-Request-Id")
 
-        # Pre-seeded GET /plan/demo-baseline
-        with urllib.request.urlopen(f"{base}/plan/demo-baseline", timeout=5) as resp:
+        # OPTIONS preflight with disallowed Origin -> omits Access-Control-Allow-Origin
+        bad_origin_req = urllib.request.Request(
+            f"{base}/solve",
+            method="OPTIONS",
+            headers={"Origin": DISALLOWED_ORIGIN},
+        )
+        with urllib.request.urlopen(bad_origin_req, timeout=5) as resp:
             assert resp.status == 200
+            assert resp.headers.get("Access-Control-Allow-Origin") is None
+
+        # OPTIONS preflight with missing Origin -> omits Access-Control-Allow-Origin (never '*')
+        no_origin_req = urllib.request.Request(f"{base}/solve", method="OPTIONS")
+        with urllib.request.urlopen(no_origin_req, timeout=5) as resp:
+            assert resp.status == 200
+            assert resp.headers.get("Access-Control-Allow-Origin") is None
+
+        # Pre-seeded GET /plan/demo-baseline with allowed Origin
+        get_req = urllib.request.Request(
+            f"{base}/plan/demo-baseline",
+            headers={"Origin": ALLOWED_ORIGIN},
+        )
+        with urllib.request.urlopen(get_req, timeout=5) as resp:
+            assert resp.status == 200
+            assert resp.headers.get("Access-Control-Allow-Origin") == ALLOWED_ORIGIN
             data = json.loads(resp.read().decode("utf-8"))
             assert data["event_id"] == "demo-baseline"
             assert len(data["guests"]) == 400
             assert len(data["tables"]) == 42
+            assert data["request_id"] == resp.headers.get("X-Request-Id")
 
         # POST /events/seed-demo heater_off
         post_req = urllib.request.Request(
             f"{base}/events/seed-demo",
             data=json.dumps({"scenario": "heater_off"}).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "Origin": ALLOWED_ORIGIN},
             method="POST",
         )
         with urllib.request.urlopen(post_req, timeout=5) as resp:
             assert resp.status == 200
+            assert resp.headers.get("Access-Control-Allow-Origin") == ALLOWED_ORIGIN
             data = json.loads(resp.read().decode("utf-8"))
             assert data["scenario"] == "heater_off"
 
-        # 404 check
+        # 404 check with structured error body and no stack trace
         with pytest.raises(urllib.error.HTTPError) as exc_info:
             urllib.request.urlopen(f"{base}/plan/nope", timeout=5)
         assert exc_info.value.code == 404
+        assert exc_info.value.headers.get("Access-Control-Allow-Origin") is None
+        err_body = json.loads(exc_info.value.read().decode("utf-8"))
+        assert err_body["code"] == "NOT_FOUND"
+        assert err_body["request_id"]
+        assert "Traceback" not in json.dumps(err_body)
     finally:
         server.shutdown()
         server.server_close()

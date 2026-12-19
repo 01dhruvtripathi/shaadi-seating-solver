@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import type {
   Fixture,
   FloorPlanProps,
@@ -19,6 +19,9 @@ const CHIP_R_STD = 7.2;
 
 const WARM_THRESHOLD = 0.45;
 const DRAUGHTY_THRESHOLD = -0.25;
+
+const toX = (xm: number) => PAD_X + xm * SCALE;
+const toY = (ym: number) => PAD_TOP + ym * SCALE;
 
 interface Point {
   x: number;
@@ -82,8 +85,8 @@ const FLOORPLAN_CSS = `
 .fp-dim {
   font-size: 0.74rem;
   font-weight: 600;
-  color: #7c5c51;
-  background: rgba(92, 26, 42, 0.06);
+  color: #5c4036;
+  background: rgba(92, 26, 42, 0.07);
   padding: 2px 8px;
   border-radius: 999px;
 }
@@ -109,19 +112,19 @@ const FLOORPLAN_CSS = `
 .fp-zone-pill--warm {
   background: rgba(217, 93, 57, 0.12);
   border-color: rgba(217, 93, 57, 0.35);
-  color: #9e381b;
+  color: #872e14;
 }
 
 .fp-zone-pill--neutral {
-  background: rgba(196, 154, 72, 0.12);
-  border-color: rgba(176, 132, 48, 0.35);
-  color: #75531a;
+  background: rgba(196, 154, 72, 0.13);
+  border-color: rgba(176, 132, 48, 0.38);
+  color: #5f4210;
 }
 
 .fp-zone-pill--draughty {
-  background: rgba(75, 114, 142, 0.12);
-  border-color: rgba(75, 114, 142, 0.35);
-  color: #2f5169;
+  background: rgba(75, 114, 142, 0.13);
+  border-color: rgba(75, 114, 142, 0.38);
+  color: #224055;
 }
 
 .fp-dot {
@@ -158,6 +161,12 @@ const FLOORPLAN_CSS = `
 .fp-toggle:hover {
   border-color: rgba(92, 26, 42, 0.45);
   background: #fbf4e8;
+}
+
+.fp-toggle:focus-visible {
+  outline: 2.5px solid var(--maroon, #5c1a2a);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(245, 184, 65, 0.55);
 }
 
 .fp-toggle--active {
@@ -208,8 +217,17 @@ const FLOORPLAN_CSS = `
   cursor: pointer;
 }
 
+.fp-focus-ring {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .fp-table-group:focus-visible {
   outline: none;
+}
+
+.fp-table-group:focus-visible .fp-focus-ring {
+  opacity: 1;
 }
 
 .fp-table-group:hover .fp-table-rim {
@@ -224,6 +242,10 @@ const FLOORPLAN_CSS = `
   outline: none;
 }
 
+.fp-guest-chip:focus-visible .fp-focus-ring {
+  opacity: 1;
+}
+
 .fp-guest-chip:hover .fp-chip-hover-halo {
   opacity: 0.9;
 }
@@ -236,13 +258,13 @@ const FLOORPLAN_CSS = `
   min-height: 28px;
   padding: 4px 18px 6px;
   background: #f5ede0;
-  border-top: 1px dashed rgba(92, 26, 42, 0.12);
+  border-top: 1px dashed rgba(92, 26, 42, 0.14);
   font-size: 0.74rem;
-  color: #5a3c34;
+  color: #4a3029;
 }
 
 .fp-status-hint {
-  color: #7c5c51;
+  color: #5c4036;
 }
 
 .fp-status-tags {
@@ -343,6 +365,11 @@ const FLOORPLAN_CSS = `
   100% { opacity: 0.25; }
 }
 
+@keyframes fp-search-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.96; }
+  50% { transform: scale(1.22); opacity: 0.6; }
+}
+
 .fp-anim-heater {
   transform-box: fill-box;
   transform-origin: center;
@@ -365,12 +392,22 @@ const FLOORPLAN_CSS = `
   animation: fp-draft-flow 3.4s ease-in-out infinite;
 }
 
+.fp-anim-search {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: fp-search-pulse 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .fp-anim-heater,
   .fp-anim-ripple,
   .fp-anim-select,
-  .fp-anim-draft {
+  .fp-anim-draft,
+  .fp-anim-search {
     animation: none;
+  }
+  .fp-toggle {
+    transition: none;
   }
 }
 
@@ -528,7 +565,7 @@ function WheelchairGlyph({
         d="M7.6 5.4v4.7h4.2l1.8 3.6"
         fill="none"
         stroke={color}
-        strokeWidth={strokeWidth / s * 0.85}
+        strokeWidth={(strokeWidth / s) * 0.85}
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -536,16 +573,110 @@ function WheelchairGlyph({
         d="M7.7 7.6h3.2"
         fill="none"
         stroke={color}
-        strokeWidth={strokeWidth / s * 0.78}
+        strokeWidth={(strokeWidth / s) * 0.78}
         strokeLinecap="round"
       />
       <path
         d="M6.4 8.2a3.8 3.8 0 1 0 3.7 4.7"
         fill="none"
         stroke={color}
-        strokeWidth={strokeWidth / s * 0.82}
+        strokeWidth={(strokeWidth / s) * 0.82}
         strokeLinecap="round"
       />
+    </g>
+  );
+}
+
+function WarmFlameGlyph({
+  x,
+  y,
+  size = 8.5,
+  color = "#FFFDF5",
+}: {
+  x: number;
+  y: number;
+  size?: number;
+  color?: string;
+}) {
+  const s = size / 12;
+  return (
+    <g
+      transform={`translate(${x - size / 2}, ${y - size / 2}) scale(${s})`}
+      pointerEvents="none"
+    >
+      <path
+        d="M6.2 1.2C6.8 3.4 9.5 4.6 9.5 7.2a3.5 3.5 0 0 1-7 0c0-1.6.9-2.8 1.8-3.6-.1 1 .4 1.6 1 1.8-.3-1.4.1-3 .9-4.2z"
+        fill={color}
+      />
+    </g>
+  );
+}
+
+function ColdSnowGlyph({
+  x,
+  y,
+  size = 8.5,
+  color = "#FFFFFF",
+}: {
+  x: number;
+  y: number;
+  size?: number;
+  color?: string;
+}) {
+  const r = size * 0.44;
+  return (
+    <g transform={`translate(${x}, ${y})`} pointerEvents="none">
+      <line x1={0} y1={-r} x2={0} y2={r} stroke={color} strokeWidth={1.3} strokeLinecap="round" />
+      <line
+        x1={-r * 0.86}
+        y1={-r * 0.5}
+        x2={r * 0.86}
+        y2={r * 0.5}
+        stroke={color}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+      />
+      <line
+        x1={-r * 0.86}
+        y1={r * 0.5}
+        x2={r * 0.86}
+        y2={-r * 0.5}
+        stroke={color}
+        strokeWidth={1.3}
+        strokeLinecap="round"
+      />
+      <circle cx={0} cy={0} r={1.1} fill={color} />
+    </g>
+  );
+}
+
+function PadlockGlyph({
+  x,
+  y,
+  size = 5.4,
+  bodyColor = "#F5B841",
+  shackleColor = "#FFFDF9",
+}: {
+  x: number;
+  y: number;
+  size?: number;
+  bodyColor?: string;
+  shackleColor?: string;
+}) {
+  const s = size / 10;
+  return (
+    <g
+      transform={`translate(${x - size / 2}, ${y - size / 2}) scale(${s})`}
+      pointerEvents="none"
+    >
+      <path
+        d="M3 4.6V3.2a2 2 0 0 1 4 0v1.4"
+        fill="none"
+        stroke={shackleColor}
+        strokeWidth={1.55}
+        strokeLinecap="round"
+      />
+      <rect x={1.8} y={4.4} width={6.4} height={4.8} rx={1.1} fill={bodyColor} />
     </g>
   );
 }
@@ -613,7 +744,7 @@ function buildHeatmapRects(
   return rects;
 }
 
-export function FloorPlan({
+export const FloorPlan = memo(function FloorPlan({
   venue,
   tables,
   guests,
@@ -624,6 +755,7 @@ export function FloorPlan({
   movedGuestIds,
   newGuestIds,
   highlightTableId,
+  searchMatchIds,
   onSelectGuest,
   onSelectTable,
 }: FloorPlanProps) {
@@ -638,9 +770,6 @@ export function FloorPlan({
   const floorH = heightM * SCALE;
   const vbW = floorW + PAD_X * 2;
   const vbH = floorH + PAD_TOP + PAD_BOTTOM;
-
-  const toX = (xm: number) => PAD_X + xm * SCALE;
-  const toY = (ym: number) => PAD_TOP + ym * SCALE;
 
   const aisleLeft = toX(venue.aisle_x_min);
   const aisleRight = toX(venue.aisle_x_max);
@@ -675,63 +804,105 @@ export function FloorPlan({
     return { warm, neutral, draughty };
   }, [tables]);
 
-  const activeHeaterCount = useMemo(
-    () => venue.fixtures.filter((f) => f.type === "heater" && f.enabled).length,
-    [venue.fixtures]
-  );
-
-  const hasOfflineHeater = useMemo(
-    () => venue.fixtures.some((f) => f.type === "heater" && !f.enabled),
-    [venue.fixtures]
-  );
-
-  const { guestsByTable, seatLoadByTable, positionedById, assignedCount } =
+  const { doorWindowFixtures, heaterFixtures, activeHeaterCount, hasOfflineHeater } =
     useMemo(() => {
-      const grouped: Record<string, Guest[]> = {};
-      for (const t of tables) {
-        grouped[t.id] = [];
-      }
-      let assigned = 0;
-      for (const g of guests) {
-        const tid = assignment[g.id];
-        if (tid && grouped[tid]) {
-          grouped[tid].push(g);
-          assigned++;
+      const nonHeaters: Fixture[] = [];
+      const heaters: Fixture[] = [];
+      let activeHeaters = 0;
+      let offlineHeater = false;
+      for (const f of venue.fixtures) {
+        if (f.type === "heater") {
+          heaters.push(f);
+          if (f.enabled) activeHeaters++;
+          else offlineHeater = true;
+        } else {
+          nonHeaters.push(f);
         }
       }
-      const loads: Record<string, number> = {};
-      const posMap: Record<string, PositionedGuest> = {};
-
-      for (const t of tables) {
-        const list = sortGuestsForRing(grouped[t.id] ?? []);
-        grouped[t.id] = list;
-        let load = 0;
-        for (const g of list) {
-          load += g.wheelchair ? 2 : 1;
-        }
-        loads[t.id] = load;
-
-        const cx = toX(t.x);
-        const cy = toY(t.y);
-        const slotCount = Math.max(t.capacity, list.length, 1);
-        const chipR =
-          slotCount > 12 ? 5.2 : slotCount > 10 ? 6.1 : CHIP_R_STD;
-
-        list.forEach((g, idx) => {
-          const angle = seatOffsetAngle(idx, slotCount);
-          const gx = cx + Math.cos(angle) * CHIP_RING_R;
-          const gy = cy + Math.sin(angle) * CHIP_RING_R;
-          posMap[g.id] = { guest: g, x: gx, y: gy, tableId: t.id, chipR };
-        });
-      }
-
       return {
-        guestsByTable: grouped,
-        seatLoadByTable: loads,
-        positionedById: posMap,
-        assignedCount: assigned,
+        doorWindowFixtures: nonHeaters,
+        heaterFixtures: heaters,
+        activeHeaterCount: activeHeaters,
+        hasOfflineHeater: offlineHeater,
       };
-    }, [tables, guests, assignment, widthM, heightM]);
+    }, [venue.fixtures]);
+
+  const hasSearchFilter = Boolean(searchMatchIds && searchMatchIds.size > 0);
+  const searchMatchCount = searchMatchIds ? searchMatchIds.size : 0;
+
+  const {
+    guestsByTable,
+    seatLoadByTable,
+    tableStatsById,
+    positionedGuests,
+    positionedById,
+    assignedCount,
+  } = useMemo(() => {
+    const grouped: Record<string, Guest[]> = {};
+    for (const t of tables) {
+      grouped[t.id] = [];
+    }
+    let assigned = 0;
+    for (const g of guests) {
+      const tid = assignment[g.id];
+      if (tid && grouped[tid]) {
+        grouped[tid].push(g);
+        assigned++;
+      }
+    }
+    const loads: Record<string, number> = {};
+    const stats: Record<
+      string,
+      { wcCount: number; elderCount: number; hasSearchMatch: boolean }
+    > = {};
+    const posList: PositionedGuest[] = [];
+    const posMap: Record<string, PositionedGuest> = {};
+
+    for (const t of tables) {
+      const list = sortGuestsForRing(grouped[t.id] ?? []);
+      grouped[t.id] = list;
+      let load = 0;
+      let wcCount = 0;
+      let elderCount = 0;
+      let hasMatch = false;
+      for (const g of list) {
+        if (g.wheelchair) {
+          load += 2;
+          wcCount++;
+        } else {
+          load += 1;
+        }
+        if (isElderGuest(g)) elderCount++;
+        if (searchMatchIds && searchMatchIds.has(g.id)) hasMatch = true;
+      }
+      loads[t.id] = load;
+      stats[t.id] = { wcCount, elderCount, hasSearchMatch: hasMatch };
+
+      const cx = toX(t.x);
+      const cy = toY(t.y);
+      const slotCount = Math.max(t.capacity, list.length, 1);
+      const chipR =
+        slotCount > 12 ? 5.2 : slotCount > 10 ? 6.1 : CHIP_R_STD;
+
+      list.forEach((g, idx) => {
+        const angle = seatOffsetAngle(idx, slotCount);
+        const gx = cx + Math.cos(angle) * CHIP_RING_R;
+        const gy = cy + Math.sin(angle) * CHIP_RING_R;
+        const pg: PositionedGuest = { guest: g, x: gx, y: gy, tableId: t.id, chipR };
+        posMap[g.id] = pg;
+        posList.push(pg);
+      });
+    }
+
+    return {
+      guestsByTable: grouped,
+      seatLoadByTable: loads,
+      tableStatsById: stats,
+      positionedGuests: posList,
+      positionedById: posMap,
+      assignedCount: assigned,
+    };
+  }, [tables, guests, assignment, searchMatchIds]);
 
   const feudArcs = useMemo<FeudArc[]>(() => {
     const seen = new Set<string>();
@@ -1149,13 +1320,28 @@ export function FloorPlan({
     const seatLoad = seatLoadByTable[table.id] ?? 0;
     const isOverCap = seatLoad > table.capacity;
     const isReserve = isReserveTable(table);
+    const stats = tableStatsById[table.id] ?? {
+      wcCount: 0,
+      elderCount: 0,
+      hasSearchMatch: false,
+    };
     const isHighlighted =
       highlightTableId === table.id ||
       selectedTableId === table.id ||
       hoveredTableId === table.id;
     const slotCount = Math.max(table.capacity, seated.length, 1);
-    const wcCount = seated.filter((g) => g.wheelchair).length;
-    const elderCount = seated.filter(isElderGuest).length;
+    const { wcCount, elderCount, hasSearchMatch } = stats;
+    const tableDimmed =
+      hasSearchFilter && !hasSearchMatch && !isHighlighted && !isOverCap;
+
+    // Place zone shape glyph at 12 o'clock, or at -126° when Reserve badge owns 12 o'clock
+    const zoneGlyphAngle = (-126 * Math.PI) / 180;
+    const zoneGlyphX = isReserve
+      ? cx + Math.cos(zoneGlyphAngle) * (TABLE_R - 1.5)
+      : cx;
+    const zoneGlyphY = isReserve
+      ? cy + Math.sin(zoneGlyphAngle) * (TABLE_R - 1.5)
+      : cy - TABLE_R + 2.2;
 
     return (
       <g
@@ -1163,7 +1349,8 @@ export function FloorPlan({
         className="fp-table-group"
         role="button"
         tabIndex={0}
-        aria-label={`Table ${table.label || table.id}, ${table.zone} zone, ${seatLoad} of ${table.capacity} seat equivalents`}
+        opacity={tableDimmed ? 0.72 : 1}
+        aria-label={`Table ${table.id} ${seatLoad}/${table.capacity}${isReserve ? " R" : ""} seats, ${table.zone} zone${table.accessible ? ", accessible aisle table" : ""}${isReserve ? ", reserve table" : ""}${seated.length > 0 ? `, ${seated.length} guests seated` : ""}`}
         onClick={() => onSelectTable(table.id)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -1182,6 +1369,40 @@ export function FloorPlan({
           {elderCount > 0 ? `, ${elderCount} elder` : ""})
           {table.accessible ? " · Accessible" : ""}
         </title>
+
+        {/* Keyboard focus-visible ring */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={TABLE_R + 7}
+          fill="none"
+          stroke="#3E0F1B"
+          strokeWidth={2.4}
+          className="fp-focus-ring"
+        />
+        <circle
+          cx={cx}
+          cy={cy}
+          r={TABLE_R + 9.4}
+          fill="none"
+          stroke="#F5B841"
+          strokeWidth={1.8}
+          className="fp-focus-ring"
+        />
+
+        {/* Search match aura */}
+        {hasSearchFilter && hasSearchMatch && (
+          <circle
+            cx={cx}
+            cy={cy}
+            r={CHIP_RING_R + 10.5}
+            fill="rgba(245, 184, 65, 0.14)"
+            stroke="#C97C00"
+            strokeWidth={1.8}
+            strokeDasharray="4 3"
+            pointerEvents="none"
+          />
+        )}
 
         {/* Soft selection/highlight aura */}
         {isHighlighted && (
@@ -1242,7 +1463,7 @@ export function FloorPlan({
               stroke={
                 idx < seated.length
                   ? "rgba(92, 26, 42, 0.08)"
-                  : "rgba(92, 26, 42, 0.22)"
+                  : "rgba(92, 26, 42, 0.24)"
               }
               strokeWidth={1}
               strokeDasharray={idx < seated.length ? undefined : "2 1.8"}
@@ -1274,6 +1495,30 @@ export function FloorPlan({
           strokeWidth={1}
         />
 
+        {/* Non-color texture overlay: subtle hatch on draughty, dotted ring on warm */}
+        {table.zone === "draughty" && (
+          <circle
+            cx={cx}
+            cy={cy}
+            r={TABLE_INNER_R - 0.5}
+            fill="url(#fp-draught-hatch)"
+            pointerEvents="none"
+          />
+        )}
+        {table.zone === "warm" && (
+          <circle
+            cx={cx}
+            cy={cy}
+            r={TABLE_INNER_R - 3}
+            fill="none"
+            stroke="#D95D39"
+            strokeWidth={0.9}
+            strokeDasharray="2 3"
+            opacity={0.45}
+            pointerEvents="none"
+          />
+        )}
+
         {/* Table ID + seat-equivalent load */}
         <text
           x={cx}
@@ -1285,7 +1530,7 @@ export function FloorPlan({
           fontFamily='var(--font-display, "Fraunces", Georgia, serif)'
           pointerEvents="none"
         >
-          {shortTableCode(table)}
+          {shortTableCode(table)}{" "}
         </text>
         <text
           x={cx}
@@ -1293,15 +1538,43 @@ export function FloorPlan({
           textAnchor="middle"
           fontSize="10.2"
           fontWeight="700"
-          fill={isOverCap ? "#B42318" : "#6B5248"}
+          fill={isOverCap ? "#B42318" : "#4E372E"}
           pointerEvents="none"
         >
-          {seatLoad}/{table.capacity}
+          {seatLoad}/{table.capacity}{isReserve ? " " : ""}
         </text>
+
+        {/* Non-color zone indicator badge (flame = warm, snowflake = draughty) */}
+        {table.zone === "warm" && (
+          <g transform={`translate(${zoneGlyphX}, ${zoneGlyphY})`} pointerEvents="none">
+            <circle
+              cx={0}
+              cy={0}
+              r={6.4}
+              fill="#C74722"
+              stroke="#FFFDF9"
+              strokeWidth={1.2}
+            />
+            <WarmFlameGlyph x={0} y={0} size={8.4} color="#FFFDF5" />
+          </g>
+        )}
+        {table.zone === "draughty" && (
+          <g transform={`translate(${zoneGlyphX}, ${zoneGlyphY})`} pointerEvents="none">
+            <circle
+              cx={0}
+              cy={0}
+              r={6.4}
+              fill="#355F7D"
+              stroke="#FFFDF9"
+              strokeWidth={1.2}
+            />
+            <ColdSnowGlyph x={0} y={0} size={8.2} color="#FFFFFF" />
+          </g>
+        )}
 
         {/* Reserve "R" micro-badge */}
         {isReserve && (
-          <g transform={`translate(${cx}, ${cy - TABLE_R + 2.2})`} pointerEvents="none">
+          <g transform={`translate(${cx}, ${cy - TABLE_R + 2.2})`} pointerEvents="none" aria-hidden="true">
             <circle
               cx={0}
               cy={0}
@@ -1317,6 +1590,7 @@ export function FloorPlan({
               fontSize="8.4"
               fontWeight="800"
               fill="#F5B841"
+              aria-hidden="true"
             >
               R
             </text>
@@ -1325,7 +1599,7 @@ export function FloorPlan({
 
         {/* Accessible wheelchair micro-badge */}
         {table.accessible && (
-          <g transform={`translate(${cx}, ${cy + TABLE_R - 2.5})`} pointerEvents="none">
+          <g transform={`translate(${cx}, ${cy + TABLE_R - 2.5})`} pointerEvents="none" aria-hidden="true">
             <circle
               cx={0}
               cy={0}
@@ -1356,32 +1630,47 @@ export function FloorPlan({
     const showFeudBorder =
       hasFeud && (isSelected || isHovered || isRivalFocused || showAllFeuds);
 
-    // Harmonious, color-coded fill keeping special groups crystal clear.
-    let fill = "#96766B"; // Warm taupe-umber regular adult
+    const isSearchMatch = Boolean(searchMatchIds && searchMatchIds.has(g.id));
+    const isDimmed =
+      hasSearchFilter &&
+      !isSearchMatch &&
+      !isSelected &&
+      !isHovered &&
+      !isRivalFocused;
+
+    // Distinct shape + color encoding (WCAG 1.4.1 no color-only meaning):
+    // - Elder: diamond gold outer halo + amber circle
+    // - Wheelchair: rounded-square teal frame + inner cross
+    // - Minor: compact sage circle + sprout core dot
+    // - Frozen: miniature padlock badge
+    let fill = "#8B695E"; // Warm taupe-umber regular adult
     let stroke = "#FFFDF9";
     let strokeW = 1.4;
     let drawR = chipR;
 
     if (isMinor) {
-      fill = "#5B9A68"; // Sprout sage
+      fill = "#4F8F5C"; // Sprout sage
       drawR = Math.max(4.8, chipR - 1.2);
-      stroke = "#2F663C";
-      strokeW = 1.1;
+      stroke = "#265931";
+      strokeW = 1.2;
     }
     if (isWc) {
-      fill = "#198A99"; // Accessible teal-cyan
-      stroke = "#0C5763";
-      strokeW = 2;
+      fill = "#137D8C"; // Accessible teal-cyan
+      stroke = "#0A4C56";
+      strokeW = 1.9;
     }
     if (isElder) {
-      fill = "#E89B1C"; // Rich gold
-      stroke = isWc ? "#0E8A9A" : "#A66300";
-      strokeW = isWc ? 2.4 : 1.8;
+      fill = "#E09214"; // Rich gold
+      stroke = isWc ? "#0A6D7A" : "#8F5300";
+      strokeW = isWc ? 2.2 : 1.7;
     }
     if (showFeudBorder) {
       stroke = "#7A1828";
       strokeW = 2.3;
     }
+
+    const elderDiamondR = drawR + 2.8;
+    const wcBoxSize = drawR * 2 + 1.6;
 
     return (
       <g
@@ -1389,7 +1678,8 @@ export function FloorPlan({
         className="fp-guest-chip"
         role="button"
         tabIndex={0}
-        aria-label={`${g.name}, table ${pg.tableId}${isElder ? ", elder" : ""}${isWc ? ", wheelchair" : ""}${isMinor ? ", minor" : ""}${isFrozen ? ", frozen" : ""}`}
+        opacity={isDimmed ? 0.22 : 1}
+        aria-label={`${g.name}, table ${pg.tableId}${isElder ? ", elder" : ""}${isWc ? ", wheelchair" : ""}${isMinor ? ", minor" : ""}${isFrozen ? ", frozen" : ""}${isLate ? ", late RSVP" : ""}${isMoved ? ", moved" : ""}${isSearchMatch ? ", search match" : ""}`}
         onClick={(e) => {
           e.stopPropagation();
           onSelectGuest(g.id);
@@ -1416,6 +1706,51 @@ export function FloorPlan({
           {isMoved ? " · Moved" : ""}
           {hasFeud ? ` · Feud (${g.feud_ids!.length})` : ""}
         </title>
+
+        {/* Keyboard focus-visible ring */}
+        <circle
+          cx={x}
+          cy={y}
+          r={drawR + 5.2}
+          fill="none"
+          stroke="#3E0F1B"
+          strokeWidth={2.2}
+          className="fp-focus-ring"
+        />
+        <circle
+          cx={x}
+          cy={y}
+          r={drawR + 7.2}
+          fill="none"
+          stroke="#F5B841"
+          strokeWidth={1.6}
+          className="fp-focus-ring"
+        />
+
+        {/* Search match glowing maroon + marigold ring */}
+        {isSearchMatch && !isSelected && (
+          <>
+            <circle
+              cx={x}
+              cy={y}
+              r={drawR + 5.2}
+              fill="rgba(245, 184, 65, 0.25)"
+              stroke="#E89B1C"
+              strokeWidth={2.2}
+              className="fp-anim-search"
+              pointerEvents="none"
+            />
+            <circle
+              cx={x}
+              cy={y}
+              r={drawR + 3.1}
+              fill="none"
+              stroke="#5C1A2A"
+              strokeWidth={1.8}
+              pointerEvents="none"
+            />
+          </>
+        )}
 
         {/* Moved ripple ring */}
         {isMoved && (
@@ -1495,89 +1830,100 @@ export function FloorPlan({
           />
         )}
 
-        {/* Elder luminous gold outer halo */}
+        {/* Elder distinct diamond outer frame */}
         {isElder && (
-          <circle
-            cx={x}
-            cy={y}
-            r={drawR + 1.8}
+          <polygon
+            points={`${x},${y - elderDiamondR} ${x + elderDiamondR},${y} ${x},${y + elderDiamondR} ${x - elderDiamondR},${y}`}
             fill="none"
-            stroke="#F5B841"
-            strokeWidth={1.5}
-            opacity={0.9}
-            pointerEvents="none"
-          />
-        )}
-
-        {/* Wheelchair outer teal halo */}
-        {isWc && (
-          <circle
-            cx={x}
-            cy={y}
-            r={drawR + 2.2}
-            fill="none"
-            stroke="#1397A8"
+            stroke="#B87300"
             strokeWidth={1.7}
+            strokeLinejoin="round"
             pointerEvents="none"
           />
         )}
 
-        {/* Main chip body */}
-        <circle
-          cx={x}
-          cy={y}
-          r={drawR}
-          fill={fill}
-          stroke={stroke}
-          strokeWidth={strokeW}
-        />
+        {/* Main chip body: rounded-square for wheelchair users, circle otherwise */}
+        {isWc ? (
+          <rect
+            x={x - wcBoxSize / 2}
+            y={y - wcBoxSize / 2}
+            width={wcBoxSize}
+            height={wcBoxSize}
+            rx={3}
+            fill={fill}
+            stroke={showFeudBorder ? "#7A1828" : "#084952"}
+            strokeWidth={showFeudBorder ? 2.2 : 1.7}
+          />
+        ) : (
+          <circle
+            cx={x}
+            cy={y}
+            r={drawR}
+            fill={fill}
+            stroke={stroke}
+            strokeWidth={strokeW}
+          />
+        )}
 
         {/* Minor inner sprout dot highlight */}
         {isMinor && !isElder && !isWc && (
           <circle
             cx={x}
             cy={y}
-            r={1.7}
-            fill="#E9F7EC"
+            r={1.8}
+            fill="#EDF9F0"
             pointerEvents="none"
           />
         )}
 
         {/* Elder warm core gleam */}
-        {isElder && (
+        {isElder && !isWc && (
           <circle
             cx={x - 1.5}
             cy={y - 1.5}
-            r={1.5}
+            r={1.6}
             fill="#FFF7DC"
-            opacity={0.85}
+            opacity={0.9}
             pointerEvents="none"
           />
         )}
 
-        {/* Wheelchair subtle inner white ring dot */}
-        {isWc && !isElder && (
-          <circle
-            cx={x}
-            cy={y}
-            r={2.1}
-            fill="#E6FBFE"
-            pointerEvents="none"
-          />
+        {/* Wheelchair bold inner white cross (non-color marker) */}
+        {isWc && (
+          <g pointerEvents="none">
+            <line
+              x1={x}
+              y1={y - 3}
+              x2={x}
+              y2={y + 3}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+            />
+            <line
+              x1={x - 3}
+              y1={y}
+              x2={x + 3}
+              y2={y}
+              stroke="#FFFFFF"
+              strokeWidth={1.5}
+              strokeLinecap="round"
+            />
+          </g>
         )}
 
-        {/* Frozen printed-card tiny lock badge at top-right */}
+        {/* Frozen printed-card tiny padlock badge at top-right */}
         {isFrozen && (
           <g transform={`translate(${x + drawR * 0.72}, ${y - drawR * 0.72})`} pointerEvents="none">
             <circle
               cx={0}
               cy={0}
-              r={3.2}
+              r={4.2}
               fill="#3E0F1B"
               stroke="#FFFDF9"
-              strokeWidth={0.9}
+              strokeWidth={1}
             />
-            <circle cx={0} cy={0} r={1.05} fill="#F5B841" />
+            <PadlockGlyph x={0} y={0.1} size={5.8} />
           </g>
         )}
 
@@ -1747,8 +2093,8 @@ export function FloorPlan({
         <svg
           className="fp-svg"
           viewBox={`0 0 ${vbW} ${vbH}`}
-          role="img"
-          aria-label={`Interactive seating floor plan showing ${tables.length} tables, ${assignedCount} seated guests, ${activeHeaterCount} active heaters, and central accessible aisle`}
+          role="group"
+          aria-label={`${venue.name || "Winter Shaadi Pavilion"} seating floor plan (${widthM} by ${heightM} meters): ${tables.length} tables (${zoneCounts.warm} warm, ${zoneCounts.neutral} neutral, ${zoneCounts.draughty} draughty), ${assignedCount} of ${guests.length} guests seated, ${activeHeaterCount} active heaters, central accessible aisle${hasSearchFilter ? `, ${searchMatchCount} search matches highlighted` : ""}`}
           onMouseLeave={() => {
             setHoveredGuestId(null);
             setHoveredTableId(null);
@@ -1833,6 +2179,24 @@ export function FloorPlan({
                 opacity="0.22"
               />
             </pattern>
+
+            <pattern
+              id="fp-draught-hatch"
+              width="8"
+              height="8"
+              patternUnits="userSpaceOnUse"
+              patternTransform="rotate(45)"
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="8"
+                stroke="#3E6E91"
+                strokeWidth="1.4"
+                opacity="0.22"
+              />
+            </pattern>
           </defs>
 
           {/* Subtle pavilion exterior margin label */}
@@ -1841,7 +2205,7 @@ export function FloorPlan({
             y={22}
             fontSize="12"
             fontWeight="700"
-            fill="#856558"
+            fill="#5E4237"
             letterSpacing="0.12em"
           >
             {activeHeaterCount > 0
@@ -1854,7 +2218,7 @@ export function FloorPlan({
             textAnchor="end"
             fontSize="11.5"
             fontWeight="600"
-            fill="#856558"
+            fill="#5E4237"
             letterSpacing="0.04em"
           >
             {assignedCount}/{guests.length} seated · 1m scale grid
@@ -2016,9 +2380,9 @@ export function FloorPlan({
                   textAnchor="middle"
                   fontSize="15.5"
                   fontWeight="700"
-                  fill="#8C6322"
+                  fill="#6B4914"
                   letterSpacing="0.32em"
-                  opacity={0.82}
+                  opacity={0.9}
                 >
                   ACCESSIBLE AISLE
                 </text>
@@ -2066,20 +2430,16 @@ export function FloorPlan({
           ))}
 
           {/* Fixtures: doors & windows first, heaters after tables for crisp readability */}
-          {venue.fixtures
-            .filter((f) => f.type !== "heater")
-            .map(renderFixture)}
+          {doorWindowFixtures.map(renderFixture)}
 
           {/* Tables */}
           {tables.map(renderTable)}
 
           {/* Heaters positioned cleanly between table rows */}
-          {venue.fixtures
-            .filter((f) => f.type === "heater")
-            .map(renderFixture)}
+          {heaterFixtures.map(renderFixture)}
 
           {/* Guest chips arranged around tables */}
-          {Object.values(positionedById).map(renderGuestChip)}
+          {positionedGuests.map(renderGuestChip)}
 
           {/* Feud arcs overlay */}
           {visibleFeudArcs.map(renderFeudArc)}
@@ -2090,7 +2450,7 @@ export function FloorPlan({
             y={vbH - 9}
             fontSize="10.8"
             fontWeight="600"
-            fill="#856558"
+            fill="#5E4237"
           >
             0m
           </text>
@@ -2100,7 +2460,7 @@ export function FloorPlan({
             textAnchor="middle"
             fontSize="10.8"
             fontWeight="600"
-            fill="#856558"
+            fill="#5E4237"
             letterSpacing="0.06em"
           >
             WEST / EAST PAVILION · {widthM}m SPAN
@@ -2111,7 +2471,7 @@ export function FloorPlan({
             textAnchor="end"
             fontSize="10.8"
             fontWeight="600"
-            fill="#856558"
+            fill="#5E4237"
           >
             {widthM}m
           </text>
@@ -2119,7 +2479,7 @@ export function FloorPlan({
       </div>
 
       {/* Live hover / selection readout strip */}
-      <div className="fp-status-bar">
+      <div className="fp-status-bar" aria-live="polite">
         {statusGuest ? (
           <>
             <div>
@@ -2194,8 +2554,9 @@ export function FloorPlan({
       <div className="fp-legend" aria-label="Floor plan legend">
         <div className="fp-legend-group">
           <span className="fp-legend-item">
-            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5" fill="#FFF4E3" stroke="#D95D39" strokeWidth="2.4" />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <circle cx="7" cy="7" r="5.6" fill="#C74722" stroke="#FFFDF9" strokeWidth="1" />
+              <WarmFlameGlyph x={7} y={7} size={7.8} color="#FFFDF5" />
             </svg>
             Warm
           </span>
@@ -2206,10 +2567,11 @@ export function FloorPlan({
             Neutral
           </span>
           <span className="fp-legend-item">
-            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5" fill="#EFF5F9" stroke="#4B728E" strokeWidth="2.4" />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <circle cx="7" cy="7" r="5.6" fill="#355F7D" stroke="#FFFDF9" strokeWidth="1" />
+              <ColdSnowGlyph x={7} y={7} size={7.6} color="#FFFFFF" />
             </svg>
-            Draughty
+            Draughty (hatched)
           </span>
           <span className="fp-legend-item">
             <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
@@ -2257,31 +2619,32 @@ export function FloorPlan({
 
         <div className="fp-legend-group">
           <span className="fp-legend-item">
-            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5.6" fill="none" stroke="#F5B841" strokeWidth="1.4" />
-              <circle cx="7" cy="7" r="4" fill="#E89B1C" stroke="#A66300" strokeWidth="1" />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <polygon points="7,0.8 13.2,7 7,13.2 0.8,7" fill="none" stroke="#B87300" strokeWidth="1.3" />
+              <circle cx="7" cy="7" r="3.6" fill="#E09214" stroke="#8F5300" strokeWidth="0.9" />
             </svg>
             Elder
           </span>
           <span className="fp-legend-item">
-            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="5.6" fill="none" stroke="#1397A8" strokeWidth="1.5" />
-              <circle cx="7" cy="7" r="3.8" fill="#198A99" />
-              <circle cx="7" cy="7" r="1.4" fill="#E6FBFE" />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <rect x="2.2" y="2.2" width="9.6" height="9.6" rx="2.4" fill="#137D8C" stroke="#084952" strokeWidth="1.1" />
+              <line x1="7" y1="4.4" x2="7" y2="9.6" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
+              <line x1="4.4" y1="7" x2="9.6" y2="7" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
             </svg>
             Wheelchair
           </span>
           <span className="fp-legend-item">
             <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="7" cy="7" r="3.6" fill="#5B9A68" stroke="#2F663C" strokeWidth="1" />
+              <circle cx="7" cy="7" r="3.6" fill="#4F8F5C" stroke="#265931" strokeWidth="1" />
+              <circle cx="7" cy="7" r="1.2" fill="#EDF9F0" />
             </svg>
             Minor
           </span>
           <span className="fp-legend-item">
-            <svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true">
-              <circle cx="6.2" cy="7.5" r="4" fill="#96766B" />
-              <circle cx="9.6" cy="4.2" r="2.7" fill="#3E0F1B" stroke="#FFFDF9" strokeWidth="0.9" />
-              <circle cx="9.6" cy="4.2" r="0.9" fill="#F5B841" />
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true">
+              <circle cx="5.6" cy="8.2" r="3.8" fill="#8B695E" />
+              <circle cx="9.6" cy="4.4" r="3.8" fill="#3E0F1B" stroke="#FFFDF9" strokeWidth="0.9" />
+              <PadlockGlyph x={9.6} y={4.5} size={5.2} />
             </svg>
             Frozen
           </span>
@@ -2309,4 +2672,4 @@ export function FloorPlan({
       </div>
     </section>
   );
-}
+});

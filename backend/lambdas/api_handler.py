@@ -2,7 +2,7 @@
 
 Routes:
   - OPTIONS *               -> CORS preflight
-  - POST /events/seed-demo  -> Seed baseline or heater_off demo into DynamoDB
+  - POST /events/seed-demo  -> Seed baseline or heater_off demo into DynamoDB (idempotent)
   - POST /solve             -> Start Express Step Functions solve workflow
   - POST /repair            -> Start Express Step Functions repair workflow
   - GET  /plan/{eventId}    -> Read event metadata, warmth grid, guests, tables, and plan
@@ -24,23 +24,35 @@ from urllib.parse import unquote
 from lambdas.common import (
     ApiError,
     BadRequestError,
+    ConflictError,
     EVENT_META_SK,
+    MAX_GUESTS_PER_EVENT,
+    MAX_HTTP_BODY_BYTES,
     NotFoundError,
+    ThrottledError,
+    aws_error_code,
+    canonical_seed_hash,
     cap_budget_sec,
     delete_prefix,
+    extract_origin,
     get_data_dir,
     get_dynamodb_table,
     get_sfn_client,
     guest_sk,
     http_response,
+    is_conditional_check_failed,
+    is_throttling_error,
     json_byte_size,
     load_event_bundle,
     load_plan_version,
     log_json,
+    merge_and_sort_guests,
     parse_venue_tables_config,
+    query_prefix,
     table_sk,
     to_ddb,
     utc_now_iso,
+    validate_event_rules,
 )
 from solver.config import SolverConfig
 from solver.models import Guest, RepairRequest, Table, Venue
@@ -48,10 +60,19 @@ from solver.warmth import compute_table_warmth, compute_warmth_grid
 
 _PLAN_PATH_RE = re.compile(r"^/plan/([^/]+)$")
 _EXEC_NAME_BAD_RE = re.compile(r"[^A-Za-z0-9_-]+")
+_REQ_ID_SAFE_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 _SCENARIO_FILES = {
     "baseline": "demo_baseline.json",
     "heater_off": "demo_heater_off.json",
 }
+_THROTTLE_CODES = frozenset({
+    "Throttling",
+    "ThrottlingException",
+    "TooManyRequestsException",
+    "ProvisionedThroughputExceededException",
+    "RequestLimitExceeded",
+    "THROTTLED",
+})
 
 
 def _extract_method_and_path(event: dict[str, Any]) -> tuple[str, str]:
@@ -65,12 +86,19 @@ def _extract_method_and_path(event: dict[str, Any]) -> tuple[str, str]:
 
 
 def _extract_request_id(event: dict[str, Any], context: Any) -> str:
+    ctx_id = getattr(context, "aws_request_id", None)
+    if ctx_id and _REQ_ID_SAFE_RE.match(str(ctx_id)):
+        return str(ctx_id)
     req_ctx = event.get("requestContext") or {}
-    return str(
-        getattr(context, "aws_request_id", None)
-        or req_ctx.get("requestId")
-        or uuid.uuid4().hex[:12]
-    )
+    gw_id = req_ctx.get("requestId")
+    if gw_id and _REQ_ID_SAFE_RE.match(str(gw_id)):
+        return str(gw_id)
+    headers = event.get("headers") or {}
+    if isinstance(headers, dict):
+        for k, v in headers.items():
+            if str(k).lower() == "x-request-id" and isinstance(v, str) and _REQ_ID_SAFE_RE.match(v.strip()):
+                return v.strip()
+    return uuid.uuid4().hex[:12]
 
 
 def _parse_json_body(event: dict[str, Any], *, allow_empty: bool = False) -> dict[str, Any]:
@@ -80,14 +108,24 @@ def _parse_json_body(event: dict[str, Any], *, allow_empty: bool = False) -> dic
             return {}
         raise BadRequestError("Request body must be non-empty JSON")
     if isinstance(raw, dict):
+        if json_byte_size(raw) > MAX_HTTP_BODY_BYTES:
+            raise BadRequestError("Request body exceeds 256 KB limit", code="PAYLOAD_TOO_LARGE")
         return raw
     if not isinstance(raw, str):
         raise BadRequestError("Request body must be a JSON string")
+    if len(raw.encode("utf-8")) > MAX_HTTP_BODY_BYTES:
+        raise BadRequestError("Request body exceeds 256 KB limit", code="PAYLOAD_TOO_LARGE")
     if event.get("isBase64Encoded"):
         try:
-            raw = base64.b64decode(raw).decode("utf-8")
+            decoded_bytes = base64.b64decode(raw)
         except Exception as exc:
             raise BadRequestError("Invalid base64 request body") from exc
+        if len(decoded_bytes) > MAX_HTTP_BODY_BYTES:
+            raise BadRequestError("Request body exceeds 256 KB limit", code="PAYLOAD_TOO_LARGE")
+        try:
+            raw = decoded_bytes.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise BadRequestError("Request body must be valid UTF-8") from exc
     try:
         parsed = json.loads(raw)
     except json.JSONDecodeError as exc:
@@ -118,7 +156,10 @@ def _handle_seed_demo(
     ddb: Any,
     request_id: str,
 ) -> dict[str, Any]:
-    scenario = str(body.get("scenario", "baseline")).strip().lower()
+    raw_scenario = body.get("scenario", "baseline")
+    if not isinstance(raw_scenario, str):
+        raise BadRequestError("Field 'scenario' must be a string")
+    scenario = raw_scenario.strip().lower()
     if scenario not in _SCENARIO_FILES:
         raise BadRequestError(
             f"Invalid scenario '{scenario}'; expected 'baseline' or 'heater_off'"
@@ -135,20 +176,69 @@ def _handle_seed_demo(
         if not isinstance(raw_event_id, str) or not raw_event_id.strip():
             raise BadRequestError("Field 'event_id' must be a non-empty string")
         event_id = raw_event_id.strip()
+        if len(event_id) > 128 or "/" in event_id:
+            raise BadRequestError("Field 'event_id' must be <= 128 chars and contain no '/'")
 
-    venue = Venue.from_dict(raw_demo["venue"])
-    config = SolverConfig.from_dict(raw_demo.get("config") or {})
-    tables = [Table.from_dict(t) for t in raw_demo["tables"]]
+    try:
+        venue = Venue.from_dict(raw_demo["venue"])
+        config = SolverConfig.from_dict(raw_demo.get("config") or {})
+        tables = [Table.from_dict(t) for t in raw_demo["tables"]]
+        guests = [Guest.from_dict(g) for g in raw_demo["guests"]]
+        late_rsvp_demo = [Guest.from_dict(g).to_dict() for g in raw_demo.get("late_rsvp_demo", [])]
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
+
     tables.sort(key=lambda t: t.id)
     warmed_tables = compute_table_warmth(tables, venue, config)
-    guests = [Guest.from_dict(g) for g in raw_demo["guests"]]
     guests.sort(key=lambda g: g.id)
-    late_rsvp_demo = [Guest.from_dict(g).to_dict() for g in raw_demo.get("late_rsvp_demo", [])]
+    validate_event_rules(venue, warmed_tables, guests)
+
     warmth_grid = compute_warmth_grid(venue, nx=24, ny=18, config=config)
-
     name = str(raw_demo.get("name", f"Shaadi Seating ({scenario})"))
-    now_iso = utc_now_iso()
+    tables_dicts = [t.to_dict() for t in warmed_tables]
+    guests_dicts = [g.to_dict() for g in guests]
+    seed_hash = canonical_seed_hash(
+        {
+            "scenario": scenario,
+            "name": name,
+            "venue": venue.to_dict(),
+            "tables": tables_dicts,
+            "guests": guests_dicts,
+            "late_rsvp_demo": late_rsvp_demo,
+            "config": config.to_dict(),
+        }
+    )
 
+    # Idempotent fast path: if unchanged fresh demo already exists, skip rewriting.
+    existing_meta = ddb.get_item(Key={"PK": event_id, "SK": EVENT_META_SK}).get("Item")
+    if (
+        existing_meta
+        and existing_meta.get("seed_hash") == seed_hash
+        and existing_meta.get("latest_version") is None
+        and existing_meta.get("conflict_latest") is None
+        and len(query_prefix(ddb, event_id, "guest#")) == len(guests_dicts)
+    ):
+        log_json(
+            "INFO",
+            "Seeded demo event (idempotent hit)",
+            request_id=request_id,
+            event_id=event_id,
+            fn="api_handler",
+            extra={"scenario": scenario, "seed_hash": seed_hash[:12]},
+        )
+        return {
+            "event_id": event_id,
+            "name": name,
+            "scenario": scenario,
+            "venue": venue.to_dict(),
+            "tables": tables_dicts,
+            "guests": guests_dicts,
+            "warmth_grid": warmth_grid,
+            "late_rsvp_demo": late_rsvp_demo,
+            "latest_version": None,
+        }
+
+    now_iso = utc_now_iso()
     # Clear prior state for this event_id so re-seeding resets cleanly.
     delete_prefix(ddb, event_id, "table#")
     delete_prefix(ddb, event_id, "guest#")
@@ -167,11 +257,10 @@ def _handle_seed_demo(
         "late_rsvp_demo": late_rsvp_demo,
         "warmth_grid": warmth_grid,
         "conflict_latest": None,
+        "seed_hash": seed_hash,
     }
     ddb.put_item(Item=to_ddb(meta_item))
 
-    tables_dicts = [t.to_dict() for t in warmed_tables]
-    guests_dicts = [g.to_dict() for g in guests]
     with ddb.batch_writer() as writer:
         for td in tables_dicts:
             item = dict(td)
@@ -195,6 +284,7 @@ def _handle_seed_demo(
             "tables": len(tables_dicts),
             "guests": len(guests_dicts),
             "late_rsvp_demo": len(late_rsvp_demo),
+            "seed_hash": seed_hash[:12],
         },
     )
     return {
@@ -220,7 +310,7 @@ def _invoke_state_machine(
 ) -> tuple[dict[str, Any], str | None]:
     input_str = json.dumps(payload, separators=(",", ":"))
     if len(input_str.encode("utf-8")) > 250_000:
-        raise BadRequestError("Workflow input payload exceeds Express Step Functions limit")
+        raise BadRequestError("Workflow input payload exceeds Express Step Functions limit", code="PAYLOAD_TOO_LARGE")
 
     exec_name = _make_execution_name(mode, event_id)
     resp = sfn.start_sync_execution(
@@ -241,7 +331,15 @@ def _invoke_state_machine(
             fn="api_handler",
             extra={"mode": mode, "status": status, "error": err_code, "cause": cause[:400]},
         )
-        raise ApiError(500, err_code, cause[:500])
+        if err_code in _THROTTLE_CODES:
+            raise ThrottledError()
+        if err_code == "VERSION_CONFLICT":
+            raise ConflictError("Concurrent plan save conflict; please retry")
+        if err_code == "BAD_REQUEST":
+            raise BadRequestError(cause[:300])
+        if err_code == "NOT_FOUND":
+            raise NotFoundError(cause[:300])
+        raise ApiError(500, "WORKFLOW_FAILED", "Seating workflow failed; please retry")
 
     raw_output = resp.get("output") or "{}"
     try:
@@ -264,7 +362,9 @@ def _handle_solve(
     event_id = event_id.strip()
 
     bundle = load_event_bundle(ddb, event_id)
-    _, _, config = parse_venue_tables_config(bundle)
+    venue, tables, config = parse_venue_tables_config(bundle)
+    guests = [Guest.from_dict(g) for g in bundle["guests"]]
+    validate_event_rules(venue, tables, guests)
     budget_sec = cap_budget_sec(body.get("solve_budget_sec"), config)
 
     seed = body.get("seed")
@@ -302,6 +402,7 @@ def _handle_solve(
             "conflict": None,
             "elapsed_sec": elapsed_sec,
             "execution_arn": exec_arn,
+            "request_id": request_id,
         }
 
     return {
@@ -315,6 +416,7 @@ def _handle_solve(
         "conflict": sfn_out.get("conflict"),
         "elapsed_sec": elapsed_sec,
         "execution_arn": exec_arn,
+        "request_id": request_id,
     }
 
 
@@ -325,6 +427,12 @@ def _handle_repair(
     state_machine_arn: str,
     request_id: str,
 ) -> dict[str, Any]:
+    raw_new = body.get("new_guests")
+    if isinstance(raw_new, list) and len(raw_new) > MAX_GUESTS_PER_EVENT:
+        raise BadRequestError(
+            f"new_guests count ({len(raw_new)}) exceeds maximum allowed ({MAX_GUESTS_PER_EVENT})"
+        )
+
     try:
         req = RepairRequest.from_dict(body)
     except ValueError as exc:
@@ -336,7 +444,7 @@ def _handle_repair(
 
     bundle = load_event_bundle(ddb, event_id)
     meta = bundle["meta"]
-    _, _, config = parse_venue_tables_config(bundle)
+    venue, tables, config = parse_venue_tables_config(bundle)
     budget_sec = cap_budget_sec(req.solve_budget_sec, config)
 
     # Fail fast with 400/404 before invoking Step Functions.
@@ -352,8 +460,10 @@ def _handle_repair(
                 f"Base flavor '{req.base_flavor}' not found in version {target_version}"
             )
         resolved_base_version: int | None = int(target_version)
+        resolved_ca = dict(base_bundle["plans"][req.base_flavor]["assignment"])
     else:
         resolved_base_version = None
+        resolved_ca = dict(req.current_assignment)
 
     existing_ids = {str(g["id"]) for g in bundle["guests"]}
     seen_new: set[str] = set()
@@ -363,6 +473,18 @@ def _handle_repair(
         if ng.id in existing_ids:
             raise BadRequestError(f"New guest ID '{ng.id}' already exists in event '{event_id}'")
         seen_new.add(ng.id)
+
+    merged_guests, _ = merge_and_sort_guests(
+        bundle["guests"],
+        [g.to_dict() for g in req.new_guests],
+        frozen_ids=list(req.frozen_ids),
+    )
+    validate_event_rules(
+        venue,
+        tables,
+        merged_guests,
+        current_assignment=resolved_ca,
+    )
 
     sfn_input: dict[str, Any] = {
         "mode": "repair",
@@ -380,7 +502,7 @@ def _handle_repair(
         sfn_input["seed"] = req.seed
 
     if json_byte_size(sfn_input) > 250_000:
-        raise BadRequestError("Repair payload too large for Express Step Functions")
+        raise BadRequestError("Repair payload too large for Express Step Functions", code="PAYLOAD_TOO_LARGE")
 
     sfn_out, exec_arn = _invoke_state_machine(
         sfn, state_machine_arn, "repair", event_id, sfn_input, request_id
@@ -404,6 +526,7 @@ def _handle_repair(
             "conflict": None,
             "elapsed_sec": elapsed_sec,
             "execution_arn": exec_arn,
+            "request_id": request_id,
         }
 
     return {
@@ -417,6 +540,7 @@ def _handle_repair(
         "conflict": sfn_out.get("conflict"),
         "elapsed_sec": elapsed_sec,
         "execution_arn": exec_arn,
+        "request_id": request_id,
     }
 
 
@@ -489,6 +613,7 @@ def _handle_get_plan(
         "diff": diff,
         "conflict": conflict,
         "updated_at": meta.get("updated_at"),
+        "request_id": request_id,
     }
 
 
@@ -500,12 +625,13 @@ def handler(
     sfn_client: Any = None,
     state_machine_arn: str | None = None,
 ) -> dict[str, Any]:
-    """HTTP API v2 Lambda entrypoint with CORS headers and error normalization."""
+    """HTTP API v2 Lambda entrypoint with strict CORS allowlist and safe errors."""
     request_id = _extract_request_id(event, context)
+    origin = extract_origin(event)
     method, path = _extract_method_and_path(event)
 
     if method == "OPTIONS":
-        return http_response(200, {})
+        return http_response(200, {}, request_origin=origin, request_id=request_id)
 
     try:
         ddb = table if table is not None else get_dynamodb_table()
@@ -513,7 +639,7 @@ def handler(
         if method == "POST" and path == "/events/seed-demo":
             body = _parse_json_body(event, allow_empty=True)
             data = _handle_seed_demo(body, ddb, request_id)
-            return http_response(200, data)
+            return http_response(200, data, request_origin=origin, request_id=request_id)
 
         if method == "POST" and path == "/solve":
             body = _parse_json_body(event)
@@ -522,7 +648,7 @@ def handler(
             if not arn:
                 raise ApiError(500, "MISSING_CONFIG", "STATE_MACHINE_ARN is not configured")
             data = _handle_solve(body, ddb, sfn, arn, request_id)
-            return http_response(200, data)
+            return http_response(200, data, request_origin=origin, request_id=request_id)
 
         if method == "POST" and path == "/repair":
             body = _parse_json_body(event)
@@ -531,7 +657,7 @@ def handler(
             if not arn:
                 raise ApiError(500, "MISSING_CONFIG", "STATE_MACHINE_ARN is not configured")
             data = _handle_repair(body, ddb, sfn, arn, request_id)
-            return http_response(200, data)
+            return http_response(200, data, request_origin=origin, request_id=request_id)
 
         if method == "GET" and path.startswith("/plan/"):
             event_id = _extract_event_id_from_path(event, path)
@@ -539,7 +665,7 @@ def handler(
                 raise BadRequestError("Missing eventId path parameter")
             query_params = event.get("queryStringParameters") or {}
             data = _handle_get_plan(event_id, query_params, ddb, request_id)
-            return http_response(200, data)
+            return http_response(200, data, request_origin=origin, request_id=request_id)
 
         raise NotFoundError(f"Route not found: {method} {path}")
 
@@ -553,9 +679,47 @@ def handler(
         )
         return http_response(
             exc.status_code,
-            {"error": exc.code, "message": exc.message},
+            {
+                "error": exc.message,
+                "code": exc.code,
+                "message": exc.message,
+                "request_id": request_id,
+            },
+            request_origin=origin,
+            request_id=request_id,
         )
     except Exception as exc:
+        if is_throttling_error(exc):
+            log_json(
+                "WARNING",
+                "AWS throttling encountered",
+                request_id=request_id,
+                fn="api_handler",
+                extra={"method": method, "path": path, "code": aws_error_code(exc)},
+            )
+            return http_response(
+                429,
+                {
+                    "error": "Rate limit exceeded; please retry shortly",
+                    "code": "THROTTLED",
+                    "message": "Rate limit exceeded; please retry shortly",
+                    "request_id": request_id,
+                },
+                request_origin=origin,
+                request_id=request_id,
+            )
+        if is_conditional_check_failed(exc):
+            return http_response(
+                409,
+                {
+                    "error": "Concurrent update conflict; please retry",
+                    "code": "VERSION_CONFLICT",
+                    "message": "Concurrent update conflict; please retry",
+                    "request_id": request_id,
+                },
+                request_origin=origin,
+                request_id=request_id,
+            )
         log_json(
             "ERROR",
             "Unhandled API error",
@@ -565,5 +729,12 @@ def handler(
         )
         return http_response(
             500,
-            {"error": "INTERNAL_ERROR", "message": "Internal server error"},
+            {
+                "error": "Internal server error",
+                "code": "INTERNAL_ERROR",
+                "message": "Internal server error",
+                "request_id": request_id,
+            },
+            request_origin=origin,
+            request_id=request_id,
         )

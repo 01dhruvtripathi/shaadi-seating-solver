@@ -13,6 +13,7 @@ from typing import Any
 from lambdas.common import (
     BadRequestError,
     DEFAULT_SEEDS,
+    MAX_GUESTS_PER_EVENT,
     NotFoundError,
     cap_budget_sec,
     compact_guest,
@@ -23,6 +24,7 @@ from lambdas.common import (
     log_json,
     merge_and_sort_guests,
     parse_venue_tables_config,
+    validate_event_rules,
 )
 from solver.models import FLAVORS, RepairRequest
 from solver.warmth import compute_table_warmth
@@ -126,6 +128,10 @@ def handler(
             current_assignment = dict(base_plan["assignment"])
 
         existing_ids = {str(g["id"]) for g in bundle["guests"]}
+        if len(req.new_guests) > MAX_GUESTS_PER_EVENT:
+            raise BadRequestError(
+                f"new_guests count ({len(req.new_guests)}) exceeds maximum allowed ({MAX_GUESTS_PER_EVENT})"
+            )
         seen_new: set[str] = set()
         for ng in req.new_guests:
             if ng.id in seen_new:
@@ -148,10 +154,17 @@ def handler(
             [g.to_dict() for g in req.new_guests],
             frozen_ids=frozen_ids,
         )
+        validate_event_rules(
+            venue,
+            warmed_tables,
+            merged_guests,
+            current_assignment=current_assignment,
+        )
         new_guests_full = [g.to_dict() for g in new_objs]
         new_guest_ids = [g.id for g in new_objs]
     else:
         merged_guests, _ = merge_and_sort_guests(bundle["guests"])
+        validate_event_rules(venue, warmed_tables, merged_guests)
 
     meta_payload: dict[str, Any] = {
         "event_id": event_id,

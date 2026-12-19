@@ -1,0 +1,11 @@
+# Dev-only test, contract, security, and IaC lint dependencies.
+# Lambda runtime code stays 100% pure Python stdlib (no layers).
+pytest>=8.3,<10
+pytest-cov>=5.0,<8
+hypothesis>=6.100,<7
+moto[dynamodb,stepfunctions]>=5.0,<6
+boto3>=1.35,<2
+jsonschema>=4.23,<5
+bandit>=1.7,<2
+pip-audit>=2.7,<3
+cfn-lint>=1.15,<2

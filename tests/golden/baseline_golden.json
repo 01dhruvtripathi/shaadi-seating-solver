@@ -1,0 +1,102 @@
+{
+  "101": {
+    "comfort": {
+      "hard_violations": 0,
+      "total_cost": 301.710091,
+      "soft_cost": 301.710091,
+      "table_indices_sha256": "f412eac7ada11d0ab00cefd6c8b844b50d49a430b5db305cd91a8a54b28ded64"
+    },
+    "family": {
+      "hard_violations": 0,
+      "total_cost": 656.477366,
+      "soft_cost": 656.477366,
+      "table_indices_sha256": "75f45fd6589de3b3662b00f49b2c98784de5e73766e7484760d8366da60f6d20"
+    },
+    "fewest_changes": {
+      "hard_violations": 0,
+      "total_cost": 706.718625,
+      "soft_cost": 706.718625,
+      "table_indices_sha256": "67b609885cec42c9d208df4a03938a6bad98432ad7e70e3d326f1eb09c5f103a"
+    }
+  },
+  "202": {
+    "comfort": {
+      "hard_violations": 0,
+      "total_cost": 301.710091,
+      "soft_cost": 301.710091,
+      "table_indices_sha256": "f412eac7ada11d0ab00cefd6c8b844b50d49a430b5db305cd91a8a54b28ded64"
+    },
+    "family": {
+      "hard_violations": 0,
+      "total_cost": 656.477366,
+      "soft_cost": 656.477366,
+      "table_indices_sha256": "75f45fd6589de3b3662b00f49b2c98784de5e73766e7484760d8366da60f6d20"
+    },
+    "fewest_changes": {
+      "hard_violations": 0,
+      "total_cost": 706.718625,
+      "soft_cost": 706.718625,
+      "table_indices_sha256": "67b609885cec42c9d208df4a03938a6bad98432ad7e70e3d326f1eb09c5f103a"
+    }
+  },
+  "303": {
+    "comfort": {
+      "hard_violations": 0,
+      "total_cost": 301.710091,
+      "soft_cost": 301.710091,
+      "table_indices_sha256": "f412eac7ada11d0ab00cefd6c8b844b50d49a430b5db305cd91a8a54b28ded64"
+    },
+    "family": {
+      "hard_violations": 0,
+      "total_cost": 656.477366,
+      "soft_cost": 656.477366,
+      "table_indices_sha256": "75f45fd6589de3b3662b00f49b2c98784de5e73766e7484760d8366da60f6d20"
+    },
+    "fewest_changes": {
+      "hard_violations": 0,
+      "total_cost": 706.718625,
+      "soft_cost": 706.718625,
+      "table_indices_sha256": "67b609885cec42c9d208df4a03938a6bad98432ad7e70e3d326f1eb09c5f103a"
+    }
+  },
+  "404": {
+    "comfort": {
+      "hard_violations": 0,
+      "total_cost": 301.710091,
+      "soft_cost": 301.710091,
+      "table_indices_sha256": "f412eac7ada11d0ab00cefd6c8b844b50d49a430b5db305cd91a8a54b28ded64"
+    },
+    "family": {
+      "hard_violations": 0,
+      "total_cost": 656.477366,
+      "soft_cost": 656.477366,
+      "table_indices_sha256": "75f45fd6589de3b3662b00f49b2c98784de5e73766e7484760d8366da60f6d20"
+    },
+    "fewest_changes": {
+      "hard_violations": 0,
+      "total_cost": 706.718625,
+      "soft_cost": 706.718625,
+      "table_indices_sha256": "67b609885cec42c9d208df4a03938a6bad98432ad7e70e3d326f1eb09c5f103a"
+    }
+  },
+  "505": {
+    "comfort": {
+      "hard_violations": 0,
+      "total_cost": 301.710091,
+      "soft_cost": 301.710091,
+      "table_indices_sha256": "f412eac7ada11d0ab00cefd6c8b844b50d49a430b5db305cd91a8a54b28ded64"
+    },
+    "family": {
+      "hard_violations": 0,
+      "total_cost": 656.477366,
+      "soft_cost": 656.477366,
+      "table_indices_sha256": "75f45fd6589de3b3662b00f49b2c98784de5e73766e7484760d8366da60f6d20"
+    },
+    "fewest_changes": {
+      "hard_violations": 0,
+      "total_cost": 706.718625,
+      "soft_cost": 706.718625,
+      "table_indices_sha256": "67b609885cec42c9d208df4a03938a6bad98432ad7e70e3d326f1eb09c5f103a"
+    }
+  }
+}

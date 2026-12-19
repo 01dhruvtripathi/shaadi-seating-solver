@@ -9,10 +9,10 @@ Parameters:
     MinValue: 1
     MaxValue: 20
     Description: Reserved concurrency cap for SolveWorkerFunction to bound cost while allowing 5 parallel Map seeds.
-  AllowedOrigin:
-    Type: String
-    Default: "*"
-    Description: Allowed CORS origin for the HTTP API (set to the Amplify app URL in production).
+  AllowedOrigins:
+    Type: CommaDelimitedList
+    Default: "http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173"
+    Description: Explicit comma-separated allowed CORS origins for the HTTP API (never "*"). Append your Amplify app URL at deploy time.
   StageName:
     Type: String
     Default: "$default"
@@ -61,14 +61,14 @@ Resources:
     Properties:
       StageName: !Ref StageName
       CorsConfiguration:
-        AllowOrigins:
-          - !Ref AllowedOrigin
+        AllowOrigins: !Ref AllowedOrigins
         AllowMethods:
           - GET
           - POST
           - OPTIONS
         AllowHeaders:
           - Content-Type
+        MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 10
         ThrottlingRateLimit: 5
@@ -150,8 +150,9 @@ Resources:
         - LambdaInvokePolicy:
             FunctionName: !Ref ExplainConflictFunction
         - Statement:
-            # AWS Step Functions vended log delivery requires Resource "*" for LogDelivery
-            # and resource-policy actions; log group itself is StateMachineLogGroup above.
+            # AWS Step Functions vended log delivery mandates Resource "*" for LogDelivery
+            # and resource-policy APIs (they do not support resource-level ARN scoping).
+            # Actual destination log group is restricted to StateMachineLogGroup above.
             - Sid: StepFunctionsVendedLogsDelivery
               Effect: Allow
               Action:
@@ -174,7 +175,7 @@ Resources:
       Environment:
         Variables:
           STATE_MACHINE_ARN: !Ref SeatingStateMachine
-          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          ALLOWED_ORIGINS: !Join [",", !Ref AllowedOrigins]
       Policies:
         - DynamoDBCrudPolicy:
             TableName: !Ref SeatingTable
@@ -210,12 +211,6 @@ Resources:
             ApiId: !Ref SeatingHttpApi
             Path: /plan/{eventId}
             Method: GET
-        OptionsProxy:
-          Type: HttpApi
-          Properties:
-            ApiId: !Ref SeatingHttpApi
-            Path: /{proxy+}
-            Method: OPTIONS
 
 Outputs:
   ApiUrl:

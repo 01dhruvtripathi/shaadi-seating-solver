@@ -24,8 +24,9 @@
     },
     "ValidateSolve": {
       "Type": "Task",
-      "Comment": "Loads event/venue/tables/guests from DynamoDB, computes warmth, and emits compact validated problem for solve mode.",
+      "Comment": "Loads event/venue/tables/guests from DynamoDB, validates rules, computes warmth, and emits compact validated problem for solve mode.",
       "Resource": "${ValidateFunctionArn}",
+      "TimeoutSeconds": 18,
       "ResultSelector": {
         "validated.$": "$"
       },
@@ -49,7 +50,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "Next": "SolveMap"
@@ -58,6 +59,7 @@
       "Type": "Task",
       "Comment": "Loads base plan/event/tables/guests, merges late RSVP guests, preserves frozen_ids, and emits compact validated problem for repair mode.",
       "Resource": "${ValidateFunctionArn}",
+      "TimeoutSeconds": 18,
       "ResultSelector": {
         "validated.$": "$"
       },
@@ -81,7 +83,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "Next": "SolveMap"
@@ -94,6 +96,7 @@
       "ItemSelector": {
         "mode.$": "$.validated.mode",
         "event_id.$": "$.validated.event_id",
+        "request_id.$": "$.validated.meta.request_id",
         "seed.$": "$$.Map.Item.Value",
         "solve_budget_sec.$": "$.validated.solve_budget_sec",
         "venue.$": "$.validated.venue",
@@ -113,6 +116,7 @@
           "SolveWorker": {
             "Type": "Task",
             "Resource": "${SolveWorkerFunctionArn}",
+            "TimeoutSeconds": 20,
             "Retry": [
               {
                 "ErrorEquals": [
@@ -139,8 +143,8 @@
           },
           "SolveWorkerFailed": {
             "Type": "Fail",
-            "ErrorPath": "$.error.Error",
-            "CausePath": "$.error.Cause"
+            "Error": "SolveWorkerError",
+            "Cause": "Seed worker failed before completing optimization."
           }
         }
       },
@@ -151,7 +155,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "Next": "PickBest"
@@ -160,6 +164,7 @@
       "Type": "Task",
       "Comment": "Selects lowest (hard_violations, total_cost) per flavor across all seeds and drops large problem payload from state.",
       "Resource": "${PickBestFunctionArn}",
+      "TimeoutSeconds": 18,
       "Parameters": {
         "event_id.$": "$.validated.event_id",
         "mode.$": "$.validated.mode",
@@ -190,7 +195,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "Next": "IsFeasible"
@@ -208,8 +213,9 @@
     },
     "SavePlan": {
       "Type": "Task",
-      "Comment": "Materializes winning compact plans with reasons/diff from DynamoDB context and persists plan#<v>#meta and plan#<v>#<flavor>.",
+      "Comment": "Materializes winning compact plans with reasons/diff from DynamoDB context and conditionally persists plan#<v>#meta and plan#<v>#<flavor>.",
       "Resource": "${SavePlanFunctionArn}",
+      "TimeoutSeconds": 22,
       "InputPath": "$.picked",
       "ResultPath": "$",
       "Retry": [
@@ -231,7 +237,7 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "End": true
@@ -240,6 +246,7 @@
       "Type": "Task",
       "Comment": "Computes numeric constraint shortages and ranked concrete fixes for infeasible requests and stores conflict_latest.",
       "Resource": "${ExplainConflictFunctionArn}",
+      "TimeoutSeconds": 18,
       "InputPath": "$.picked",
       "ResultPath": "$",
       "Retry": [
@@ -261,15 +268,24 @@
             "States.ALL"
           ],
           "ResultPath": "$.error",
-          "Next": "HandleError"
+          "Next": "FormatError"
         }
       ],
       "End": true
     },
+    "FormatError": {
+      "Type": "Pass",
+      "Comment": "Sanitizes caught errors into a clean user-facing payload with zero raw stack traces.",
+      "Parameters": {
+        "error_code.$": "$.error.Error",
+        "message": "Seating workflow failed before completion. Please retry or check logs with your request_id."
+      },
+      "Next": "HandleError"
+    },
     "HandleError": {
       "Type": "Fail",
-      "ErrorPath": "$.error.Error",
-      "CausePath": "$.error.Cause"
+      "ErrorPath": "$.error_code",
+      "CausePath": "$.message"
     }
   }
 }

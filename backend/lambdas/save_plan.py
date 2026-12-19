@@ -13,9 +13,11 @@ from typing import Any
 
 from lambdas.common import (
     BadRequestError,
+    ConflictError,
     EVENT_META_SK,
     get_dynamodb_table,
     guest_sk,
+    is_conditional_check_failed,
     load_event_bundle,
     log_json,
     merge_and_sort_guests,
@@ -122,32 +124,62 @@ def handler(
     else:
         elapsed_sec = round(float(event.get("elapsed_sec", best_plan.elapsed_sec)), 3)
 
+    # Atomically claim plan#<v>#meta via conditional write, retrying up to 3x on collision.
+    claimed_version: int | None = None
+    max_attempts = 4  # initial attempt + 3 retries
+    for attempt in range(max_attempts):
+        plan_meta_item: dict[str, Any] = {
+            "PK": event_id,
+            "SK": plan_meta_sk(next_version),
+            "version": next_version,
+            "mode": mode,
+            "feasible": feasible,
+            "hard_violations": hard_violations,
+            "best_flavor": best_flavor,
+            "flavors_summary": flavors_summary,
+            "diff": diff_dict,
+            "conflict": None,
+            "elapsed_sec": elapsed_sec,
+            "execution_arn": execution_arn,
+            "created_at": now_iso,
+            "base_version": meta_in.get("base_version") if "base_version" in meta_in else event.get("base_version"),
+            "base_flavor": meta_in.get("base_flavor") if "base_flavor" in meta_in else event.get("base_flavor"),
+        }
+        try:
+            ddb.put_item(
+                Item=to_ddb(plan_meta_item),
+                ConditionExpression="attribute_not_exists(PK) AND attribute_not_exists(SK)",
+            )
+            claimed_version = next_version
+            break
+        except Exception as exc:
+            if not is_conditional_check_failed(exc):
+                raise
+            log_json(
+                "WARNING",
+                "Plan version collision; retrying bump",
+                request_id=request_id,
+                event_id=event_id,
+                fn="save_plan",
+                extra={"collided_version": next_version, "attempt": attempt + 1},
+            )
+            refreshed = ddb.get_item(Key={"PK": event_id, "SK": EVENT_META_SK}).get("Item") or {}
+            refreshed_latest = refreshed.get("latest_version")
+            refreshed_int = int(refreshed_latest) if refreshed_latest is not None else 0
+            next_version = max(next_version + 1, refreshed_int + 1)
+
+    if claimed_version is None:
+        raise ConflictError(
+            "Concurrent plan save conflict after retries; please try again"
+        )
+    next_version = claimed_version
+
     # Write each full PlanResult item (~76-87 KB << 400 KB DynamoDB item limit).
     for flavor, plan in materialized.items():
         plan_item = plan.to_dict()
         plan_item["PK"] = event_id
         plan_item["SK"] = plan_flavor_sk(next_version, flavor)
         ddb.put_item(Item=to_ddb(plan_item))
-
-    # Write plan version metadata.
-    plan_meta_item: dict[str, Any] = {
-        "PK": event_id,
-        "SK": plan_meta_sk(next_version),
-        "version": next_version,
-        "mode": mode,
-        "feasible": feasible,
-        "hard_violations": hard_violations,
-        "best_flavor": best_flavor,
-        "flavors_summary": flavors_summary,
-        "diff": diff_dict,
-        "conflict": None,
-        "elapsed_sec": elapsed_sec,
-        "execution_arn": execution_arn,
-        "created_at": now_iso,
-        "base_version": meta_in.get("base_version") if "base_version" in meta_in else event.get("base_version"),
-        "base_flavor": meta_in.get("base_flavor") if "base_flavor" in meta_in else event.get("base_flavor"),
-    }
-    ddb.put_item(Item=to_ddb(plan_meta_item))
 
     # In repair mode, persist new late-RSVP guests so subsequent GET/repairs see them.
     if mode == "repair" and new_guest_objs:
@@ -158,14 +190,18 @@ def handler(
                 g_item["SK"] = guest_sk(g.id)
                 writer.put_item(Item=to_ddb(g_item))
 
-    # Update event#meta with latest_version and clear stale conflict_latest.
-    updated_meta = dict(meta)
-    updated_meta["PK"] = event_id
-    updated_meta["SK"] = EVENT_META_SK
-    updated_meta["latest_version"] = next_version
-    updated_meta["updated_at"] = now_iso
-    updated_meta["conflict_latest"] = None
-    ddb.put_item(Item=to_ddb(updated_meta))
+    # Update event#meta with latest_version (never move backward) and clear conflict_latest.
+    cur_meta_item = ddb.get_item(Key={"PK": event_id, "SK": EVENT_META_SK}).get("Item")
+    if cur_meta_item:
+        latest_existing = cur_meta_item.get("latest_version")
+        latest_int = int(latest_existing) if latest_existing is not None else 0
+        updated_meta = dict(meta)
+        updated_meta["PK"] = event_id
+        updated_meta["SK"] = EVENT_META_SK
+        updated_meta["latest_version"] = max(next_version, latest_int)
+        updated_meta["updated_at"] = now_iso
+        updated_meta["conflict_latest"] = None
+        ddb.put_item(Item=to_ddb(updated_meta))
 
     log_json(
         "INFO",
@@ -191,4 +227,5 @@ def handler(
         "hard_violations": hard_violations,
         "best_flavor": best_flavor,
         "elapsed_sec": elapsed_sec,
+        "request_id": request_id,
     }

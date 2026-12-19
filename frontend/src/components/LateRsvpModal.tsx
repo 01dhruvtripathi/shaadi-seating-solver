@@ -202,24 +202,59 @@ export function LateRsvpModal({
   const [stamp, setStamp] = useState(() => String(Date.now()).slice(-5));
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const reducedMotion =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // Reset unique stamp whenever reopened so repeated additions never collide
+  // Reset unique stamp, remember opener focus, and focus first control on open; return focus on close
   useEffect(() => {
-    if (open) {
-      setStamp(String(Date.now()).slice(-5));
-      const timer = window.setTimeout(() => {
-        nameInputRef.current?.focus();
-      }, 20);
-      return () => window.clearTimeout(timer);
-    }
+    if (!open) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setStamp(String(Date.now()).slice(-5));
+    const timer = window.setTimeout(() => {
+      nameInputRef.current?.focus();
+    }, 20);
+    return () => {
+      window.clearTimeout(timer);
+      const prev = previousFocusRef.current;
+      if (prev && prev.isConnected) {
+        prev.focus();
+      }
+      previousFocusRef.current = null;
+    };
   }, [open]);
 
-  // Escape to close
+  // Escape to close + accessible Tab focus trap inside modal
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !loading) {
+        e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (active === first || !dialogRef.current.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (active === last || !dialogRef.current.contains(active)) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -313,9 +348,11 @@ export function LateRsvpModal({
       }}
     >
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="late-rsvp-title"
+        aria-describedby="late-rsvp-desc"
         style={{
           width: "100%",
           maxWidth: 620,
@@ -373,7 +410,7 @@ export function LateRsvpModal({
             >
               Add Late RSVP Family
             </h2>
-            <p style={{ margin: "4px 0 0", fontSize: 12.5, color: "#F6E7D0" }}>
+            <p id="late-rsvp-desc" style={{ margin: "4px 0 0", fontSize: 12.5, color: "#F6E7D0" }}>
               Seat late arrivals while keeping frozen printed cards untouched.
             </p>
           </div>
@@ -437,7 +474,7 @@ export function LateRsvpModal({
                 <Sparkles size={14} color="#C67B05" aria-hidden="true" />
                 One-Click Judge Demo
               </div>
-              <div style={{ fontSize: 11.5, color: "#734B10", marginTop: 2 }}>
+              <div style={{ fontSize: 11.5, color: "#664008", marginTop: 2 }}>
                 Loads 2 adults, 1 elder (age 74), and 2 minors together.
               </div>
             </div>
@@ -454,8 +491,10 @@ export function LateRsvpModal({
                 fontSize: 12.5,
                 fontWeight: 700,
                 cursor: loading ? "not-allowed" : "pointer",
-                whiteSpace: "nowrap",
-                transition: "all 150ms ease",
+                whiteSpace: "normal",
+                textAlign: "center",
+                maxWidth: "100%",
+                transition: reducedMotion ? "none" : "all 150ms ease",
               }}
             >
               {usingDemo
@@ -465,7 +504,7 @@ export function LateRsvpModal({
           </div>
 
           {/* Form fields */}
-          <div style={{ display: "grid", gridTemplateColumns: "1.4fr 0.6fr", gap: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12 }}>
             <div>
               <label htmlFor="late-family-name" style={labelStyle}>
                 Family Name
@@ -510,7 +549,7 @@ export function LateRsvpModal({
             </div>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 12, marginTop: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(132px, 1fr))", gap: 12, marginTop: 12 }}>
             <div>
               <label htmlFor="late-family-side" style={labelStyle}>
                 Wedding Side
@@ -573,8 +612,9 @@ export function LateRsvpModal({
           </div>
 
           {/* Special needs checkboxes */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 10, marginTop: 12 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10, marginTop: 12 }}>
             <label
+              htmlFor="late-has-elder"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -589,9 +629,11 @@ export function LateRsvpModal({
               }}
             >
               <input
+                id="late-has-elder"
                 type="checkbox"
                 checked={hasElder}
                 disabled={loading}
+                style={{ accentColor: "#5C1A2A" }}
                 onChange={(e) => {
                   setUsingDemo(false);
                   setHasElder(e.target.checked);
@@ -602,6 +644,7 @@ export function LateRsvpModal({
             </label>
 
             <label
+              htmlFor="late-has-wheelchair"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -616,9 +659,11 @@ export function LateRsvpModal({
               }}
             >
               <input
+                id="late-has-wheelchair"
                 type="checkbox"
                 checked={hasWheelchair}
                 disabled={loading}
+                style={{ accentColor: "#5C1A2A" }}
                 onChange={(e) => {
                   setUsingDemo(false);
                   setHasWheelchair(e.target.checked);
@@ -631,6 +676,8 @@ export function LateRsvpModal({
 
           {/* Guardian hint */}
           <div
+            role="status"
+            aria-live="polite"
             style={{
               marginTop: 10,
               padding: "7px 10px",
@@ -696,6 +743,7 @@ export function LateRsvpModal({
               </span>
             </div>
             <label
+              htmlFor="late-auto-freeze-elders"
               style={{
                 display: "flex",
                 alignItems: "center",
@@ -706,9 +754,11 @@ export function LateRsvpModal({
               }}
             >
               <input
+                id="late-auto-freeze-elders"
                 type="checkbox"
                 checked={autoFreezeElders}
                 disabled={loading}
+                style={{ accentColor: "#5C1A2A" }}
                 onChange={(e) => setAutoFreezeElders(e.target.checked)}
               />
               Freeze current elders before repairing? (Recommended to protect warm seats)
@@ -718,15 +768,17 @@ export function LateRsvpModal({
           {/* Guest preview */}
           <div style={{ marginTop: 14 }}>
             <div
+              aria-live="polite"
               style={{
                 fontSize: 11.5,
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.06em",
-                color: "#765441",
+                color: "#5C433A",
                 marginBottom: 6,
                 display: "flex",
                 justifyContent: "space-between",
+                flexWrap: "wrap",
                 gap: 8,
               }}
             >
@@ -814,12 +866,17 @@ export function LateRsvpModal({
                 fontWeight: 800,
                 cursor: loading ? "wait" : "pointer",
                 boxShadow: "0 4px 12px rgba(232, 155, 28, 0.28)",
-                transition: "background 150ms ease, transform 120ms ease",
+                transition: reducedMotion ? "none" : "background 150ms ease, transform 120ms ease",
               }}
             >
               {loading ? (
                 <>
-                  <Loader2 size={15} className="spin" aria-hidden="true" style={{ animation: "spin 1s linear infinite" }} />
+                  <Loader2
+                    size={15}
+                    className={reducedMotion ? undefined : "spin"}
+                    aria-hidden="true"
+                    style={reducedMotion ? undefined : { animation: "spin 1s linear infinite" }}
+                  />
                   Repairing Seating...
                 </>
               ) : (

@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
   Accessibility,
+  AlertTriangle,
   ArrowRight,
   Baby,
   CheckCircle2,
@@ -11,6 +12,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  Thermometer,
   Unlock,
   Users,
   Utensils,
@@ -128,6 +130,9 @@ const cardStyle: CSSProperties = {
   fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)",
   color: "#2C1418",
   transition: "box-shadow 180ms ease, border-color 180ms ease",
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
 };
 
 const pillBase: CSSProperties = {
@@ -140,7 +145,8 @@ const pillBase: CSSProperties = {
   fontWeight: 600,
   lineHeight: 1.35,
   border: "1px solid transparent",
-  whiteSpace: "nowrap",
+  maxWidth: "100%",
+  overflowWrap: "anywhere",
 };
 
 export function WhyHerePanel({
@@ -196,7 +202,7 @@ export function WhyHerePanel({
             {guest.name}
           </h2>
           {guest.relation_note ? (
-            <p style={{ margin: "3px 0 0", fontSize: 13, fontWeight: 600, color: "#765441" }}>
+            <p style={{ margin: "3px 0 0", fontSize: 13, fontWeight: 600, color: "#5C433A" }}>
               {guest.relation_note}
             </p>
           ) : null}
@@ -234,29 +240,42 @@ export function WhyHerePanel({
           background: "var(--ivory, #FBF6EE)",
           border: "1px solid #EADBC6",
           display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+          gridTemplateColumns: "repeat(auto-fit, minmax(84px, 1fr))",
           gap: 8,
           fontSize: 12,
         }}
       >
-        <div>
-          <div style={{ color: "#7C6254", fontSize: 11, fontWeight: 600 }}>Guest ID</div>
-          <div style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{guest.id}</div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ color: "#5C433A", fontSize: 11, fontWeight: 600 }}>Guest ID</div>
+          <div style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums", overflowWrap: "anywhere" }}>{guest.id}</div>
         </div>
-        <div>
-          <div style={{ color: "#7C6254", fontSize: 11, fontWeight: 600 }}>Family</div>
-          <div style={{ fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis" }} title={guest.family_id}>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ color: "#5C433A", fontSize: 11, fontWeight: 600 }}>Family</div>
+          <div style={{ fontWeight: 700, overflowWrap: "anywhere" }} title={guest.family_id}>
             {guest.family_id}
           </div>
         </div>
-        <div>
-          <div style={{ color: "#7C6254", fontSize: 11, fontWeight: 600 }}>Age</div>
+        <div style={{ minWidth: 0 }}>
+          <div style={{ color: "#5C433A", fontSize: 11, fontWeight: 600 }}>Age</div>
           <div style={{ fontWeight: 700, fontVariantNumeric: "tabular-nums" }}>{guest.age} yrs</div>
         </div>
       </div>
 
       {/* Badges & tags */}
       <div style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
+        {isFrozen ? (
+          <span
+            style={{
+              ...pillBase,
+              background: "var(--maroon, #5C1A2A)",
+              color: "#FFFDF9",
+              borderColor: "var(--maroon-deep, #3E0F1B)",
+            }}
+          >
+            <Lock size={11} aria-hidden="true" />
+            Frozen Card
+          </span>
+        ) : null}
         <span style={{ ...pillBase, background: sideMeta.bg, color: sideMeta.fg, borderColor: sideMeta.border }}>
           {sideMeta.label}
         </span>
@@ -347,7 +366,7 @@ export function WhyHerePanel({
             fontWeight: 700,
             letterSpacing: "0.06em",
             textTransform: "uppercase",
-            color: "#725542",
+            color: "#5C433A",
             marginBottom: 6,
           }}
         >
@@ -355,7 +374,7 @@ export function WhyHerePanel({
         </div>
         {table ? (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
               <span
                 style={{
                   fontFamily: "var(--font-display, 'Playfair Display', Georgia, serif)",
@@ -368,7 +387,7 @@ export function WhyHerePanel({
                 {table.id}
               </span>
               {table.label && table.label !== table.id ? (
-                <span style={{ fontSize: 12, fontWeight: 600, color: "#6F5340" }}>{table.label}</span>
+                <span style={{ fontSize: 12, fontWeight: 600, color: "#5A3E32" }}>{table.label}</span>
               ) : null}
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
@@ -384,7 +403,9 @@ export function WhyHerePanel({
                   <Flame size={11} aria-hidden="true" />
                 ) : table.zone === "draughty" ? (
                   <Wind size={11} aria-hidden="true" />
-                ) : null}
+                ) : (
+                  <Thermometer size={11} aria-hidden="true" />
+                )}
                 {ZONE_META[table.zone].label}
               </span>
               <span
@@ -416,7 +437,7 @@ export function WhyHerePanel({
             </div>
           </div>
         ) : (
-          <div style={{ fontSize: 13, color: "#6F5340", fontStyle: "italic" }}>
+          <div style={{ fontSize: 13, color: "#5A3E32", fontStyle: "italic" }}>
             Not yet assigned — click <strong>Solve Seating</strong> to seat this guest.
           </div>
         )}
@@ -468,7 +489,7 @@ export function WhyHerePanel({
                   <span style={{ color: "#3A1C22" }}>
                     <strong>{rival ? rival.name : rivalId}</strong>
                     {rival?.relation_note ? (
-                      <span style={{ color: "#754F56" }}> ({rival.relation_note})</span>
+                      <span style={{ color: "#5F3940" }}> ({rival.relation_note})</span>
                     ) : null}
                   </span>
                   {isSeparated ? (
@@ -494,6 +515,7 @@ export function WhyHerePanel({
                         fontSize: 11,
                       }}
                     >
+                      <AlertTriangle size={11} aria-hidden="true" />
                       Same table ({guestTableId})
                     </span>
                   ) : (
@@ -501,11 +523,12 @@ export function WhyHerePanel({
                       style={{
                         ...pillBase,
                         background: "#F5ECE0",
-                        color: "#6B503E",
+                        color: "#5A3E32",
                         borderColor: "#DECBB1",
                         fontSize: 11,
                       }}
                     >
+                      <Clock size={11} aria-hidden="true" />
                       Pending assignment
                     </span>
                   )}
@@ -571,7 +594,7 @@ export function WhyHerePanel({
             ))}
           </ul>
         ) : (
-          <p style={{ margin: 0, fontSize: 12.5, color: "#765C4D", fontStyle: "italic" }}>
+          <p style={{ margin: 0, fontSize: 12.5, color: "#5C433A", fontStyle: "italic" }}>
             Run Solve Seating to generate deterministic placement reasons for this guest.
           </p>
         )}
@@ -606,7 +629,7 @@ export function WhyHerePanel({
           {isFrozen ? <Lock size={15} aria-hidden="true" /> : <Unlock size={15} aria-hidden="true" />}
           {isFrozen ? "Printed Card Frozen — Unlock Seat" : "Freeze / Printed Card"}
         </button>
-        <p style={{ margin: "7px 0 0", fontSize: 11.5, color: "#6F5340", textAlign: "center", lineHeight: 1.4 }}>
+        <p style={{ margin: "7px 0 0", fontSize: 11.5, color: "#5A3E32", textAlign: "center", lineHeight: 1.4 }}>
           Locked guests cannot move during Late RSVP repair.
         </p>
       </div>

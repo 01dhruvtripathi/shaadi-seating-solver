@@ -106,27 +106,55 @@ def _fixture_display_name(fixture) -> str:
     return fixture.id
 
 
+def _safe_display_name(name: str | None, fallback: str, max_len: int = 40) -> str:
+    """Safely format unicode / very long guest names without breaking IDs."""
+    text = (name or "").strip()
+    if not text:
+        return fallback
+    if len(text) <= max_len:
+        return text
+    return text[: max_len - 1].rstrip() + "…"
+
+
 def _person_ref(guest: Guest) -> str:
     """Short warm reference combining meaningful relation_note and name."""
     note = guest.relation_note.strip()
     if note and note.lower() not in {"family member", "adult", "guest", "relative"}:
-        first_name = guest.name.split()[0]
+        parts = guest.name.strip().split()
+        first_name = _safe_display_name(parts[0] if parts else guest.name, guest.id, max_len=24)
         if note.lower() in {"nani", "nana", "dadi", "dada", "chacha", "chachi", "mama", "mami", "bua", "fufa", "mausi", "mausa", "tau", "tai"}:
             return f"{note} ({first_name})"
         if len(note) <= 28:
             return f"{first_name} ({note})"
         return first_name
-    return guest.name
+    return _safe_display_name(guest.name, guest.id, max_len=36)
 
 
 def _person_short_with_relation(guest: Guest) -> str:
     """Reference for feud/guardian lines: include name and relation_note when distinct."""
+    safe_name = _safe_display_name(guest.name, guest.id, max_len=36)
     note = guest.relation_note.strip()
     if note and note.lower() not in guest.name.lower():
         if len(note) > 24:
             note = note[:21].rstrip() + "..."
-        return f"{guest.name} ({note})"
-    return guest.name
+        return f"{safe_name} ({note})"
+    return safe_name
+
+
+def _family_label(members: list[Guest], max_len: int = 40) -> str:
+    """Build a crisp family label such as 'Kulkarni family (5 guests)'."""
+    count = len(members)
+    noun = "guest" if count == 1 else "guests"
+    if not members:
+        return f"late RSVP ({count} {noun})"
+    surnames = [m.name.strip().split()[-1] for m in members if m.name.strip()]
+    if surnames:
+        top_surname, top_n = Counter(surnames).most_common(1)[0]
+        if top_n >= max(2, (count + 1) // 2) and len(top_surname) >= 2:
+            safe_sur = _safe_display_name(top_surname, members[0].family_id, max_len=max_len)
+            return f"{safe_sur} family ({count} {noun})"
+    safe_fid = _safe_display_name(members[0].family_id, "late", max_len=24)
+    return f"family {safe_fid} ({count} {noun})"
 
 
 def _is_elder(guest: Guest, config: SolverConfig) -> bool:
@@ -433,6 +461,87 @@ def build_reasons(
     return reasons
 
 
+def _build_specific_move_reason(
+    guest: Guest | None,
+    gid: str,
+    from_t: str,
+    to_t: str,
+    is_frozen: bool,
+    arriving_at_from: list[Guest],
+    incoming_moved_at_from: list[Guest],
+    from_table: Table | None,
+    config: SolverConfig,
+    fallback_reasons: dict[str, list[str]] | None,
+) -> str:
+    """Build a crisp, specific GuestMove.reason explaining why this guest shifted."""
+    if is_frozen:
+        return f"Moved from {from_t} to {to_t} despite printed-card freeze"
+
+    from_is_warm = from_table is not None and from_table.zone == "warm"
+    from_is_accessible = from_table is not None and from_table.accessible
+
+    def _elder_reason(person: Guest) -> str:
+        pname = _safe_display_name(person.name, person.id)
+        if from_is_warm:
+            return f"Moved from {from_t} to {to_t} to free a warm seat for {pname} (elder)"
+        return f"Moved from {from_t} to {to_t} to seat {pname} (elder)"
+
+    def _wc_reason(person: Guest) -> str:
+        pname = _safe_display_name(person.name, person.id)
+        if from_is_accessible:
+            return f"Moved from {from_t} to {to_t} to free an accessible seat for {pname} (wheelchair)"
+        return f"Moved from {from_t} to {to_t} to make room for {pname} (wheelchair)"
+
+    # 1. Direct displacement caused by newly arriving guest(s) at from_t.
+    if arriving_at_from:
+        arr_elders = sorted(
+            (g for g in arriving_at_from if _is_elder(g, config)),
+            key=lambda g: (-g.elder_priority, -g.age, g.id),
+        )
+        arr_wc = sorted(
+            (g for g in arriving_at_from if g.wheelchair),
+            key=lambda g: g.id,
+        )
+        # If the moved guest themselves is not an elder and an elder arrived at a warm table,
+        # spotlight the elder comfort reason directly.
+        if arr_elders and (from_is_warm or len(arriving_at_from) == 1):
+            return _elder_reason(arr_elders[0])
+        if arr_wc and (from_is_accessible or len(arriving_at_from) == 1):
+            return _wc_reason(arr_wc[0])
+        if len(arriving_at_from) >= 2:
+            return f"Moved from {from_t} to {to_t} to make room for {_family_label(arriving_at_from)}"
+        only = arriving_at_from[0]
+        return f"Moved from {from_t} to {to_t} to make room for {_safe_display_name(only.name, only.id)}"
+
+    # 2. Multi-hop ripple displacement caused by another relocated guest landing at from_t.
+    if incoming_moved_at_from:
+        inc_elders = sorted(
+            (g for g in incoming_moved_at_from if _is_elder(g, config)),
+            key=lambda g: (-g.elder_priority, -g.age, g.id),
+        )
+        inc_wc = sorted(
+            (g for g in incoming_moved_at_from if g.wheelchair),
+            key=lambda g: g.id,
+        )
+        if inc_elders and from_is_warm:
+            return _elder_reason(inc_elders[0])
+        if inc_wc and from_is_accessible:
+            return _wc_reason(inc_wc[0])
+        lead = incoming_moved_at_from[0]
+        return f"Moved from {from_t} to {to_t} to make room for {_safe_display_name(lead.name, lead.id)}"
+
+    # 3. Fallback to per-guest deterministic reason if already present.
+    if fallback_reasons and gid in fallback_reasons:
+        for line in fallback_reasons[gid]:
+            if line.startswith("Moved from "):
+                return line
+        if fallback_reasons[gid]:
+            return fallback_reasons[gid][0]
+
+    _ = guest
+    return f"Moved from {from_t} to {to_t} to accommodate updated seating"
+
+
 def compute_ripple_diff(
     guests: list[Guest],
     current_assignment: dict[str, str],
@@ -440,10 +549,13 @@ def compute_ripple_diff(
     frozen_ids: Iterable[str] | None = None,
     new_guest_ids: Iterable[str] | None = None,
     reasons: dict[str, list[str]] | None = None,
+    tables: list[Table] | None = None,
+    config: SolverConfig = DEFAULT_CONFIG,
 ) -> RippleDiff:
     """Compute repair ripple diff with added guests and ONLY moved prior guests."""
     current = current_assignment or {}
     guest_by_id = {g.id: g for g in guests}
+    table_by_id = {t.id: t for t in tables} if tables else {}
     known_ids = set(guest_by_id) | set(current) | set(new_assignment)
 
     frozen_set: set[str] = {g.id for g in guests if g.frozen}
@@ -466,6 +578,23 @@ def compute_ripple_diff(
 
     added_guests = [gid for gid in ordered_ids if gid in added_set]
 
+    # Index arriving and incoming moved guests by destination table for causal explanations.
+    arriving_by_table: dict[str, list[Guest]] = defaultdict(list)
+    for gid in added_guests:
+        g_obj = guest_by_id.get(gid)
+        dest_t = new_assignment.get(gid)
+        if g_obj is not None and dest_t is not None:
+            arriving_by_table[dest_t].append(g_obj)
+
+    incoming_moved_by_table: dict[str, list[Guest]] = defaultdict(list)
+    for gid in ordered_ids:
+        if gid in explicit_new or gid not in current or gid not in new_assignment:
+            continue
+        if current[gid] != new_assignment[gid]:
+            g_obj = guest_by_id.get(gid)
+            if g_obj is not None:
+                incoming_moved_by_table[new_assignment[gid]].append(g_obj)
+
     moved_guests: list[GuestMove] = []
     frozen_moved_count = 0
     for gid in ordered_ids:
@@ -479,17 +608,20 @@ def compute_ripple_diff(
             continue
 
         g = guest_by_id.get(gid)
-        name = g.name if g is not None else gid
-        move_reason = ""
-        if reasons and gid in reasons:
-            for line in reasons[gid]:
-                if line.startswith("Moved from "):
-                    move_reason = line
-                    break
-            if not move_reason and reasons[gid]:
-                move_reason = reasons[gid][0]
-        if not move_reason:
-            move_reason = f"Moved from {from_t} to {to_t} to accommodate updated seating"
+        name = _safe_display_name(g.name, gid, max_len=60) if g is not None else gid
+        is_frozen = gid in frozen_set
+        move_reason = _build_specific_move_reason(
+            guest=g,
+            gid=gid,
+            from_t=from_t,
+            to_t=to_t,
+            is_frozen=is_frozen,
+            arriving_at_from=arriving_by_table.get(from_t, []),
+            incoming_moved_at_from=incoming_moved_by_table.get(from_t, []),
+            from_table=table_by_id.get(from_t),
+            config=config,
+            fallback_reasons=reasons,
+        )
 
         moved_guests.append(
             GuestMove(
@@ -501,7 +633,7 @@ def compute_ripple_diff(
                 reason=move_reason,
             )
         )
-        if gid in frozen_set:
+        if is_frozen:
             frozen_moved_count += 1
 
     return RippleDiff(
@@ -550,6 +682,7 @@ def materialize_plan(
 
     diff: RippleDiff | None = None
     if current_assignment is not None or new_guest_ids is not None:
+        eff_tables = _effective_tables(tables, venue, config)
         diff = compute_ripple_diff(
             guests=guests,
             current_assignment=current_assignment or {},
@@ -557,6 +690,8 @@ def materialize_plan(
             frozen_ids=frozen_ids,
             new_guest_ids=new_guest_ids,
             reasons=reasons,
+            tables=eff_tables,
+            config=config,
         )
 
     if violations is not None:

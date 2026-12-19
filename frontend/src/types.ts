@@ -243,6 +243,7 @@ export interface FloorPlanProps {
   movedGuestIds: Set<string>;
   newGuestIds: Set<string>;
   highlightTableId: string | null;
+  searchMatchIds?: Set<string>;
   onSelectGuest: (guestId: string) => void;
   onSelectTable: (tableId: string) => void;
 }

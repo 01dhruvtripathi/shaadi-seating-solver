@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { ArrowRight, CheckCircle2, Lock, Sparkles, UserPlus } from "lucide-react";
+import { AlertTriangle, ArrowRight, CheckCircle2, Lock, ShieldCheck, Sparkles, UserPlus } from "lucide-react";
 import type { RippleDiffPanelProps } from "../types";
 
 const cardStyle: CSSProperties = {
@@ -11,6 +11,9 @@ const cardStyle: CSSProperties = {
   boxShadow: "0 10px 26px rgba(62, 15, 27, 0.08)",
   fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)",
   color: "#2C1418",
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
 };
 
 interface MetricTileProps {
@@ -87,7 +90,7 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
       </div>
 
       {/* Summary metrics grid */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
+      <div aria-live="polite" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8 }}>
         <MetricTile
           value={`+${diff.added_guests.length}`}
           label="Added"
@@ -102,6 +105,13 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
           bg={diff.moved_count === 0 ? "#E8F5ED" : "#FCECE5"}
           border={diff.moved_count === 0 ? "#B1D8BE" : "#EBB9A5"}
           valueColor={diff.moved_count === 0 ? "#1B633F" : "#9E3919"}
+          icon={
+            diff.moved_count === 0 ? (
+              <CheckCircle2 size={14} aria-hidden="true" />
+            ) : (
+              <ArrowRight size={14} aria-hidden="true" />
+            )
+          }
         />
         <MetricTile
           value={`${diff.frozen_moved_count}`}
@@ -109,6 +119,13 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
           bg={frozenSafe ? "#E6F5EC" : "#FBE7EA"}
           border={frozenSafe ? "#9ED4B4" : "#E2AAB3"}
           valueColor={frozenSafe ? "#12693E" : "#7A1527"}
+          icon={
+            frozenSafe ? (
+              <ShieldCheck size={14} aria-hidden="true" />
+            ) : (
+              <AlertTriangle size={14} aria-hidden="true" />
+            )
+          }
         />
         <MetricTile
           value={`${diff.frozen_count}`}
@@ -129,7 +146,7 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
               fontWeight: 700,
               letterSpacing: "0.07em",
               textTransform: "uppercase",
-              color: "#735442",
+              color: "#5C433A",
               marginBottom: 6,
             }}
           >
@@ -171,7 +188,7 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
             fontWeight: 700,
             letterSpacing: "0.07em",
             textTransform: "uppercase",
-            color: "#735442",
+            color: "#5C433A",
             marginBottom: 7,
           }}
         >
@@ -180,6 +197,8 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
 
         {diff.moved_guests.length === 0 ? (
           <div
+            role="status"
+            aria-live="polite"
             style={{
               padding: "12px 13px",
               borderRadius: 11,
@@ -237,10 +256,10 @@ export function RippleDiffPanel({ diff, guestsById, onSelectGuest }: RippleDiffP
                       flexWrap: "wrap",
                     }}
                   >
-                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--maroon-deep, #3E0F1B)" }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: "var(--maroon-deep, #3E0F1B)", overflowWrap: "anywhere" }}>
                       {move.name}
                       {g?.relation_note ? (
-                        <span style={{ fontWeight: 500, fontSize: 11.5, color: "#765441" }}>
+                        <span style={{ fontWeight: 500, fontSize: 11.5, color: "#5C433A" }}>
                           {" "}
                           · {g.relation_note}
                         </span>

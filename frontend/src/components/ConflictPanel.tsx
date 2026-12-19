@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { AlertTriangle, CheckCircle2, Flame, Wrench, Zap } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Flame, Info, Wrench, Zap } from "lucide-react";
 import type { ConflictFix, ConflictPanelProps } from "../types";
 
 function humanizeKind(kind: string): string {
@@ -66,6 +66,9 @@ const cardStyle: CSSProperties = {
   boxShadow: "0 10px 26px rgba(92, 26, 42, 0.1)",
   fontFamily: "var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif)",
   color: "#2C1418",
+  minWidth: 0,
+  maxWidth: "100%",
+  boxSizing: "border-box",
 };
 
 export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictPanelProps) {
@@ -100,7 +103,7 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
   }
 
   return (
-    <section aria-label="Infeasible conflict diagnostics" role="alert" style={cardStyle}>
+    <section aria-label="Infeasible conflict diagnostics" style={cardStyle}>
       {/* Header */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 9 }}>
@@ -162,6 +165,8 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
 
       {/* Prominent Summary */}
       <div
+        role="status"
+        aria-live="polite"
         style={{
           marginTop: 12,
           padding: "11px 13px",
@@ -218,28 +223,40 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
                   </span>
                   <span
                     style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
                       fontSize: 11,
                       fontWeight: 800,
                       padding: "2px 8px",
                       borderRadius: 999,
                       background: isDeficit ? "#F8E0E4" : "#F3EBDC",
-                      color: isDeficit ? "#7B1528" : "#6D5132",
+                      color: isDeficit ? "#7B1528" : "#5C433A",
                       border: `1px solid ${isDeficit ? "#DFABB5" : "#DEC8A9"}`,
                       fontVariantNumeric: "tabular-nums",
                     }}
                   >
+                    {isDeficit ? (
+                      <AlertTriangle size={11} aria-hidden="true" />
+                    ) : (
+                      <Info size={11} aria-hidden="true" />
+                    )}
                     {isDeficit ? `Deficit: ${item.deficit}` : "Advisory"}
                   </span>
                 </div>
 
                 {/* Bar */}
                 <div
-                  aria-label={`${item.available} available out of ${item.required} required`}
+                  role="progressbar"
+                  aria-valuenow={item.available}
+                  aria-valuemin={0}
+                  aria-valuemax={Math.max(item.required, item.available, 1)}
+                  aria-label={`${humanizeKind(item.kind)}: ${item.available} available out of ${item.required} required`}
                   style={{
                     marginTop: 7,
                     height: 8,
                     borderRadius: 999,
-                    background: isDeficit ? "#E8C2C7" : "#E5D8C5",
+                    background: isDeficit ? "#EBD0D5" : "#E5D8C5",
                     overflow: "hidden",
                   }}
                 >
@@ -248,7 +265,7 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
                       width: `${Math.max(item.available > 0 ? 6 : 0, pct)}%`,
                       height: "100%",
                       borderRadius: 999,
-                      background: isDeficit ? "#C07B17" : "#3E7A5A",
+                      background: isDeficit ? "#8F4E00" : "#226B46",
                       transition: "width 280ms ease",
                     }}
                   />
@@ -353,7 +370,8 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
                             border: "1px solid #B0D8C0",
                             fontSize: 11,
                             fontWeight: 700,
-                            whiteSpace: "nowrap",
+                            whiteSpace: "normal",
+                            maxWidth: "100%",
                           }}
                         >
                           <Zap size={10} aria-hidden="true" style={{ verticalAlign: "-1px", marginRight: 3 }} />
@@ -380,6 +398,9 @@ export function ConflictPanel({ conflict, onApplyBaseline, scenario }: ConflictP
                             fontSize: 13,
                             fontWeight: 800,
                             cursor: "pointer",
+                            whiteSpace: "normal",
+                            textAlign: "center",
+                            maxWidth: "100%",
                             boxShadow: "0 4px 12px rgba(232, 155, 28, 0.3)",
                             transition: "transform 120ms ease, background 150ms ease",
                           }}

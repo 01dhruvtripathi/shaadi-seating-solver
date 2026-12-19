@@ -1,6 +1,6 @@
 # Human Action Checklist — Shaadi Seating Solver
 
-Everything local (solver, demo data, pytest suite, pure-stdlib backend staging, `sam validate --lint`, `sam build` on Python 3.12, and React/Vite production build) is verified. The steps below require **human credentials, browser OAuth, or account verification** that cannot be automated in this environment.
+Everything local on branch `hardening` is verified (**78/78 pytest**, `90%` coverage, `sam validate --lint` exit 0, `cfn-lint` exit 0, `bandit`/`pip-audit`/`npm audit` 0 findings, **15/15 Vitest**, **4/4 Playwright**, **0 critical/serious/moderate axe-core**). The steps below require **human credentials, browser OAuth, or account verification** that cannot be automated in this environment.
 
 > **Target submission buffer:** Submit **before Sunday Dec 20, 10:00 PM IST (22:00 IST)** to leave a clean buffer before midnight.
 
@@ -8,11 +8,10 @@ Everything local (solver, demo data, pytest suite, pure-stdlib backend staging, 
 
 ## 1. Install & Configure AWS CLI / SAM CLI (`ap-south-1`)
 
-At startup, neither `aws` nor `sam` was on `PATH`, and no `~/.aws` directory or `AWS*` env vars existed. **SAM CLI `1.175.0` has since been installed via `winget` (`C:\Program Files\Amazon\AWSSAMCLI\bin\sam.cmd`), and `sam validate --lint` + `sam build` (Python 3.12) both passed locally.**
+`SAM CLI 1.175.0` is already installed on this machine (`C:\Program Files\Amazon\AWSSAMCLI\bin\sam.cmd`), while `aws` CLI and `~/.aws` credentials were not present.
 
-- [ ] Install AWS CLI (`sam` is already installed — restart terminal so `sam` is on `PATH`):
+- [ ] Verify/install AWS CLI:
   ```powershell
-  # Windows PowerShell (check first)
   aws --version
   sam --version
 
@@ -43,13 +42,15 @@ At startup, neither `aws` nor `sam` was on `PATH`, and no `~/.aws` directory or 
 - [ ] Create a **Zero spend budget** (alerts above `$0.01`) **or** a monthly **Cost budget** with a **$5** or **$10** threshold (80% & 100% email alerts).
 - [ ] Confirm your email notification address and verify the budget shows active.
 
-*(Sanity check: this stack uses DynamoDB `PAY_PER_REQUEST`, zero NAT gateways, zero provisioned capacity, zero always-on compute, HTTP API burst `10` / rate `5` throttling, `SolveWorkerFunction` reserved concurrency `5`, and 7-day CloudWatch Log retention with `IncludeExecutionData: false`.)*
+*(Stack sanity check: DynamoDB `PAY_PER_REQUEST`, zero NAT gateways, zero provisioned capacity, zero always-on compute, HTTP API burst `10` / rate `5` throttling, `SolveWorkerFunction` reserved concurrency `5`, 7-day CloudWatch Log retention with `IncludeExecutionData: false`.)*
 
 ---
 
-## 3. Deploy & Verify SAM Backend (`ap-south-1`)
+## 3. Deploy SAM Backend (`ap-south-1`)
 
-### 3a. Validate, Build & Deploy
+> **Important CORS change in v2:** `backend/template.yaml` replaced `AllowedOrigin="*"` with strict `AllowedOrigins` (`CommaDelimitedList`, defaulting to `http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173` — **never `*`**). After deploying Amplify in Step 4, **re-deploy passing `AMPLIFY_ORIGIN=<AmplifyUrl>`**!
+
+### 3a. Initial Deploy
 
 - [ ] **Git Bash / Bash** (recommended — uses [`scripts/deploy.sh`](scripts/deploy.sh) directly):
   ```bash
@@ -67,132 +68,79 @@ At startup, neither `aws` nor `sam` was on `PATH`, and no `~/.aws` directory or 
     --resolve-s3 `
     --capabilities CAPABILITY_IAM `
     --no-fail-on-empty-changeset `
-    --parameter-overrides 'SolveReservedConcurrency=5' 'AllowedOrigin=*' 'StageName=$default'
+    --parameter-overrides 'SolveReservedConcurrency=5' 'AllowedOrigins=http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173' 'StageName=$default'
   ```
   *(If `python3.12` is on your `PATH`, you can omit `--use-container`.)*
-- [ ] Wait for CloudFormation deployment to reach `CREATE_COMPLETE` / `UPDATE_COMPLETE` and copy all 4 stack outputs:
+- [ ] Record all 4 CloudFormation outputs:
   - `ApiUrl`: `______________________________`
   - `StateMachineArn`: `______________________________`
   - `TableName`: `______________________________`
   - `StateMachineLogGroupName`: `______________________________`
-- [ ] Also run `sam validate --lint --template backend/template.yaml --region ap-south-1` if you deployed via `scripts/deploy.sh` (which runs `sam validate`).
-
-### 3b. Smoke-Test All 4 Live API Routes + CORS Preflight
-
-> **CORS preflight caveat:** `SeatingHttpApi` in [`backend/template.yaml`](backend/template.yaml) defines **both** `CorsConfiguration` and an explicit `OPTIONS /{proxy+}` route. Verify live HTTP API v2 preflight behavior right after deploying!
-
-Replace `<API_URL>` (no trailing slash) and run in **Bash** (or use `curl.exe` in PowerShell):
-
-```bash
-export API_URL="<API_URL>"
-
-# 0. CORS preflight check (verify Access-Control-Allow-Origin & 200/204 response!)
-curl -i -X OPTIONS "${API_URL}/solve" \
-  -H "Origin: http://localhost:5173" \
-  -H "Access-Control-Request-Method: POST" \
-  -H "Access-Control-Request-Headers: Content-Type"
-
-# 1. Seed baseline demo (400 guests, 42 tables, H1 & H2 ON)
-curl -sS -X POST "${API_URL}/events/seed-demo" \
-  -H "Content-Type: application/json" \
-  -d '{"scenario":"baseline"}' | head -c 400; echo
-
-# 2. Solve baseline (expect feasible=true, version=1, hard_violations=0 across 3 flavors)
-curl -sS -X POST "${API_URL}/solve" \
-  -H "Content-Type: application/json" \
-  -d '{"event_id":"demo-baseline"}' | python -c "import sys,json; d=json.load(sys.stdin); print('feasible:',d['feasible'],'v:',d['version'],'best:',d['best_flavor'],'elapsed:',d['elapsed_sec'],'flavors:',{k:v['hard_violations'] for k,v in d['plans'].items()})"
-
-# 3. Repair with 5 late-RSVP guests (expect feasible=true, version=2, frozen_moved_count=0)
-curl -sS -X POST "${API_URL}/repair" \
-  -H "Content-Type: application/json" \
-  -d '{"event_id":"demo-baseline","base_version":1,"base_flavor":"comfort","frozen_ids":["G001","G002","G004"],"new_guests":[{"id":"G401","name":"Mohit Kulkarni","family_id":"F_LATE_DEMO","age":44,"is_elder":false,"elder_priority":0,"wheelchair":false,"is_minor":false,"can_be_guardian":true,"side":"bride","diet":"veg","friend_group":null,"feud_ids":[],"is_late_rsvp":true,"frozen":false,"relation_note":"Late RSVP adult"},{"id":"G402","name":"Supriya Kulkarni","family_id":"F_LATE_DEMO","age":41,"is_elder":false,"elder_priority":0,"wheelchair":false,"is_minor":false,"can_be_guardian":true,"side":"bride","diet":"veg","friend_group":null,"feud_ids":[],"is_late_rsvp":true,"frozen":false,"relation_note":"Late RSVP adult"},{"id":"G403","name":"Pooja Kulkarni","family_id":"F_LATE_DEMO","age":74,"is_elder":true,"elder_priority":2,"wheelchair":false,"is_minor":false,"can_be_guardian":true,"side":"bride","diet":"veg","friend_group":null,"feud_ids":[],"is_late_rsvp":true,"frozen":false,"relation_note":"Late RSVP elder"},{"id":"G404","name":"Reet Kulkarni","family_id":"F_LATE_DEMO","age":11,"is_elder":false,"elder_priority":0,"wheelchair":false,"is_minor":true,"can_be_guardian":false,"side":"bride","diet":"veg","friend_group":null,"feud_ids":[],"is_late_rsvp":true,"frozen":false,"relation_note":"Late RSVP minor"},{"id":"G405","name":"Reyansh Kulkarni","family_id":"F_LATE_DEMO","age":7,"is_elder":false,"elder_priority":0,"wheelchair":false,"is_minor":true,"can_be_guardian":false,"side":"bride","diet":"veg","friend_group":null,"feud_ids":[],"is_late_rsvp":true,"frozen":false,"relation_note":"Late RSVP minor"}]}' | python -c "import sys,json; d=json.load(sys.stdin); print('feasible:',d['feasible'],'v:',d['version'],'best:',d['best_flavor'],'elapsed:',d['elapsed_sec'],'diff:',d['diff'])"
-
-# 4. Read latest plan (and verify ?version=1)
-curl -sS "${API_URL}/plan/demo-baseline" | python -c "import sys,json; d=json.load(sys.stdin); print('guests:',len(d['guests']),'latest_v:',d['latest_version'],'feasible:',d['feasible'],'best:',d['best_flavor'])"
-curl -sS "${API_URL}/plan/demo-baseline?version=1" | python -c "import sys,json; d=json.load(sys.stdin); print('v:',d['version'],'guests_in_plan:',len(d['plans']['comfort']['assignment']))"
-
-# 5. Bonus: seed & solve heater_off conflict path (expect feasible=false, hv=14, 4 fixes)
-curl -sS -X POST "${API_URL}/events/seed-demo" -H "Content-Type: application/json" -d '{"scenario":"heater_off"}' > /dev/null
-curl -sS -X POST "${API_URL}/solve" -H "Content-Type: application/json" -d '{"event_id":"demo-heater-off"}' | python -c "import sys,json; d=json.load(sys.stdin); c=d.get('conflict') or {}; print('feasible:',d['feasible'],'hv:',c.get('hard_violations'),'fixes:',len(c.get('fixes',[])),'summary:',c.get('summary'))"
-```
-
-- [ ] **Check:** All 4 routes return `200`, `OPTIONS` preflight succeeds cleanly with CORS headers (if `OptionsProxy` conflicts with API Gateway auto-CORS, remove `OptionsProxy` from `backend/template.yaml` and redeploy).
-- [ ] **Re-seed `demo-baseline`** if desired before recording.
-
-### 3c. Direct Step Functions Express Timing Check
-
-Replace `<STATE_MACHINE_ARN>` and verify cold/warm `StartSyncExecution` latency (`< 20s`):
-
-**Bash:**
-```bash
-time aws stepfunctions start-sync-execution \
-  --region ap-south-1 \
-  --state-machine-arn "<STATE_MACHINE_ARN>" \
-  --name "smoke-solve-$(date +%s)" \
-  --input '{"mode":"solve","event_id":"demo-baseline","solve_budget_sec":9.0}' \
-  --query '{status:status,error:error,startDate:startDate,stopDate:stopDate,output:output}' \
-  --output json
-```
-
-**Windows PowerShell:**
-```powershell
-$ts = [int][double]::Parse((Get-Date -UFormat %s))
-Measure-Command {
-  aws stepfunctions start-sync-execution `
-    --region ap-south-1 `
-    --state-machine-arn "<STATE_MACHINE_ARN>" `
-    --name "smoke-solve-$ts" `
-    --input '{"mode":"solve","event_id":"demo-baseline","solve_budget_sec":9.0}' `
-    --query '{status:status,error:error,startDate:startDate,stopDate:stopDate,output:output}' `
-    --output json | Out-Host
-}
-```
-
-- [ ] Verify `status` is `"SUCCEEDED"`, `output` shows `"feasible":true`, and total elapsed wall time is `< 20s`.
-- [ ] Open CloudWatch Log Group (`StateMachineLogGroupName`) and confirm Express execution log events appear (needed for the 2:20–2:50 segment of [DEMO.md](DEMO.md)).
 
 ---
 
-## 4. Deploy Frontend via AWS Amplify Hosting
+## 4. Deploy Frontend via AWS Amplify Hosting & Lock CORS
 
-- [ ] Ensure your GitHub repo is pushed and up to date (Step 6).
+- [ ] Ensure your GitHub repo is pushed and public (Step 6).
 - [ ] Open **AWS Console → AWS Amplify → Create new app → Deploy from GitHub**.
 - [ ] Authorize GitHub OAuth, select this repository and your main branch.
 - [ ] Confirm Amplify detects [`frontend/amplify.yml`](frontend/amplify.yml) (`appRoot: frontend`, `baseDirectory: dist`).
 - [ ] Add **Environment variable**:
   - Key: `VITE_API_URL`
-  - Value: `<ApiUrl>` from Step 3a (no trailing slash, e.g. `https://<api-id>.execute-api.ap-south-1.amazonaws.com`)
+  - Value: `<ApiUrl>` from Step 3a (no trailing slash)
 - [ ] Save and trigger **Redeploy / Build** so Vite bakes `VITE_API_URL` into the bundle.
 - [ ] Copy live Amplify URL: `______________________________`
-- [ ] *(Recommended)* Tighten backend CORS origin to the live Amplify URL:
+- [ ] **REQUIRED in v2 — add your Amplify origin to backend CORS allowlist and redeploy:**
   ```bash
-  ALLOWED_ORIGIN="https://<your-branch>.<your-app-id>.amplifyapp.com" bash scripts/deploy.sh
+  AMPLIFY_ORIGIN="https://<your-branch>.<your-app-id>.amplifyapp.com" bash scripts/deploy.sh
   ```
-- [ ] Run live browser smoke test on the Amplify URL:
-  - Baseline loads cleanly (zero CORS/console errors)
-  - `Solve Seating` completes `< 20s` with `0` hard violations across all 3 flavors
-  - `Why here?`, `Warm-zone elder`, `Wheelchair aisle seat`, `Feuding uncle check` all work
-  - `Heater Off · Infeasible` shows `14` / `0` deficit and `4` ranked fixes; `Apply Fix: Turn Heaters On` recovers
-  - Freeze a card + `+ Late RSVP` (`F_LATE_DEMO`) produces `<= 12` moved and `0` frozen moved
-  - `Export CSV` downloads a valid spreadsheet
+  *(Without this step, browser calls from Amplify will be rejected by strict `AllowedOrigins` CORS!)*
 
 ---
 
-## 5. Verify Student Status on AWS Builder Center
+## 5. Run Live Smoke Verification (Test #10 — Capped at <= 30 HTTP Requests)
 
-- [ ] Sign in to **AWS Builder Center** and confirm your **student verification** status is active/approved for **Winter Hacks: WeMakeDevs x AWS Builder Center** eligibility.
+Run [`scripts/test_live.py`](scripts/test_live.py) (covers `seed-demo`, `solve` ×3 cold+warm timings, `GET /plan`, `repair` late RSVP, `heater_off` conflict, bad input `400`, oversized `>256 KB` body `400`/`413`, allowed vs disallowed `Origin` CORS preflight, graceful `429` note, and optional Step Functions `describe-state-machine` metadata check):
+
+```bash
+# Via Makefile
+make test-live \
+  API_URL="<ApiUrl>" \
+  ORIGIN="<AmplifyUrl>" \
+  SFN_ARN="<StateMachineArn>"
+
+# Or directly with Python
+python scripts/test_live.py \
+  --api-url "<ApiUrl>" \
+  --origin "<AmplifyUrl>" \
+  --sfn-arn "<StateMachineArn>" \
+  --region ap-south-1
+```
+
+- [ ] Verify all checks report `[PASS]` (`<= 30` HTTP requests total), cold & warm solves finish `< 29s` (`hv = 0`), repair shows `moved_count <= 12` & `frozen_moved_count = 0`, allowed Origin echoes exact URL (not `*`), and disallowed Origin is denied.
+- [ ] Open **CloudWatch Log Group** (`StateMachineLogGroupName`) and confirm Express execution log events with `request_id` appear (for the 2:20–2:50 segment of [DEMO.md](DEMO.md)).
+- [ ] Optional direct Express timing check:
+  ```bash
+  time aws stepfunctions start-sync-execution \
+    --region ap-south-1 \
+    --state-machine-arn "<StateMachineArn>" \
+    --name "smoke-solve-$(date +%s)" \
+    --input '{"mode":"solve","event_id":"demo-baseline","solve_budget_sec":9.0}' \
+    --query '{status:status,error:error,startDate:startDate,stopDate:stopDate,output:output}' \
+    --output json
+  ```
+- [ ] Run a quick browser check on `<AmplifyUrl>`: Baseline loads, `Solve Seating` succeeds, guest search `Chacha` highlights feud arc, `Heater Off · Infeasible` → `Apply Fix: Turn Heaters On` recovers, Freeze + `+ Late RSVP` (`F_LATE_DEMO`) shows `+5 Added / 4 Moved / 0 Frozen Moved` at warm `T28`, `Export CSV` downloads cleanly, `Print` renders cleanly.
 
 ---
 
-## 6. Confirm GitHub Repository Is Public & Secret-Free
+## 6. Verify Student Status on AWS Builder Center & Public Repo
 
-- [ ] Inspect `git status` and recent commits — verify NO `.env`, AWS keys, `backend/samconfig.toml` with account IDs, or `backend/dist_src/` artifacts are tracked:
+- [ ] Sign in to **AWS Builder Center** and confirm your **student verification** status is active for **Winter Hacks: WeMakeDevs x AWS Builder Center** eligibility.
+- [ ] Confirm repo is **Public** on GitHub and contains zero tracked secrets:
   ```bash
   git ls-files | grep -E '(\.env$|samconfig\.toml$|dist_src/|\.pem$|\.key$)' || echo "Clean"
   ```
-  *(Also verify `.env.example` and `samconfig.toml.example` contain only placeholders.)*
-- [ ] Confirm repo visibility on GitHub is set to **Public** so judges can inspect the code and [`backend/template.yaml`](backend/template.yaml).
-- [ ] Push latest changes and copy public repo URL: `______________________________`
+- [ ] Copy public GitHub Repo URL: `______________________________`
 
 ---
 
@@ -214,19 +162,23 @@ Submit **before Sunday Dec 20, 10:00 PM IST (22:00 IST)**.
 - [ ] 3-Minute Demo Video URL: `______________________________`
 - [ ] AWS Builder Center profile / student email verified
 - [ ] AWS services used: Amplify Hosting, HTTP API Gateway v2, AWS Lambda (Python 3.12), AWS Step Functions (Express), Amazon DynamoDB (on-demand single-table), Amazon CloudWatch Logs, AWS SAM (`ap-south-1`)
-- [ ] Short summary highlights: 400-guest winter Indian wedding, 420 seats (40 main + 2 Reserve), physics warmth heatmap, deterministic explainable "Why here?", 3 plan flavors, repair mode with frozen cards & ripple diff, deterministic conflict explainer (`14` elders vs `0` non-draughty seats).
+- [ ] Short summary highlights: 400-guest winter Indian wedding, 420 seats (40 main + 2 Reserve), physics warmth heatmap, deterministic explainable "Why here?", 3 plan flavors, 3-stage repair mode with frozen cards & cohesive ripple diff (`+5 / 4 moved / 0 frozen`), deterministic conflict explainer (`14` elders vs `0` non-draughty seats), 78/78 tests (`90%` coverage), 0 critical/serious axe-core issues.
 - [ ] Click **Submit** and save confirmation screenshot/email.
 
 ---
 
-## 9. Post-Hackathon Teardown (After Judging Ends!)
+## 9. Rollback & Post-Hackathon Teardown
 
-Do **not** run teardown until judging is officially complete!
+### Rollback to v1 Baseline (only if an issue surfaces after deploy)
+```bash
+git checkout v1-baseline && bash scripts/deploy.sh
+```
 
+### Teardown (ONLY after judging officially ends!)
 - [ ] Delete the SAM CloudFormation stack:
   ```bash
   sam delete --stack-name shaadi-seating-solver --region ap-south-1
   ```
 - [ ] Delete the **AWS Amplify app** from **AWS Console → AWS Amplify**.
-- [ ] Check **S3** for any leftover `aws-sam-cli-managed-default-samclisourcebucket-*` bucket objects you want cleaned up, and check **CloudWatch Logs** to confirm `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` is removed (or expires after 7 days).
+- [ ] Remove any leftover `aws-sam-cli-managed-default-samclisourcebucket-*` objects you no longer need and confirm CloudWatch log group cleanup.
 - [ ] Confirm in **Billing and Cost Management** that zero paid resources remain active.

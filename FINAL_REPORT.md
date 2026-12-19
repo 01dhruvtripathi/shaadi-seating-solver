@@ -1,54 +1,110 @@
-# Shaadi Seating Solver — Final Report
+# Shaadi Seating Solver — Final Report (v2 Hardened)
 
-Generated: 2026-12-19 IST (target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**).
+Generated: 2026-12-19 IST (branch `hardening`, rollback tag `v1-baseline` -> `6f8c0d4`; target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**).
 
-## Acceptance Test Matrix (All Measured in This Session)
+All numbers below are sourced verbatim from [`HARDEN_LOG.md`](HARDEN_LOG.md) and the unified test-gate run (`bash scripts/test_all.sh --with-audit --with-e2e`, **EXIT 0 in `4m12s`**).
 
-| Acceptance Test | Command / Check Run | Result |
-|---|---|---|
-| Frozen schema contract & config budget | `python -m pytest tests/test_schema_contract.py -v` | **PASS** — 5/5 passed; `solve_budget_sec=9.0`, `per_flavor_budget_sec=3.0`, `py -3.12` import OK |
-| Physical warmth formula & scenarios | `python -m pytest tests/test_warmth.py -v` | **PASS** — 7/7 passed; baseline: 4 warm (40 seats), 19 neutral (190), 19 draughty (190); heater-off: 0 warm, 0 neutral, 42 draughty |
-| Incremental delta vs oracle fuzz | `python -m pytest tests/test_cost_incremental.py -v` | **PASS** — 3/3 passed; 5,500 random moves w/ 40 frozen: `max_cost_err=0.000e+00`, `max_delta_err=3.551e-09` (tol `1e-5`); WC 2+6=10/10 boundary & frozen family block verified |
-| 400-guest baseline, 5 seeds deterministic, budget <=9s/3s, reasons | `python -m pytest tests/test_solver_acceptance.py -v` | **PASS** — 2/2 passed; `hv=0` on all 5 seeds × 3 flavors; Py 3.10.11 wall `2.334s–2.479s`/seed (Py 3.12.10 `2.083s`); 3 distinct flavor plans (`comfort=301.71`, `family=656.48`, `fewest_changes=706.72`); 400/400 guests have non-empty reasons |
-| Repair mode (family of 5, 40 frozen) | `python -m pytest tests/test_repair_acceptance.py -v` | **PASS** — 1/1 passed; `hv=0`, `frozen_moved=0`, `fewest_changes` `moved_count=0` (`<=12`, `0.537s`), `comfort`/`family` `moved_count=4` |
-| Heater-off conflict explainer | `python -m pytest tests/test_conflict_explainer.py -v` | **PASS** — 3/3 passed; `hv=14`, `feasible=False`, summary contains exact `"14"` and `"0"`, 2 conflicts, **4** ranked concrete fixes |
-| SFN 256 KB & DynamoDB 400 KB payload limits | `python -m pytest tests/test_payload_sizes.py -v` | **PASS** — 2/2 passed; Express SFN Map + compact meta `59,403 B / 262,144 B` (22.7%); largest DynamoDB item `86,941 B / 409,600 B` (21.2%) |
-| Backend Lambda handlers & local API mirror | `python -m pytest tests/test_backend_handlers.py -v` | **PASS** — 7/7 passed (`BOTO3_LOADED: False`); 5-seed solve `8.944s`, repair `8.019s` (`moved_count=1`, `frozen_moved=0`), heater-off `2.511s` (`fixes=4`), CORS + Decimal + secret-redacting logger verified |
-| Full pytest suite (post-P4 `explain.py` edit) | `python -m pytest -v tests/` | **PASS** — **30/30 passed in 69.93s** |
-| SAM template & lint validation | `sam validate --lint --template-file backend/template.yaml --region ap-south-1` | **PASS** — exit 0, valid SAM template (`SAM CLI 1.175.0`) |
-| SAM Python 3.12 native build | `py -3.12 scripts/stage_backend.py && sam build --template-file backend/template.yaml` | **PASS** — staged 20 files (`659.7 KB`, 0-byte `requirements.txt`); `Build Succeeded` (native `python3.12`, no Docker/layers) |
-| Frontend typecheck & production build | `cd frontend && npx tsc --noEmit && npm run build` | **PASS** — exit 0 in `2.15s` (`dist/assets/index-Ab1oKvu7.js` `256.59 kB / 76.21 kB gzip`, `index-T-ye0tpL.css` `14.34 kB / 3.69 kB gzip`) |
-| Browser QA (all flows + responsive + P4 polish) | Browser subagent on `http://127.0.0.1:4173/` backed by real `local_api.py` `:8787` | **PASS** — initial 8/8 flows PASS (`1440×900`, `768×1024`, `390×844`), polish re-check 5/5 PASS (no overlap on `D1`, live `400 -> 405` header, sticky modal buttons above fold, real names in `"Why here?"`, `+5 Added / 0 Moved / 0 Frozen Moved / 14 Frozen`), **0 console errors, 0 failed HTTP requests** |
-| Live AWS deploy, `curl` routes, `start-sync-execution` | Checked `~/.aws` and `AWS*` env vars | **BLOCKED (human creds missing)** — no `~/.aws` dir and no `AWS*` env vars on this machine; exact steps in [HUMAN_TODO.md](HUMAN_TODO.md) |
-| AWS Amplify Hosting deploy | GitHub OAuth + AWS account required | **BLOCKED (human action)** — `frontend/amplify.yml` ready; exact steps in [HUMAN_TODO.md](HUMAN_TODO.md) |
-| Secret scan | PowerShell regex scan (`AKIA*`, `ASIA*`, `aws_secret_access_key`, private keys) | **PASS** — `Secret scan: CLEAN` |
+---
+
+## Full Test Matrix (#1–#15)
+
+| # | Test Category | Command / Tool | Status | Measured Result & Coverage |
+| ---: | --- | --- | --- | --- |
+| 1 | Unit, 10k-move delta fuzz, config validation | `pytest tests/test_warmth.py tests/test_cost_incremental.py tests/test_matrix_solver.py` | **PASS** | 10,000 moves w/ 45 frozen: `max_cost_err=3.725e-09`, `max_delta_err=3.480e-09`, `max_hv_err=0`; `solver` **90%** (`config` 99%, `cost` 98%, `models` 97%, `warmth` 97%) |
+| 2 | Property-based (`hypothesis`) | `pytest tests/test_matrix_solver.py` | **PASS** | **30/30** deterministic examples (`derandomize=True`, guests `4..30`): total assignment, `hv=0`, `frozen_moved=0`, seed determinism |
+| 3 | Golden regression snapshot | `tests/golden/baseline_golden.json` (seeds `101..505` × 3 flavors) | **PASS** | Exact match on `hard_violations`, `total_cost`, `soft_cost`, `table_indices_sha256`; **+0.00 delta vs v1** (`301.71 / 656.48 / 706.72`) |
+| 4 | Edge cases & T3 repair suite | `pytest tests/test_repair_acceptance.py tests/test_matrix_solver.py` | **PASS** | 0 elders, all elders, 0/max WC, huge family, K5 clique, 1 table, 0 free seats, `[]`, unicode/emoji, 120+ char names; demo `F_LATE_DEMO`: **15/15** `hv=0, mv=4, frz=0, late=['T28']` (`0.007–0.010s`) |
+| 5 | Scale/perf & T4 top-fix auto-apply | `scripts/benchmark_solver.py` + `tests/test_matrix_solver.py` | **PASS** | **12/12** scale matrix (`100/250/400/500` × `8/10/12`), all `hv=0`, max wall `0.528s` unified (`0.655s` standalone, budget `9.0s`); T4 auto-apply **3/3** (`heater_off`, `wc_shortage`, `cap_shortage`) → `hv=0` |
+| 6 | JSON Schema contract (`jsonschema` Draft 2020-12) | `pytest tests/test_matrix_backend.py` | **PASS** | Validated `guest`, `table`, `venue`, `plan`, `repair_io` schemas against API responses, DDB items, Lambda outputs + negative rejection cases |
+| 7 | `moto` DynamoDB & validation hardening | `pytest tests/test_backend_handlers.py tests/test_matrix_backend.py` | **PASS** | **21/21** passed; `lambdas` **90%** (`explain_conflict` 94%, `api_handler` 93%, `save_plan` 93%, `common` 91%, `solve_worker` 91%, `local_api` 87%, `pick_best` 85%, `validate` 76%); idempotent `seed_hash`, conditional write bump & `409`, 256 KB / 1000-guest / rule-400 checks, `429` throttling, safe `500` |
+| 8 | State machine ASL & IaC lint | ASL interpreter + `sam validate --lint` + `cfn-lint` | **PASS** | All 6 Tasks have `TimeoutSeconds`, `Retry`, `Catch` → sanitized `FormatError`; `SolveMap` `MaxConcurrency=5` + `request_id`; `sam validate --lint --region ap-south-1` **exit 0**; `cfn-lint` **exit 0** |
+| 9 | Resilience & fault injection | `pytest tests/test_matrix_backend.py` | **PASS** | Exhausted transient `SolveWorker` retries (4 attempts), simulated timeout returns safely without hang, worker exception → HTTP `500 WORKFLOW_FAILED` with zero leaks & `request_id` intact |
+| 10 | Live AWS smoke verification (`ap-south-1`) | `scripts/test_live.py` (`make test-live`) | **BLOCKED (scripted)** | No `~/.aws` / `AWS*` env vars locally; capped `<= 30`-request script ready (seed, 3× solve cold+warm, repair, `heater_off`, 400/oversized, strict CORS preflight, 429 note) — see [HUMAN_TODO.md](HUMAN_TODO.md) |
+| 11 | Security & static analysis | `bandit`, `pip-audit`, `npm audit`, secret scans, IAM/CORS checks | **PASS** | `bandit -ll -q` **0 med/high**; `pip-audit -r requirements-dev.txt` **0 vulns**; `npm audit` **0 vulns**; `git log -p --all` & working-tree secret scans **0 hits**; zero `*` CORS, minimal scoped IAM |
+| 12 | Frontend unit tests (Vitest + Testing Library) | `npm --prefix frontend test -- --run` | **PASS** | **15/15 passed** (`2/2` files, `3.36s` unified / `2.92s` standalone): `csv.test.ts` (4), `components.test.tsx` (11 covering all 5 components) |
+| 13 | End-to-end Playwright (`1280×800` + `375×812`) | `CI=1 npx playwright test --retries=0` | **PASS** | **4/4 passed** (`53.9s` unified / `52.5s` standalone): solve, Why Here + Freeze, flavor tabs, search, Late RSVP (`+5`, `moved_count=4`, `frozen_moved=0`), CSV (`405` rows), Heater Off + Apply Fix, API-down Retry, mobile `375/375` zero overflow |
+| 14 | Accessibility (`@axe-core/playwright`) & bundle budget | Axe on 5 screens + `node frontend/scripts/check_bundle.mjs` | **PASS** | **0 critical / 0 serious / 0 moderate** on all 5 screens (`minor`: 0–1); bundle `index-BVqzfLOS.js` **`267,224 B` (`260.96 kB` raw / `78.31 kB` gzip)** ≤ `350 kB / 110 kB` |
+| 15 | Mutation testing (`mutmut` on `solver/cost.py`) | Optional cap item | **SKIPPED** | Deferred intentionally; `cost.py` has `98%` line coverage + 10k-move exact oracle fuzz |
+
+**Unified Python Suite Total:** **`78/78` passed** (`94.78s`, `COVERAGE_CORE=sysmon`), **`90%` TOTAL coverage** (`4,993` statements, `487` missed — `solver` `90%`, `lambdas` `90%`). Backend staged bundle: `20` files (`731.3 KB`), `0`-byte `requirements.txt`.
+
+*(Note: `backend/lambdas/local_api.py` bugs caught during Matrix #7/#9 — uninitialized `request_id` on malformed JSON and unguarded `Content-Length` — were fixed and re-verified before the unified gate run. Frontend axe-core bugs caught on the first run — `nested-interactive`, contiguous SVG `label-content-name-mismatch`, and `.btn:disabled` transition contrast — were fixed and re-verified at `0/0/0`.)*
+
+---
+
+## Solver Benchmark: Before (v1) vs After (v2)
+
+Dataset: `data/demo_baseline.json` (`400` guests, `42` tables / `420` seats), Python `3.12.10`, `20` seeds.
+
+| Run / Flavor | Mean Cost | Min – Max | Feasible | Mean Wall Time | ms / 1000 Moves | Imp vs Random / Greedy | Relaxed LB / Gap |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `RANDOM(20)` (v1 ref) | 6,636,485.60 | 5,508,873.9 – 7,759,372.6 | 0/20 | — | — | — | — |
+| `SA_V1(20)` — `comfort` (v1 ref) | 301.71 | 301.71 – 301.71 | 20/20 | `0.666s` | **`10.24`** (`9.02–15.16`) | — | — |
+| `RANDOM(20)` (v2 bench) | 6,534,133.52 | — | 0/20 | — | — | — | — |
+| `GREEDY(20)` — `comfort` | 632.37 | — | 20/20 | — | — | — | — |
+| **`SA_V2(20)` — `comfort`** | **301.71** | 301.71 – 301.71 | **20/20** | **`0.157s`** (`0.168s`*) | **`4.82`** (`5.17`*) | **99.9954% / 52.29%** | `43.79` / `85.48%` |
+| **`SA_V2(20)` — `family`** | **656.48** | 656.48 – 656.48 | **20/20** | **`0.138s`** | **`4.24`** (`4.40`*) | 99.9900% / 0.00% | `132.62` / `79.80%` |
+| **`SA_V2(20)` — `fewest_changes`** | **706.72** | 706.72 – 706.72 | **20/20** | **`0.101s`** | **`3.11`** (`3.29`*) | 99.9892% / 0.00% | `56.96` / `91.94%` |
+
+*\*Standalone `solver-opt-2` run vs. unified `scripts/test_all.sh` run (`comfort` **`-52.9%` / `2.12×` faster** standalone, **`-49.5%`** unified; mean wall **`4.24×` faster** standalone). Golden delta vs v1: **`+0.00`** across all 5 seeds × 3 flavors.*
+
+- **Scale Matrix (`100/250/400/500` × table sizes `8/10/12`):** `12/12` PASS, all `hv = 0`, max wall **`0.528s`** unified (`0.655s` standalone, well inside `9.0s` budget).
+- **T3 Repair (`demo_baseline` + `F_LATE_DEMO` 5 guests, 40 frozen, 5 seeds × 3 flavors):** `15/15` runs **`hv = 0, mv = 4, frz = 0, late = ['T28']` (warm)** in **`0.007–0.010s`**.
+
+---
 
 ## Live Endpoints & ARNs
-- **Live API URL**: *Not yet deployed — blocked on local AWS credentials (`ap-south-1`).*
-- **Step Functions State Machine ARN**: *Not yet deployed — see [HUMAN_TODO.md](HUMAN_TODO.md) Step 3.*
-- **Amplify URL**: *Not yet deployed — see [HUMAN_TODO.md](HUMAN_TODO.md) Step 4.*
-- **Local verified endpoints**: `http://127.0.0.1:4173/` (Vite production preview) + `http://127.0.0.1:8787` (`py -3.12 -m backend.lambdas.local_api --port 8787`, real solver & handler pipeline).
 
-## Cuts & Design Adjustments
-- **Optional cuts deferred (none from core quality)**: Auth/Cognito, drag-drop table editing, PDF export, natural-language rules / Bedrock flag.
-- **Arithmetic adjustment (documented transparently)**: 400 guests + 6 wheelchair extra seats = 406 seat-equivalents (+5 late RSVP = 411). To keep capacity mathematically feasible while preserving table capacity 10, the demo venue has **40 main tables of 10 (`T01..T40`) + 2 clearly labeled Reserve tables of 10 (`T41`, `T42`) = 420 seats total**.
-- **Determinism choice**: `solver/anneal.py` uses deterministic fixed iteration caps (`65,000` solve / `40,000` repair) plus an emergency wall-clock stop at `0.95 * per_flavor_budget_sec`, giving bit-for-bit reproducible seeds across runs and across Python 3.10 and 3.12.
-- **Local concurrency note**: `local_api.py` runs 5 seeds in threads inside one Python process (GIL shared, so local runs show ~6.5–9.0s). On AWS Lambda each seed runs in its own isolated `1769 MB` container (~2.0s solver + SFN/API overhead).
-- **Pre-existing non-blocking npm note**: `npm install` reported 2 default `vite`/`esbuild` audit advisories; not force-upgraded to avoid breaking semver.
+- **Live API URL (`ApiUrl`):** *Not yet deployed — pending human AWS credentials (`ap-south-1`).*
+- **Step Functions State Machine ARN (`StateMachineArn`):** *Not yet deployed — see [HUMAN_TODO.md](HUMAN_TODO.md) Step 3.*
+- **Amplify URL:** *Not yet deployed — see [HUMAN_TODO.md](HUMAN_TODO.md) Step 4.*
+- **Scripted live verification command (once deployed):**
+  ```bash
+  python scripts/test_live.py \
+    --api-url "<ApiUrl>" \
+    --origin "<AmplifyUrl>" \
+    --sfn-arn "<StateMachineArn>" \
+    --region ap-south-1
+  ```
+- **Local verified endpoints:** `http://127.0.0.1:4173/` (`vite preview`) + `http://127.0.0.1:8787` (`py -3.12 -m backend.lambdas.local_api --port 8787`).
 
-## HUMAN_TODO.md Summary Checklist
-Full copy-paste commands live in [HUMAN_TODO.md](HUMAN_TODO.md):
-1. Configure AWS CLI (`ap-south-1`, SSO or least-privilege IAM — `SAM CLI 1.175.0` is already installed).
-2. Set an AWS Budgets billing alert ($0.01 zero-spend or $5/$10 monthly).
-3. Run `scripts/deploy.sh` (or PowerShell equivalent), then verify live `curl` routes (`POST /events/seed-demo`, `POST /solve` <30s, `POST /repair`, `GET /plan/{eventId}`, `OPTIONS` CORS check) and `aws stepfunctions start-sync-execution` timing.
-4. Connect GitHub repo to AWS Amplify Hosting (`appRoot: frontend`, set `VITE_API_URL=<ApiUrl>`).
-5. Verify student status on **AWS Builder Center**.
-6. Confirm GitHub repo is **public** and secret-free.
+---
+
+## Cuts, Deferred Items & Known Limitations
+
+- **Live Test #10 blocked on creds:** `~/.aws` and `AWS*` env vars are absent locally; fully scripted in [`scripts/test_live.py`](scripts/test_live.py) (`<= 30` requests).
+- **Optional Test #15 (`mutmut`) skipped:** Covered by `cost.py` `98%` line coverage + 10k-move exact oracle fuzz.
+- **Lighthouse CLI not installed:** Verified instead via `@axe-core/playwright` (`0/0/0` crit/ser/mod across 5 screens) + bundle budget (`260.96 kB` raw / `78.31 kB` gzip).
+- **`/repair` HTTP envelope wrapper:** Adds `mode`, `execution_arn`, `request_id` around the frozen `schemas/repair_io.schema.json` `RepairResponse` canonical subset so v1 schemas remain untouched.
+- **420-seat demo venue:** 40 main tables + 2 clearly labeled Reserve tables (`T41`, `T42`) satisfy `406` baseline / `411` post-repair seat-equivalents honestly.
+- **Strict CORS requires `AMPLIFY_ORIGIN`:** `AllowedOrigins` no longer defaults to `*`; pass `AMPLIFY_ORIGIN=<AmplifyUrl>` on redeploy after Amplify setup.
+- **Local threading vs Lambda fan-out:** `local_api.py` shares the Python GIL across 5 threads; on AWS Lambda each seed runs in its own isolated `1769 MB` container.
+
+---
+
+## HUMAN_TODO Checklist (Summary)
+
+Full commands in [HUMAN_TODO.md](HUMAN_TODO.md):
+
+1. Configure AWS CLI (`ap-south-1`, SSO or least-privilege IAM — `SAM CLI 1.175.0` already installed).
+2. Set AWS Budgets billing alert (`$0.01` zero-spend or `$5`/`$10` monthly).
+3. Run `bash scripts/deploy.sh` and record `ApiUrl`, `StateMachineArn`, `TableName`, `StateMachineLogGroupName`.
+4. Deploy frontend via AWS Amplify Hosting (`appRoot: frontend`, `VITE_API_URL=<ApiUrl>`), then re-run `AMPLIFY_ORIGIN=<AmplifyUrl> bash scripts/deploy.sh`.
+5. Run `make test-live` / `scripts/test_live.py` (`<= 30` requests) and inspect CloudWatch Logs.
+6. Verify student status on **AWS Builder Center** and confirm GitHub repo is public & secret-free.
 7. Record the **3-minute demo video** following [DEMO.md](DEMO.md).
-8. Fill Winter Hacks submission form fields and submit **before 10:00 PM IST, Sunday Dec 20, 2026**.
+8. Submit Winter Hacks form **before Sunday Dec 20, 2026, 10:00 PM IST**.
 
-## How to Tear Down
+---
+
+## Rollback & Teardown
+
 ```bash
+# Rollback to v1 baseline
+git checkout v1-baseline && bash scripts/deploy.sh
+
+# Teardown after judging ends
 sam delete --stack-name shaadi-seating-solver --region ap-south-1
 ```
-*(Also delete the Amplify app from the AWS Amplify Console after judging if no longer needed.)*
+
+*(Also delete the Amplify app from the AWS Amplify Console after judging ends.)*

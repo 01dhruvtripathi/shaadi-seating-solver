@@ -129,4 +129,5 @@ def handler(
         "best_flavor": best_flavor,
         "conflict": conflict_dict,
         "elapsed_sec": elapsed_sec,
+        "request_id": request_id,
     }
