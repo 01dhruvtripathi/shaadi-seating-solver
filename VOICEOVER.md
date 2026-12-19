@@ -46,4 +46,4 @@ Open How this runs on AWS to trace the serverless pipeline in ap-south-1: Amplif
 
 ### Scene 8 — Close (`2:40–2:50`, 10s)
 
-Eighty-six passing tests, exact Python-to-browser rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver at `<LIVE_AMPLIFY_URL>` — keeping every family warm and happily seated.
+Ninety passing tests, exact Python-to-browser rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver at `<LIVE_AMPLIFY_URL>` — keeping every family warm and happily seated.

@@ -105,8 +105,8 @@ Useful shortcuts from [`Makefile`](Makefile): `make test-all`, `make bench`, `ma
 | Naive list-order baseline vs solver | Naive: **`16` hard violations** (`elder_draughty: 7`, `feud: 3`, `wheelchair_inaccessible: 6`), `2/14` warm, `27/110` families split vs Solver: **`0` hard violations**, `14/14` warm (`comfort`), `0` split (`family`) | [`BENCHMARK.md`](BENCHMARK.md) (`v4-win`) |
 | Scale matrix & T3/T4 | **`12/12`** scale (`100–500` × `8/10/12`, max **`0.508s ≤ 9.0s`**); T3 Late RSVP **`15/15`** `hv=0, mv=4, frz=0, late=['T28']` (`7–8 ms`); T4 auto-apply **`3/3`** `hv=0` | [`BENCHMARK.md`](BENCHMARK.md) (`v4-win`) |
 | Backend contract & IaC (`v4-win`) | `stage_backend.py`: `20` files (`765.1 KB`); `sam validate --lint` **exit 0**; `cfn-lint` **exit 0**; backend contract pytest **`33/33` passed** (`76.31s`) | [`WIN_LOG.md`](WIN_LOG.md) |
-| Frontend build & bundle (`v4-win`) | `tsc --noEmit && vite build` PASS; entry `index-6X2btaeR.js` **`345.17 kB` raw / `102.67 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `618.76 kB` raw (`171.79 kB` gzip); existing Vitest **`34/34` passed** (`3.71s`) | [`WIN_LOG.md`](WIN_LOG.md) |
-| Full `v3-ux` regression gate | **`86/86` pytest** (`91%` coverage), **`34/34` Vitest** (incl. **`1,000/1,000`** Python↔TS rule parity & **`256/256`** EN/HI keys), **`7/7` Playwright E2E**, **`14/14` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
+| Frontend build & bundle (`v4-win`) | `tsc --noEmit && vite build` PASS; entry `index-B6x1RXrE.js` **`345.23 kB` raw / `102.74 kB` gzip** (`≤ 450 kB / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`143,554 B` JSON); 19 chunks total `618.92 kB` raw (`171.91 kB` gzip) | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
+| Full `v4-win` regression gate | **`90/90` pytest** (`91%` coverage), **`44/44` Vitest** (6 files, incl. **`1,000/1,000`** Python↔TS rule parity & **`269/269`** EN/HI keys), **`11/11` Playwright E2E** (3 specs), **`22/22` axe-core screens** (`0/0/0` crit/ser/mod), `bandit`/`pip-audit`/`npm audit` clean | [`FINAL_REPORT.md`](FINAL_REPORT.md) |
 
 ---
 
@@ -123,7 +123,7 @@ Stack guardrails in [`backend/template.yaml`](backend/template.yaml):
 - **API Gateway HTTP API:** `$1.00 / 1M` request units *(free tier 1M/mo first 12 months)*
 - **DynamoDB On-Demand:** `$0.71 / 1M` WRUs, `$0.1425 / 1M` RRUs, `$0.285 / GB-mo` *(25 GB always-free)*
 
-**Worst-case saturated compute (estimate):** Even if completely saturated for 1 full hour of continuous demo traffic (`5` parallel `1769 MB` Solve containers = `8.64 GB × 3,600 s = 31,104 GB-s`), worst-case Lambda compute is **`~$0.52/hr` outside the free tier** and **`$0.00` within the 400,000 GB-s/mo free tier**. Set an AWS Budgets alert (`$0.01` zero-spend or `$5/mo`) before deploying.
+**Worst-case saturated cost (estimate):** *SolveWorker compute only* (`5 × 1769/1024 × 3,600 s × $0.0000166667`) is **`~$0.52/hr`** (`$0.518/hr`) outside the free tier (`$0.00` within the 400,000 GB-s/mo free tier). Total sustained **`10 req/s` (`36k req/hr`) worst-case** including HTTP API, Step Functions Express, Lambda requests, `ApiFunction`, and DynamoDB is **`~$0.94–$1.09/hr` outside the free tier** (`$0.00` within free tier). Set an AWS Budgets alert (`$0.01` zero-spend or `$5/mo`) before deploying.
 
 ---
 
@@ -187,7 +187,7 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 | [`JUDGES.md`](JUDGES.md) | 60-second verification path + 5-criterion proof matrix |
 | [`BENCHMARK.md`](BENCHMARK.md) | 20-seed `naive`/`random`/`greedy`/`SA_V1`/`SA_V2` benchmarks, 12-case scale matrix, T3/T4 proofs |
 | [`IMPACT.md`](IMPACT.md) | 3 real-world personas and pain-to-solution mapping (zero invented stats) |
-| [`WRITEUP.md`](WRITEUP.md) | Submission-ready writeup (`517` words main `< 600`, `103` words bullets `< 120`) |
+| [`WRITEUP.md`](WRITEUP.md) | Submission-ready writeup (`536` words main `< 600`, `103` words bullets `< 120`) |
 | [`VOICEOVER.md`](VOICEOVER.md) | 8-scene **2:50 (`170s`)** narration script (`372` words) |
 | [`SHOTLIST.md`](SHOTLIST.md) | Manual 1920×1080 click-by-click recording guide |
 | [`DEMO.md`](DEMO.md) | Demo recording workflow, automated clip script & live judging tips |

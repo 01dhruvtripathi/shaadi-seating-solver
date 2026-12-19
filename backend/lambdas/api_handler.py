@@ -111,6 +111,10 @@ def _extract_request_id(event: dict[str, Any], context: Any) -> str:
     return uuid.uuid4().hex[:12]
 
 
+def _reject_non_finite_json(value: str) -> Any:
+    raise BadRequestError(f"Non-finite JSON number {value!r} is not allowed")
+
+
 def _parse_json_body(event: dict[str, Any], *, allow_empty: bool = False) -> dict[str, Any]:
     raw = event.get("body")
     if raw is None or (isinstance(raw, str) and not raw.strip()):
@@ -137,7 +141,7 @@ def _parse_json_body(event: dict[str, Any], *, allow_empty: bool = False) -> dic
         except UnicodeDecodeError as exc:
             raise BadRequestError("Request body must be valid UTF-8") from exc
     try:
-        parsed = json.loads(raw)
+        parsed = json.loads(raw, parse_constant=_reject_non_finite_json)
     except json.JSONDecodeError as exc:
         raise BadRequestError(f"Invalid JSON body: {exc.msg}") from exc
     if not isinstance(parsed, dict):

@@ -54,6 +54,6 @@ BASE_URL="<AMPLIFY_URL_AFTER_DEPLOY>" API_URL="<ApiUrl>" node frontend/scripts/r
 ## Quick Post-Record Verification
 
 - [ ] Runtime is **`<= 3:00`** (target **`2:50`**).
-- [ ] All spoken numbers match the screen (`400` guests, `420` seats, `16` vs `0` hard violations, `14` elders vs `0` with heaters off, `+5` added / `4` moved / `0` frozen moved at warm `T28`, `86` tests, `1,000/1,000` parity, `ap-south-1`).
+- [ ] All spoken numbers match the screen (`400` guests, `420` seats, `16` vs `0` hard violations, `14` elders vs `0` with heaters off, `+5` added / `4` moved / `0` frozen moved at warm `T28`, `90` tests, `1,000/1,000` parity, `ap-south-1`).
 - [ ] Zero AWS keys, tokens, emails, or personal data appear on screen.
 - [ ] Uploaded video link (`<DEMO_VIDEO_URL_AFTER_RECORDING>`) opens cleanly in an **incognito** window (Public or Unlisted) and is recorded in [HUMAN_TODO.md](HUMAN_TODO.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
