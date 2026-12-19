@@ -5,6 +5,7 @@ import {
   AlertTriangle,
   Baby,
   CheckCircle2,
+  Eye,
   Flame,
   Loader2,
   Lock,
@@ -13,7 +14,17 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { Diet, Guest, LateRsvpModalProps, Side } from "../types";
+import type { Lang } from "../i18n";
+import type { Diet, Guest, LateRsvpModalProps, Side, Table } from "../types";
+import { previewRepairHint } from "../utils/ruleCheck";
+
+type LocalLateRsvpModalProps = LateRsvpModalProps & {
+  lang?: Lang;
+  existingGuests?: Guest[];
+  tables?: Table[];
+  assignment?: Record<string, string>;
+  frozenIds?: Set<string>;
+};
 
 const ADULT_FIRST_NAMES = ["Vikram", "Neha", "Rohan", "Ananya", "Karan", "Meera", "Siddharth", "Pooja"];
 const ELDER_FIRST_NAMES = ["Harish", "Kamla", "Rajendra", "Savitri"];
@@ -189,7 +200,12 @@ export function LateRsvpModal({
   lateDemoGuests,
   frozenCount,
   loading,
-}: LateRsvpModalProps) {
+  lang = "en",
+  existingGuests,
+  tables,
+  assignment,
+  frozenIds,
+}: LocalLateRsvpModalProps) {
   const [familyName, setFamilyName] = useState("Kapoor Family (Late RSVP)");
   const [size, setSize] = useState(5);
   const [side, setSide] = useState<Side>("bride");
@@ -200,6 +216,8 @@ export function LateRsvpModal({
   const [autoFreezeElders, setAutoFreezeElders] = useState(true);
   const [usingDemo, setUsingDemo] = useState(false);
   const [stamp, setStamp] = useState(() => String(Date.now()).slice(-5));
+  const [showPreviewDetail, setShowPreviewDetail] = useState(false);
+  const previewCardRef = useRef<HTMLDivElement | null>(null);
 
   const nameInputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -272,14 +290,20 @@ export function LateRsvpModal({
     return buildFallbackDemoGuests();
   }, [lateDemoGuests]);
 
-  const demoLabel = useMemo(() => {
+  const demoSurname = useMemo(() => {
     if (lateDemoGuests && lateDemoGuests.length > 0) {
       const parts = lateDemoGuests[0].name.trim().split(/\s+/);
-      const surname = parts.length > 1 ? parts[parts.length - 1] : parts[0];
-      return `${surname} / ${lateDemoGuests[0].family_id}`;
+      return parts.length > 1 ? parts[parts.length - 1] : parts[0];
+    }
+    return "Kapoor";
+  }, [lateDemoGuests]);
+
+  const demoLabel = useMemo(() => {
+    if (lateDemoGuests && lateDemoGuests.length > 0) {
+      return `${demoSurname} / ${lateDemoGuests[0].family_id}`;
     }
     return "Kapoor / F_LATE_DEMO";
-  }, [lateDemoGuests]);
+  }, [lateDemoGuests, demoSurname]);
 
   const maxMinors = Math.max(0, size - 1);
   const effectiveMinors = Math.min(minorCount, maxMinors);
@@ -304,6 +328,39 @@ export function LateRsvpModal({
   const previewWcCount = previewGuests.filter((g) => g.wheelchair).length;
   const previewMinorCount = previewGuests.filter((g) => g.is_minor || g.age < 18).length;
   const previewGuardianCount = previewGuests.filter((g) => !g.is_minor && g.age >= 18 && g.can_be_guardian !== false).length;
+
+  const canPreviewRipple = Boolean(
+    existingGuests &&
+      existingGuests.length > 0 &&
+      tables &&
+      tables.length > 0 &&
+      assignment &&
+      Object.keys(assignment).length > 0,
+  );
+
+  const effectiveFrozenIds = useMemo(() => {
+    const next = new Set<string>(frozenIds ?? []);
+    if (autoFreezeElders && existingGuests) {
+      for (const g of existingGuests) {
+        if (g.is_elder || g.age >= 70) next.add(g.id);
+      }
+    }
+    return next;
+  }, [frozenIds, autoFreezeElders, existingGuests]);
+
+  const ripplePreview = useMemo(() => {
+    if (!canPreviewRipple || !existingGuests || !tables || !assignment || previewGuests.length === 0) {
+      return null;
+    }
+    return previewRepairHint(existingGuests, tables, assignment, previewGuests, effectiveFrozenIds, lang);
+  }, [canPreviewRipple, existingGuests, tables, assignment, previewGuests, effectiveFrozenIds, lang]);
+
+  const handlePreviewClick = () => {
+    setShowPreviewDetail(true);
+    window.setTimeout(() => {
+      previewCardRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "nearest" });
+    }, 10);
+  };
 
   if (!open) return null;
 
@@ -355,8 +412,8 @@ export function LateRsvpModal({
         aria-describedby="late-rsvp-desc"
         style={{
           width: "100%",
-          maxWidth: 620,
-          maxHeight: "min(88vh, 760px)",
+          maxWidth: 640,
+          maxHeight: "min(86vh, 720px)",
           display: "flex",
           flexDirection: "column",
           overflow: "hidden",
@@ -472,7 +529,7 @@ export function LateRsvpModal({
             <div style={{ fontSize: 12.5, color: "#543200", minWidth: 180, flex: 1 }}>
               <div style={{ fontWeight: 700, display: "flex", alignItems: "center", gap: 5 }}>
                 <Sparkles size={14} color="#C67B05" aria-hidden="true" />
-                One-Click Judge Demo
+                {`Quick Demo Family of ${demoGuestsToUse.length} (${demoSurname})`}
               </div>
               <div style={{ fontSize: 11.5, color: "#664008", marginTop: 2 }}>
                 Loads 2 adults, 1 elder (age 74), and 2 minors together.
@@ -498,8 +555,8 @@ export function LateRsvpModal({
               }}
             >
               {usingDemo
-                ? `Loaded: Demo Family (${demoLabel})`
-                : `Use Demo Family of ${demoGuestsToUse.length} (${demoLabel})`}
+                ? `Loaded: Demo Family of ${demoGuestsToUse.length} (${demoSurname})`
+                : `Use Demo Family of ${demoGuestsToUse.length} (${demoSurname})`}
             </button>
           </div>
 
@@ -817,6 +874,133 @@ export function LateRsvpModal({
               })}
             </div>
           </div>
+          {/* Live ripple preview card (U6) */}
+          {ripplePreview ? (
+            <div
+              ref={previewCardRef}
+              role="status"
+              aria-live="polite"
+              style={{
+                marginTop: 14,
+                padding: 12,
+                borderRadius: 11,
+                background: ripplePreview.warning ? "#FFF4EB" : "#F3F8F5",
+                border: `1.5px solid ${
+                  showPreviewDetail
+                    ? ripplePreview.warning
+                      ? "#C25E28"
+                      : "#2B6F4B"
+                    : ripplePreview.warning
+                      ? "#E4B293"
+                      : "#B9DAC6"
+                }`,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 8,
+                  flexWrap: "wrap",
+                }}
+              >
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 12.5,
+                    fontWeight: 800,
+                    color: ripplePreview.warning ? "#7B2F0E" : "#1B5738",
+                  }}
+                >
+                  {ripplePreview.warning ? (
+                    <AlertTriangle size={14} aria-hidden="true" />
+                  ) : (
+                    <Eye size={14} aria-hidden="true" />
+                  )}
+                  {lang === "hi" ? "अनुमानित बदलाव" : "Ripple Preview"} ·{" "}
+                  {ripplePreview.estimatedMoves === 0
+                    ? lang === "hi"
+                      ? "0 मेहमान हटेंगे"
+                      : "0 moves expected"
+                    : lang === "hi"
+                      ? `~${ripplePreview.estimatedMoves} मेहमान हट सकते हैं`
+                      : `~${ripplePreview.estimatedMoves} guest${ripplePreview.estimatedMoves === 1 ? "" : "s"} may shift`}
+                </span>
+                {ripplePreview.suggestedTables.length > 0 ? (
+                  <span
+                    style={{
+                      padding: "2px 8px",
+                      borderRadius: 999,
+                      background: "#FFFDF9",
+                      border: "1px solid #D5C5AE",
+                      color: "#4B232B",
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      fontVariantNumeric: "tabular-nums",
+                    }}
+                  >
+                    {lang === "hi" ? "टेबल:" : "Target:"} {ripplePreview.suggestedTables.slice(0, 2).join(", ")}
+                  </span>
+                ) : null}
+              </div>
+
+              {ripplePreview.warning ? (
+                <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.4, color: "#7B2F0E" }}>
+                  {ripplePreview.warning}
+                </p>
+              ) : null}
+
+              {ripplePreview.likelyShifts.length === 0 ? (
+                <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.4, color: "#1F5738" }}>
+                  {lang === "hi"
+                    ? "खाली सीटों में नया परिवार आसानी से बैठ सकता है — किसी लॉक मेहमान को छुआ नहीं जाएगा।"
+                    : "Open seats can absorb this family with minimal disruption; locked guests never move."}
+                </p>
+              ) : (
+                <ul
+                  style={{
+                    margin: "8px 0 0",
+                    padding: 0,
+                    listStyle: "none",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 5,
+                  }}
+                >
+                  {(showPreviewDetail ? ripplePreview.likelyShifts : ripplePreview.likelyShifts.slice(0, 3)).map(
+                    (shift) => (
+                      <li
+                        key={shift.guestId}
+                        style={{
+                          padding: "6px 9px",
+                          borderRadius: 8,
+                          background: "#FFFDF9",
+                          border: "1px solid #DCE7DF",
+                          fontSize: 12,
+                          lineHeight: 1.4,
+                          color: "#2C1418",
+                        }}
+                      >
+                        <strong>{shift.name}</strong>{" "}
+                        <span style={{ color: "#5C433A", fontVariantNumeric: "tabular-nums" }}>
+                          ({shift.fromTable})
+                        </span>
+                        : {shift.reason}
+                      </li>
+                    ),
+                  )}
+                </ul>
+              )}
+              {!showPreviewDetail && ripplePreview.likelyShifts.length > 3 ? (
+                <p style={{ margin: "5px 0 0", fontSize: 11.5, color: "#5C433A" }}>
+                  +{ripplePreview.likelyShifts.length - 3} more — click <strong>Preview who moves</strong> to expand.
+                </p>
+              ) : null}
+            </div>
+          ) : null}
           </div>
 
           {/* Actions (fixed footer) */}
@@ -829,6 +1013,7 @@ export function LateRsvpModal({
               boxShadow: "0 -4px 12px rgba(62, 15, 27, 0.05)",
               display: "flex",
               justifyContent: "flex-end",
+              alignItems: "center",
               gap: 10,
               flexWrap: "wrap",
             }}
@@ -838,6 +1023,7 @@ export function LateRsvpModal({
               onClick={onClose}
               disabled={loading}
               style={{
+                minHeight: 44,
                 padding: "10px 16px",
                 borderRadius: 10,
                 border: "1px solid #D5BEA2",
@@ -850,10 +1036,35 @@ export function LateRsvpModal({
             >
               Cancel
             </button>
+            {canPreviewRipple ? (
+              <button
+                type="button"
+                onClick={handlePreviewClick}
+                disabled={loading || previewGuests.length === 0}
+                style={{
+                  minHeight: 44,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "10px 14px",
+                  borderRadius: 10,
+                  border: "1.5px solid var(--maroon, #5C1A2A)",
+                  background: "#FFFDF9",
+                  color: "var(--maroon, #5C1A2A)",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: loading ? "not-allowed" : "pointer",
+                }}
+              >
+                <Eye size={15} aria-hidden="true" />
+                {lang === "hi" ? "कौन हटेगा देखें" : "Preview who moves"}
+              </button>
+            ) : null}
             <button
               type="submit"
               disabled={loading || previewGuests.length === 0}
               style={{
+                minHeight: 44,
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 8,

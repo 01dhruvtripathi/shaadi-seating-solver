@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://shaadi-seating-solver.local/schemas/event_io.schema.json",
+  "title": "EventIO",
+  "$defs": {
+    "WarmthGrid": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x_coords", "y_coords", "values", "min_val", "max_val"],
+      "properties": {
+        "x_coords": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "y_coords": {
+          "type": "array",
+          "items": { "type": "number" }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": { "type": "number" }
+          }
+        },
+        "min_val": { "type": "number" },
+        "max_val": { "type": "number" }
+      }
+    },
+    "CreateEventRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "guests"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "venue": { "$ref": "venue.schema.json" },
+        "tables": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "table.schema.json" }
+        },
+        "guests": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "guest.schema.json" }
+        },
+        "late_rsvp_demo": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "guest.schema.json" }
+        }
+      }
+    },
+    "CreateEventResponse": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event_id",
+        "name",
+        "scenario",
+        "venue",
+        "tables",
+        "guests",
+        "warmth_grid",
+        "late_rsvp_demo",
+        "latest_version",
+        "share_path",
+        "request_id"
+      ],
+      "properties": {
+        "event_id": { "type": "string", "pattern": "^shaadi-[0-9a-f]{16}$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "scenario": { "const": "custom" },
+        "venue": { "$ref": "venue.schema.json" },
+        "tables": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "table.schema.json" }
+        },
+        "guests": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "guest.schema.json" }
+        },
+        "warmth_grid": { "$ref": "#/$defs/WarmthGrid" },
+        "late_rsvp_demo": {
+          "type": "array",
+          "items": { "$ref": "guest.schema.json" }
+        },
+        "latest_version": { "type": "null" },
+        "share_path": {
+          "type": "string",
+          "pattern": "^/\\?event=shaadi-[0-9a-f]{16}$"
+        },
+        "request_id": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

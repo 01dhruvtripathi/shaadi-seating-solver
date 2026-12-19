@@ -1386,3 +1386,390 @@ h4 {
     padding-bottom: 2px;
   }
 }
+
+/* =========================================================
+   Phase 3 UX Additions — Welcome, Summary, Utilities,
+   Move Mode, Mobile Bottom Sheet, Print Place Cards
+   ========================================================= */
+
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(245, 184, 65, 0.72);
+  background: rgba(255, 249, 240, 0.14);
+  color: #fff9f0;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.lang-toggle:hover:not(:disabled) {
+  background: rgba(255, 249, 240, 0.24);
+  border-color: var(--marigold-bright);
+}
+
+.aws-header-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 249, 240, 0.11);
+  border: 1px solid rgba(255, 249, 240, 0.28);
+  color: #fff6e6;
+  font-size: 0.73rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+}
+
+/* Compact non-blocking welcome ribbon */
+.welcome-ribbon {
+  background: linear-gradient(125deg, #fffdf9 0%, #fdf3df 62%, #f7ecee 100%);
+  border: 1.5px solid var(--marigold-border);
+  border-radius: var(--radius-lg);
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+}
+
+.welcome-ribbon-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.welcome-ribbon-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--maroon-deep);
+  margin: 0 0 2px;
+}
+
+.welcome-ribbon-text {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.welcome-ribbon-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Secondary utility strip */
+.utility-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--ivory-warm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  flex-wrap: wrap;
+}
+
+.utility-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.util-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background: var(--ivory-card);
+  color: var(--ink);
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.util-btn:hover:not(:disabled) {
+  background: var(--marigold-soft);
+  border-color: var(--marigold-border);
+  color: var(--maroon-deep);
+}
+
+.util-btn:disabled {
+  background: var(--ivory);
+  color: var(--ink-muted);
+  border-color: var(--border);
+  cursor: not-allowed;
+}
+
+.util-btn--story {
+  background: var(--maroon-soft);
+  border-color: var(--maroon-border);
+  color: var(--maroon-deep);
+}
+
+/* Plain-language Summary Card */
+.summary-card {
+  padding: 13px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: linear-gradient(90deg, #fffdf9 0%, #f7f3eb 100%);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.summary-card--ok {
+  border-color: var(--sage-border);
+  background: linear-gradient(90deg, #fffdf9 0%, #edf6f2 100%);
+}
+
+.summary-card--warn {
+  border-color: var(--maroon-border);
+  background: linear-gradient(90deg, #fffdf9 0%, #f9eef0 100%);
+}
+
+.summary-main {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.summary-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* Move mode notice strip */
+.move-mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--marigold-soft);
+  border: 1.5px solid var(--marigold-deep);
+  color: #4f2f00;
+  font-size: 0.84rem;
+  font-weight: 600;
+  flex-wrap: wrap;
+}
+
+/* Multi-step solve progress pills */
+.solve-steps {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  position: relative;
+  z-index: 1;
+}
+
+.solve-step-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 249, 240, 0.14);
+  color: rgba(255, 249, 240, 0.88);
+  border: 1px solid rgba(255, 249, 240, 0.24);
+}
+
+.solve-step-pill.is-active {
+  background: var(--marigold-bright);
+  color: var(--maroon-deep);
+  border-color: var(--marigold-bright);
+}
+
+.solve-step-pill.is-done {
+  background: rgba(142, 231, 192, 0.22);
+  color: #d9fff0;
+  border-color: rgba(142, 231, 192, 0.52);
+}
+
+/* Manual move helper strip inside inspector */
+.move-action-strip {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--ivory-warm);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.move-warn-box {
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--maroon-soft);
+  border: 1px solid var(--maroon-border);
+  color: var(--maroon-deep);
+  font-size: 0.79rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+/* Mobile bottom sheet backdrop & handle (hidden on desktop) */
+.sheet-backdrop {
+  display: none;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .btn,
+  .util-btn,
+  .scenario-option,
+  .flavor-tab {
+    min-height: 44px;
+  }
+
+  .lang-toggle {
+    min-height: 44px;
+  }
+
+  .search-clear-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .utility-bar {
+    gap: 6px;
+  }
+
+  .utility-group {
+    width: 100%;
+  }
+
+  .util-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .inspector-sheet-open .sheet-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: rgba(38, 10, 17, 0.48);
+  }
+
+  .inspector-sheet-open .inspector-sheet-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 920;
+    max-height: 76vh;
+    overflow-y: auto;
+    background: var(--ivory);
+    border-top: 2px solid var(--marigold);
+    border-radius: 18px 18px 0 0;
+    padding: 8px 14px 20px;
+    box-shadow: 0 -10px 30px rgba(38, 10, 17, 0.28);
+  }
+
+  .inspector-sheet-open .sheet-handle {
+    display: flex;
+    justify-content: center;
+    padding: 4px 0 10px;
+  }
+
+  .inspector-sheet-open .sheet-handle::before {
+    content: "";
+    width: 44px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--border-strong);
+  }
+}
+
+/* Footer AWS badge */
+.aws-footer-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--ivory-card);
+  color: var(--ink-secondary);
+  font-weight: 600;
+  font-size: 0.74rem;
+}
+
+/* Print place cards */
+@media print {
+  .welcome-ribbon,
+  .utility-bar,
+  .summary-card,
+  .move-mode-bar,
+  .move-action-strip,
+  .lang-toggle,
+  .aws-header-chip,
+  .sheet-backdrop,
+  .sheet-handle {
+    display: none !important;
+  }
+
+  .print-roster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .print-table-box {
+    border: 1.5px solid #5c1a2a !important;
+    border-radius: 8px !important;
+    padding: 10px 12px !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    background: #fff !important;
+  }
+
+  .print-table-head {
+    color: #3e0f1b !important;
+    font-size: 11px !important;
+    border-bottom: 1px solid #d9afb8 !important;
+    padding-bottom: 4px !important;
+    margin-bottom: 6px !important;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .print-guest-list {
+    margin: 0;
+    padding-left: 14px;
+    font-size: 9.5px;
+    line-height: 1.45;
+  }
+}

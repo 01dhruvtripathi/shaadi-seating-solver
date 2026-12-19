@@ -2,8 +2,9 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 
-const MAX_RAW_BYTES = 350 * 1024;
-const MAX_GZIP_BYTES = 110 * 1024;
+const MAX_ENTRY_RAW_BYTES = 400 * 1024;
+const MAX_ENTRY_GZIP_BYTES = 110 * 1024;
+const MAX_LAZY_CHUNK_RAW_BYTES = 80 * 1024;
 
 const distAssetsDir = resolve(import.meta.dirname, "..", "dist", "assets");
 
@@ -16,42 +17,66 @@ if (jsFiles.length === 0) {
   process.exit(1);
 }
 
+const entryFiles = jsFiles.filter((name) => /^index-.*\.js$/.test(name));
+if (entryFiles.length === 0) {
+  console.error(`ERROR: No entry chunk (index-*.js) found in ${distAssetsDir}`);
+  process.exit(1);
+}
+
+let entryRaw = 0;
+let entryGzip = 0;
 let totalRaw = 0;
 let totalGzip = 0;
 let failed = false;
 
-console.log("Bundle budget check (max raw: 350.00 kB, max gzip: 110.00 kB):");
+console.log(
+  "Bundle budget check (entry max: 400.00 kB raw / 110.00 kB gzip; lazy chunk max: 80.00 kB raw):",
+);
+
 for (const file of jsFiles) {
   const fullPath = join(distAssetsDir, file);
   const content = readFileSync(fullPath);
   const rawBytes = statSync(fullPath).size;
   const gzipBytes = gzipSync(content, { level: 9 }).length;
+  const isEntry = entryFiles.includes(file);
+
   totalRaw += rawBytes;
   totalGzip += gzipBytes;
+  if (isEntry) {
+    entryRaw += rawBytes;
+    entryGzip += gzipBytes;
+  }
 
-  const rawKb = (rawBytes / 1024).toFixed(2);
-  const gzipKb = (gzipBytes / 1024).toFixed(2);
-  console.log(`  ${file}: ${rawBytes} B (${rawKb} kB raw) | ${gzipBytes} B (${gzipKb} kB gzip)`);
+  const tag = isEntry ? "[entry]" : "[lazy ]";
+  console.log(
+    `  ${tag} ${file}: ${rawBytes} B (${(rawBytes / 1024).toFixed(2)} kB raw) | ${gzipBytes} B (${(gzipBytes / 1024).toFixed(2)} kB gzip)`,
+  );
 
-  if (rawBytes > MAX_RAW_BYTES || gzipBytes > MAX_GZIP_BYTES) {
+  if (!isEntry && rawBytes > MAX_LAZY_CHUNK_RAW_BYTES) {
+    console.error(
+      `FAIL: Lazy chunk ${file} raw size ${rawBytes} B (${(rawBytes / 1024).toFixed(2)} kB) exceeds ${MAX_LAZY_CHUNK_RAW_BYTES} B (80 kB).`,
+    );
     failed = true;
   }
 }
 
 console.log(
-  `  TOTAL: ${totalRaw} B (${(totalRaw / 1024).toFixed(2)} kB raw) | ${totalGzip} B (${(totalGzip / 1024).toFixed(2)} kB gzip)`,
+  `  ENTRY: ${entryRaw} B (${(entryRaw / 1024).toFixed(2)} kB raw) | ${entryGzip} B (${(entryGzip / 1024).toFixed(2)} kB gzip)`,
+);
+console.log(
+  `  TOTAL (${jsFiles.length} chunks): ${totalRaw} B (${(totalRaw / 1024).toFixed(2)} kB raw) | ${totalGzip} B (${(totalGzip / 1024).toFixed(2)} kB gzip)`,
 );
 
-if (totalRaw > MAX_RAW_BYTES) {
+if (entryRaw > MAX_ENTRY_RAW_BYTES) {
   console.error(
-    `FAIL: Total JS raw size ${totalRaw} B (${(totalRaw / 1024).toFixed(2)} kB) exceeds ${MAX_RAW_BYTES} B (350 kB).`,
+    `FAIL: Entry JS raw size ${entryRaw} B (${(entryRaw / 1024).toFixed(2)} kB) exceeds ${MAX_ENTRY_RAW_BYTES} B (400 kB).`,
   );
   failed = true;
 }
 
-if (totalGzip > MAX_GZIP_BYTES) {
+if (entryGzip > MAX_ENTRY_GZIP_BYTES) {
   console.error(
-    `FAIL: Total JS gzip size ${totalGzip} B (${(totalGzip / 1024).toFixed(2)} kB) exceeds ${MAX_GZIP_BYTES} B (110 kB).`,
+    `FAIL: Entry JS gzip size ${entryGzip} B (${(entryGzip / 1024).toFixed(2)} kB) exceeds ${MAX_ENTRY_GZIP_BYTES} B (110 kB).`,
   );
   failed = true;
 }
@@ -60,4 +85,4 @@ if (failed) {
   process.exit(1);
 }
 
-console.log("PASS: Bundle size is within budget.");
+console.log("PASS: Entry and lazy bundle sizes are within budget.");

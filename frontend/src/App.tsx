@@ -1,28 +1,72 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  Accessibility,
   AlertTriangle,
   ArrowRight,
+  CheckCircle2,
+  ClipboardCopy,
   Download,
+  FileSpreadsheet,
   Flame,
+  HelpCircle,
+  Link2,
   Loader2,
   Lock,
+  Move,
+  Play,
   Printer,
+  Redo2,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   Snowflake,
   Sparkles,
   Sun,
+  Undo2,
   UserPlus,
   Users,
+  Wand2,
   X,
 } from "lucide-react";
-import { ApiError, repairEvent, seedDemo, solveEvent } from "./api";
+import { ApiError, createCustomEvent, getPlan, repairEvent, seedDemo, solveEvent } from "./api";
 import { ConflictPanel } from "./components/ConflictPanel";
 import { FloorPlan } from "./components/FloorPlan";
-import { LateRsvpModal } from "./components/LateRsvpModal";
+import { HelpTooltip } from "./components/HelpTooltip";
 import { RippleDiffPanel } from "./components/RippleDiffPanel";
+import { ToastHost, type ToastItem, type ToastKind } from "./components/ToastHost";
 import { WhyHerePanel } from "./components/WhyHerePanel";
+
+const ConfirmDialog = lazy(() =>
+  import("./components/ConfirmDialog").then((m) => ({ default: m.ConfirmDialog })),
+);
+const DemoStoryBar = lazy(() =>
+  import("./components/DemoStoryBar").then((m) => ({ default: m.DemoStoryBar })),
+);
+const GuestImportModal = lazy(() =>
+  import("./components/GuestImportModal").then((m) => ({ default: m.GuestImportModal })),
+);
+const GuestManagerModal = lazy(() =>
+  import("./components/GuestManagerModal").then((m) => ({ default: m.GuestManagerModal })),
+);
+const GuidedTour = lazy(() =>
+  import("./components/GuidedTour").then((m) => ({ default: m.GuidedTour })),
+);
+const LateRsvpModal = lazy(() =>
+  import("./components/LateRsvpModal").then((m) => ({ default: m.LateRsvpModal })),
+);
+const PlaceCardsPreviewModal = lazy(() =>
+  import("./components/PlaceCardsPreviewModal").then((m) => ({
+    default: m.PlaceCardsPreviewModal,
+  })),
+);
+const SetupWizard = lazy(() =>
+  import("./components/SetupWizard").then((m) => ({ default: m.SetupWizard })),
+);
+const WelcomeScreen = lazy(() =>
+  import("./components/WelcomeScreen").then((m) => ({ default: m.WelcomeScreen })),
+);
+import { loadSavedLang, saveLang, t, type Lang } from "./i18n";
 import type {
   ConflictReport,
   EventResponse,
@@ -33,32 +77,31 @@ import type {
   RippleDiff,
   Scenario,
   Table,
+  Venue,
   WarmthZone,
 } from "./types";
 import { downloadSeatingCsv } from "./utils/csv";
+import { DEMO_STORY_STEPS } from "./utils/demoStory";
+import {
+  HistoryStack,
+  checkMove,
+  countHardViolationUnits,
+  evaluateViolations,
+  isElderGuest,
+} from "./utils/ruleCheck";
+import {
+  buildShareUrl,
+  copyTextToClipboard,
+  formatWhatsAppSummary,
+  getEventIdFromUrl,
+  setEventIdInUrl,
+} from "./utils/share";
 
 const FLAVOR_ORDER: Flavor[] = ["comfort", "family", "fewest_changes"];
-
-const FLAVOR_META: Record<Flavor, { label: string; shortDesc: string }> = {
-  comfort: {
-    label: "Comfort-first",
-    shortDesc: "Warmest seats for elders first",
-  },
-  family: {
-    label: "Family-together",
-    shortDesc: "Zero split families when possible",
-  },
-  fewest_changes: {
-    label: "Fewest-changes",
-    shortDesc: "Minimal card reprints on repair",
-  },
-};
-
 const SCENARIO_EVENT_IDS: Record<Scenario, string> = {
   baseline: "demo-baseline",
   heater_off: "demo-heater-off",
 };
-
 const EMPTY_SET: Set<string> = new Set();
 
 function formatSeconds(sec: number): string {
@@ -75,26 +118,10 @@ function WeddingMotif() {
   return (
     <svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true">
       <circle cx="16" cy="16" r="12.5" stroke="#F5B841" strokeWidth="1.2" strokeDasharray="2 2.4" />
-      <path
-        d="M16 5.5C18.2 9.4 18.2 12.6 16 16C13.8 12.6 13.8 9.4 16 5.5Z"
-        fill="#F5B841"
-        fillOpacity="0.95"
-      />
-      <path
-        d="M16 26.5C13.8 22.6 13.8 19.4 16 16C18.2 19.4 18.2 22.6 16 26.5Z"
-        fill="#F5B841"
-        fillOpacity="0.95"
-      />
-      <path
-        d="M5.5 16C9.4 13.8 12.6 13.8 16 16C12.6 18.2 9.4 18.2 5.5 16Z"
-        fill="#D95D39"
-        fillOpacity="0.95"
-      />
-      <path
-        d="M26.5 16C22.6 18.2 19.4 18.2 16 16C19.4 13.8 22.6 13.8 26.5 16Z"
-        fill="#D95D39"
-        fillOpacity="0.95"
-      />
+      <path d="M16 5.5C18.2 9.4 18.2 12.6 16 16C13.8 12.6 13.8 9.4 16 5.5Z" fill="#F5B841" />
+      <path d="M16 26.5C13.8 22.6 13.8 19.4 16 16C18.2 19.4 18.2 22.6 16 26.5Z" fill="#F5B841" />
+      <path d="M5.5 16C9.4 13.8 12.6 13.8 16 16C12.6 18.2 9.4 18.2 5.5 16Z" fill="#D95D39" />
+      <path d="M26.5 16C22.6 18.2 19.4 18.2 16 16C19.4 13.8 22.6 13.8 26.5 16Z" fill="#D95D39" />
       <circle cx="16" cy="16" r="3" fill="#FFF8EE" stroke="#5C1A2A" strokeWidth="1.2" />
     </svg>
   );
@@ -105,7 +132,10 @@ type FailedAction =
   | { kind: "solve" }
   | { kind: "repair"; payload: LateRsvpSubmitPayload };
 
+type ConfirmKind = "reset" | "clearGuests" | null;
+
 export default function App() {
+  const [lang, setLang] = useState<Lang>(() => loadSavedLang());
   const [scenario, setScenario] = useState<Scenario>("baseline");
   const [eventData, setEventData] = useState<EventResponse | null>(null);
   const [plans, setPlans] = useState<Partial<Record<Flavor, PlanResult>>>({});
@@ -123,17 +153,52 @@ export default function App() {
   const [newGuestIds, setNewGuestIds] = useState<Set<string>>(() => new Set());
   const [searchQuery, setSearchQuery] = useState("");
 
+  // U4 manual editing + 20-step undo/redo history
+  const [moveModeGuestId, setMoveModeGuestId] = useState<string | null>(null);
+  const [moveWarnings, setMoveWarnings] = useState<string[]>([]);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const historyRef = useRef<HistoryStack<Record<string, string>>>(new HistoryStack({}));
+
+  // U1 / U3 / U8 modals & overlays
+  const [welcomeBannerDismissed, setWelcomeBannerDismissed] = useState(false);
+  const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [managerOpen, setManagerOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
+  const [confirmKind, setConfirmKind] = useState<ConfirmKind>(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [placeCardsOpen, setPlaceCardsOpen] = useState(false);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  // U8 demo story state
+  const [storyActive, setStoryActive] = useState(false);
+  const [storyPaused, setStoryPaused] = useState(false);
+  const [storyStepIdx, setStoryStepIdx] = useState(0);
+  const storyActionRanRef = useRef(-1);
+
   const [loadingSeed, setLoadingSeed] = useState(false);
   const [loadingSolve, setLoadingSolve] = useState(false);
   const [loadingRepair, setLoadingRepair] = useState(false);
+  const [loadingCustom, setLoadingCustom] = useState(false);
   const [solveTimerSec, setSolveTimerSec] = useState(0);
-  const [modalOpen, setModalOpen] = useState(false);
   const [errorBanner, setErrorBanner] = useState<{ message: string; detail?: string } | null>(null);
   const [infoBanner, setInfoBanner] = useState<string | null>(null);
 
   const initialLoadedRef = useRef(false);
   const mountedRef = useRef(true);
   const lastFailedActionRef = useRef<FailedAction | null>(null);
+  const toastSeqRef = useRef(1);
+
+  const pushToast = useCallback((message: string, kind: ToastKind = "info", durationMs?: number) => {
+    const id = `toast-${toastSeqRef.current++}`;
+    setToasts((prev) => [...prev.slice(-3), { id, message, kind, durationMs }]);
+  }, []);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((item) => item.id !== id));
+  }, []);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -142,11 +207,13 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    saveLang(lang);
+  }, [lang]);
+
   // Live stopwatch while solving or repairing
   useEffect(() => {
-    if (!loadingSolve && !loadingRepair) {
-      return;
-    }
+    if (!loadingSolve && !loadingRepair) return;
     const startedAt = performance.now();
     setSolveTimerSec(0);
     const id = window.setInterval(() => {
@@ -167,17 +234,13 @@ export default function App() {
 
   const guestsById = useMemo(() => {
     const map: Record<string, Guest> = {};
-    for (const g of eventData?.guests ?? []) {
-      map[g.id] = g;
-    }
+    for (const g of eventData?.guests ?? []) map[g.id] = g;
     return map;
   }, [eventData?.guests]);
 
   const tablesById = useMemo(() => {
     const map: Record<string, Table> = {};
-    for (const t of eventData?.tables ?? []) {
-      map[t.id] = t;
-    }
+    for (const tb of eventData?.tables ?? []) map[tb.id] = tb;
     return map;
   }, [eventData?.tables]);
 
@@ -193,31 +256,23 @@ export default function App() {
       }
       list.push(g);
     }
-    for (const list of map.values()) {
-      list.sort((a, b) => a.name.localeCompare(b.name));
-    }
+    for (const list of map.values()) list.sort((a, b) => a.name.localeCompare(b.name));
     return map;
   }, [eventData?.guests, activeAssignment]);
 
   const movedGuestIds = useMemo(() => {
     const ids = new Set<string>();
     if (activeDiff) {
-      for (const m of activeDiff.moved_guests) {
-        ids.add(m.guest_id);
-      }
+      for (const m of activeDiff.moved_guests) ids.add(m.guest_id);
     }
     return ids;
   }, [activeDiff]);
 
-  // Guest search matching (name, id, family_id, relation_note, diet, side, friend_group)
+  // Guest search
   const { searchMatches, searchMatchIds, searchTotalMatches } = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q || !eventData) {
-      return {
-        searchMatches: [] as Guest[],
-        searchMatchIds: EMPTY_SET,
-        searchTotalMatches: 0,
-      };
+      return { searchMatches: [] as Guest[], searchMatchIds: EMPTY_SET, searchTotalMatches: 0 };
     }
     const allMatched: Guest[] = [];
     const ids = new Set<string>();
@@ -228,29 +283,36 @@ export default function App() {
         ids.add(g.id);
       }
     }
-    return {
-      searchMatches: allMatched.slice(0, 8),
-      searchMatchIds: ids,
-      searchTotalMatches: allMatched.length,
-    };
+    return { searchMatches: allMatched.slice(0, 8), searchMatchIds: ids, searchTotalMatches: allMatched.length };
   }, [searchQuery, eventData]);
 
   const derivedStats = useMemo(() => {
     const guests = eventData?.guests ?? [];
-    const elders = guests.filter((g) => Boolean(g.is_elder));
+    const elders = guests.filter((g) => isElderGuest(g));
     const wheelchairs = guests.filter((g) => Boolean(g.wheelchair));
     let eldersWarm = 0;
     let eldersNeutral = 0;
     let eldersDraughty = 0;
+    let wcOk = 0;
+    const usedTables = new Set<string>();
+    for (const g of guests) {
+      const tid = activeAssignment[g.id];
+      if (tid) usedTables.add(tid);
+    }
     for (const e of elders) {
       const tid = activeAssignment[e.id];
-      const t = tid ? tablesById[tid] : undefined;
-      if (!t) continue;
-      if (t.zone === "warm") eldersWarm += 1;
-      else if (t.zone === "draughty") eldersDraughty += 1;
+      const tb = tid ? tablesById[tid] : undefined;
+      if (!tb) continue;
+      if (tb.zone === "warm") eldersWarm += 1;
+      else if (tb.zone === "draughty") eldersDraughty += 1;
       else eldersNeutral += 1;
     }
-    const totalSeats = (eventData?.tables ?? []).reduce((sum, t) => sum + t.capacity, 0);
+    for (const w of wheelchairs) {
+      const tid = activeAssignment[w.id];
+      const tb = tid ? tablesById[tid] : undefined;
+      if (tb?.accessible) wcOk += 1;
+    }
+    const totalSeats = (eventData?.tables ?? []).reduce((sum, tb) => sum + tb.capacity, 0);
     const totalSeatEquiv = guests.length + wheelchairs.length;
     const lateCount = guests.filter((g) => Boolean(g.is_late_rsvp) || newGuestIds.has(g.id)).length;
     return {
@@ -260,6 +322,8 @@ export default function App() {
       eldersWarm,
       eldersNeutral,
       eldersDraughty,
+      wcOk,
+      tablesUsed: usedTables.size,
       totalSeats,
       totalSeatEquiv,
       lateCount,
@@ -274,7 +338,7 @@ export default function App() {
       if (!p) continue;
       let warm = 0;
       for (const g of guests) {
-        if (!g.is_elder) continue;
+        if (!isElderGuest(g)) continue;
         const tid = p.assignment[g.id];
         if (tid && tablesById[tid]?.zone === "warm") warm += 1;
       }
@@ -290,8 +354,8 @@ export default function App() {
       guests.find((g) => (g.feud_ids?.length ?? 0) > 0) ??
       null;
     const elderGuest =
-      guests.find((g) => g.is_elder && activeAssignment[g.id] && tablesById[activeAssignment[g.id]]?.zone === "warm") ??
-      guests.find((g) => g.is_elder) ??
+      guests.find((g) => isElderGuest(g) && activeAssignment[g.id] && tablesById[activeAssignment[g.id]]?.zone === "warm") ??
+      guests.find((g) => isElderGuest(g)) ??
       null;
     const wcGuest = guests.find((g) => g.wheelchair) ?? null;
     return { feudGuest, elderGuest, wcGuest };
@@ -315,8 +379,8 @@ export default function App() {
     let minorCount = 0;
     for (const g of selectedTableGuests) {
       if (g.wheelchair) wcCount += 1;
-      if (g.is_elder) elderCount += 1;
-      if (g.is_minor) minorCount += 1;
+      if (isElderGuest(g)) elderCount += 1;
+      if (g.is_minor || g.age < 18) minorCount += 1;
     }
     return {
       wcCount,
@@ -327,10 +391,87 @@ export default function App() {
     };
   }, [selectedTableGuests, selectedTable]);
 
+  const formatApiErrorMessage = useCallback(
+    (err: unknown, fallbackKey: "errors.generic" | "errors.solveFailed" | "errors.repairFailed" | "errors.createEventFailed") => {
+      if (err instanceof ApiError) {
+        if (err.status === 0 || err.code === "NETWORK_ERROR") {
+          return { message: `${t(lang, "errors.serverUnreachable")} (${err.message})`, detail: err.detail };
+        }
+        return { message: err.message, detail: err.detail };
+      }
+      return { message: t(lang, fallbackKey) };
+    },
+    [lang],
+  );
+
+  const origReasonsRef = useRef<Record<string, Record<string, string[]>>>({});
+
+  const resetHistory = useCallback((initialAssignment: Record<string, string>) => {
+    origReasonsRef.current = {};
+    historyRef.current = new HistoryStack({ ...initialAssignment });
+    setHistoryVersion((v) => v + 1);
+  }, []);
+
+  const applyLocalAssignment = useCallback(
+    (
+      nextAssignment: Record<string, string>,
+      manualMoveInfo?: { guestId: string; fromTable: string; toTable: string; reasons: string[]; ok: boolean },
+    ) => {
+      if (!eventData) return;
+      const evaluated = evaluateViolations(eventData.guests, eventData.tables, nextAssignment, frozenIds, {}, lang);
+      const hv = countHardViolationUnits(evaluated);
+      setPlans((prev) => {
+        const cur = prev[activeFlavor] ?? prev[bestFlavor];
+        if (!cur) return prev;
+        if (!origReasonsRef.current[activeFlavor]) {
+          origReasonsRef.current[activeFlavor] = { ...cur.reasons };
+        }
+        let nextReasons = cur.reasons;
+        if (manualMoveInfo) {
+          const header =
+            lang === "hi"
+              ? t(lang, "why.manualMoveNote")
+              : `Moved manually from ${manualMoveInfo.fromTable} to ${manualMoveInfo.toTable}.`;
+          const bullets = manualMoveInfo.ok
+            ? [header, `Fits all rules at ${manualMoveInfo.toTable}.`]
+            : [header, ...manualMoveInfo.reasons];
+          nextReasons = { ...cur.reasons, [manualMoveInfo.guestId]: bullets };
+        } else {
+          const baseReasons = origReasonsRef.current[activeFlavor] ?? {};
+          const restored: Record<string, string[]> = { ...baseReasons };
+          const origAssign = historyRef.current.past[0] ?? nextAssignment;
+          for (const [gid, tid] of Object.entries(nextAssignment)) {
+            if (origAssign[gid] && origAssign[gid] !== tid) {
+              restored[gid] = [`Moved to ${tid}.`];
+            }
+          }
+          nextReasons = restored;
+        }
+        const updated: PlanResult = {
+          ...cur,
+          assignment: nextAssignment,
+          reasons: nextReasons,
+          violations: evaluated.map(({ kind, table_id, guest_ids, message }) => ({
+            kind,
+            table_id,
+            guest_ids,
+            message,
+          })),
+          hard_violations: hv,
+        };
+        return { ...prev, [activeFlavor]: updated };
+      });
+      setFeasible(hv === 0);
+    },
+    [eventData, activeFlavor, bestFlavor, frozenIds, lang],
+  );
+
   const handleLoadScenario = useCallback(
     async (targetScenario: Scenario, autoSolveAfter = false) => {
       setErrorBanner(null);
       setInfoBanner(null);
+      setMoveWarnings([]);
+      setMoveModeGuestId(null);
       setLoadingSeed(true);
       setScenario(targetScenario);
       try {
@@ -348,6 +489,7 @@ export default function App() {
         setHighlightTableId(null);
         setSearchQuery("");
         setNewGuestIds(new Set());
+        resetHistory({});
         const initialFrozen = new Set<string>();
         for (const g of res.guests) {
           if (g.frozen) initialFrozen.add(g.id);
@@ -361,13 +503,15 @@ export default function App() {
             const solveRes = await solveEvent(res.event_id);
             if (!mountedRef.current) return;
             setPlans(solveRes.plans ?? {});
-            setBestFlavor(solveRes.best_flavor ?? "comfort");
-            setActiveFlavor(solveRes.best_flavor ?? "comfort");
+            const bf = solveRes.best_flavor ?? "comfort";
+            setBestFlavor(bf);
+            setActiveFlavor(bf);
             setVersion(solveRes.version ?? null);
             setFeasible(solveRes.feasible);
             setConflict(solveRes.conflict ?? null);
             setGlobalDiff(null);
             setLastElapsedSec(solveRes.elapsed_sec);
+            resetHistory(solveRes.plans?.[bf]?.assignment ?? {});
             setInfoBanner(
               solveRes.feasible
                 ? `Solved baseline with both heaters on in ${formatSeconds(solveRes.elapsed_sec)} — 0 hard violations.`
@@ -376,11 +520,7 @@ export default function App() {
           } catch (solveErr) {
             if (!mountedRef.current) return;
             lastFailedActionRef.current = { kind: "solve" };
-            if (solveErr instanceof ApiError) {
-              setErrorBanner({ message: solveErr.message, detail: solveErr.detail });
-            } else {
-              setErrorBanner({ message: "Failed to solve seating plan." });
-            }
+            setErrorBanner(formatApiErrorMessage(solveErr, "errors.solveFailed"));
           } finally {
             if (mountedRef.current) setLoadingSolve(false);
           }
@@ -389,32 +529,141 @@ export default function App() {
       } catch (err) {
         if (!mountedRef.current) return;
         lastFailedActionRef.current = { kind: "seed", scenario: targetScenario, autoSolveAfter };
-        if (err instanceof ApiError) {
-          setErrorBanner({ message: err.message, detail: err.detail });
-        } else {
-          setErrorBanner({ message: "Failed to seed demo scenario." });
-        }
+        setErrorBanner(formatApiErrorMessage(err, "errors.generic"));
       } finally {
         if (mountedRef.current) setLoadingSeed(false);
       }
     },
-    [],
+    [formatApiErrorMessage, resetHistory],
   );
 
-  // Auto-load baseline on mount so judges see the hall immediately
+  // Resume from ?event=<id> URL param if present, else auto-load baseline
   useEffect(() => {
     if (initialLoadedRef.current) return;
     initialLoadedRef.current = true;
+    const sharedId = getEventIdFromUrl();
+    if (sharedId) {
+      setLoadingSeed(true);
+      void getPlan(sharedId)
+        .then((res) => {
+          if (!mountedRef.current) return;
+          setEventData({
+            event_id: res.event_id,
+            name: res.name,
+            scenario: res.scenario,
+            venue: res.venue,
+            tables: res.tables,
+            guests: res.guests,
+            warmth_grid: res.warmth_grid,
+            late_rsvp_demo: res.late_rsvp_demo,
+            latest_version: res.latest_version,
+          });
+          setScenario(res.scenario === "heater_off" ? "heater_off" : "baseline");
+          setPlans(res.plans ?? {});
+          const bf = res.best_flavor ?? "comfort";
+          setBestFlavor(bf);
+          setActiveFlavor(bf);
+          setVersion(res.version);
+          setFeasible(res.feasible);
+          setConflict(res.conflict ?? null);
+          setGlobalDiff(res.diff ?? null);
+          resetHistory(res.plans?.[bf]?.assignment ?? {});
+          setWelcomeBannerDismissed(true);
+          pushToast(`Loaded ${res.name}`, "info");
+        })
+        .catch(() => {
+          if (!mountedRef.current) return;
+          setEventIdInUrl(null);
+          void handleLoadScenario("baseline", false);
+        })
+        .finally(() => {
+          if (mountedRef.current) setLoadingSeed(false);
+        });
+      return;
+    }
     void handleLoadScenario("baseline", false);
-  }, [handleLoadScenario]);
+  }, [handleLoadScenario, lang, pushToast, resetHistory]);
+
+  const handleSolveForEvent = useCallback(
+    async (
+      targetEventId: string,
+      opts?: { frozenIds?: string[]; currentAssignment?: Record<string, string> },
+    ) => {
+      setLoadingSolve(true);
+      setSelectedGuestId(null);
+      setHighlightTableId(null);
+      setMoveWarnings([]);
+      setMoveModeGuestId(null);
+      try {
+        const res = await solveEvent(targetEventId, opts);
+        if (!mountedRef.current) return null;
+        lastFailedActionRef.current = null;
+        setPlans(res.plans ?? {});
+        const hasLock = Boolean(opts?.frozenIds?.length && opts?.currentAssignment);
+        const bf = hasLock && res.plans?.fewest_changes ? "fewest_changes" : (res.best_flavor ?? "comfort");
+        setBestFlavor(res.best_flavor ?? bf);
+        setActiveFlavor(bf);
+        setVersion(res.version ?? null);
+        setFeasible(res.feasible);
+        setConflict(res.conflict ?? null);
+        setGlobalDiff(null);
+        setLastElapsedSec(res.elapsed_sec);
+        const nextAssignment = res.plans?.[bf]?.assignment ?? {};
+        resetHistory(nextAssignment);
+        if (res.feasible) {
+          if (hasLock && opts?.frozenIds && opts.currentAssignment) {
+            let movedLocked = 0;
+            for (const fid of opts.frozenIds) {
+              if (
+                opts.currentAssignment[fid] &&
+                nextAssignment[fid] &&
+                opts.currentAssignment[fid] !== nextAssignment[fid]
+              ) {
+                movedLocked += 1;
+              }
+            }
+            const msg =
+              lang === "hi"
+                ? `लॉक मेहमान सुरक्षित रखकर प्लान दोबारा बना (${movedLocked} लॉक मेहमान हिले, ${formatSeconds(res.elapsed_sec)})।`
+                : `Re-solved around ${opts.frozenIds.length} locked guests — ${movedLocked} locked moved (${formatSeconds(res.elapsed_sec)}).`;
+            setInfoBanner(msg);
+            pushToast(msg, movedLocked === 0 ? "success" : "warning");
+          } else {
+            setInfoBanner(
+              lang === "hi"
+                ? `${formatSeconds(res.elapsed_sec)} में 3 बेहतर प्लान तैयार। कारण देखने के लिए किसी मेहमान पर क्लिक करें।`
+                : `Optimized 3 seating flavors across 5 parallel seeds in ${formatSeconds(res.elapsed_sec)}. Click any guest dot or use Search to inspect "Why here?".`,
+            );
+          }
+        } else {
+          setInfoBanner(null);
+        }
+        return res;
+      } catch (err) {
+        if (!mountedRef.current) return null;
+        lastFailedActionRef.current = { kind: "solve" };
+        setErrorBanner(formatApiErrorMessage(err, "errors.solveFailed"));
+        return null;
+      } finally {
+        if (mountedRef.current) setLoadingSolve(false);
+      }
+    },
+    [formatApiErrorMessage, resetHistory, lang, pushToast],
+  );
 
   const handleSolve = useCallback(async () => {
-    if (loadingSolve || loadingRepair || loadingSeed) return;
+    if (loadingSolve || loadingRepair || loadingSeed || loadingCustom) return;
     setErrorBanner(null);
     setInfoBanner(null);
 
     let targetEventId = eventData?.event_id;
-    if (!targetEventId || eventData?.scenario !== scenario) {
+    const isDemoMismatch =
+      eventData &&
+      (eventData.event_id === SCENARIO_EVENT_IDS.baseline ||
+        eventData.event_id === SCENARIO_EVENT_IDS.heater_off) &&
+      eventData.scenario !== scenario;
+
+    if (!targetEventId || isDemoMismatch) {
       setLoadingSeed(true);
       try {
         const seeded = await seedDemo(scenario, SCENARIO_EVENT_IDS[scenario]);
@@ -427,11 +676,7 @@ export default function App() {
       } catch (err) {
         if (!mountedRef.current) return;
         lastFailedActionRef.current = { kind: "seed", scenario, autoSolveAfter: true };
-        if (err instanceof ApiError) {
-          setErrorBanner({ message: err.message, detail: err.detail });
-        } else {
-          setErrorBanner({ message: "Failed to load scenario before solving." });
-        }
+        setErrorBanner(formatApiErrorMessage(err, "errors.generic"));
         setLoadingSeed(false);
         return;
       } finally {
@@ -439,40 +684,59 @@ export default function App() {
       }
     }
 
-    setLoadingSolve(true);
-    setSelectedGuestId(null);
-    setHighlightTableId(null);
-    try {
-      const res = await solveEvent(targetEventId);
-      if (!mountedRef.current) return;
-      lastFailedActionRef.current = null;
-      setPlans(res.plans ?? {});
-      setBestFlavor(res.best_flavor ?? "comfort");
-      setActiveFlavor(res.best_flavor ?? "comfort");
-      setVersion(res.version ?? null);
-      setFeasible(res.feasible);
-      setConflict(res.conflict ?? null);
-      setGlobalDiff(null);
-      setLastElapsedSec(res.elapsed_sec);
-      if (!res.feasible) {
-        setInfoBanner(null);
-      } else {
+    await handleSolveForEvent(targetEventId);
+  }, [eventData, scenario, loadingSolve, loadingRepair, loadingSeed, loadingCustom, formatApiErrorMessage, handleSolveForEvent]);
+
+  const handleSaveCustomEvent = useCallback(
+    async (payload: { name?: string; venue?: Venue; tables?: Table[]; guests: Guest[] }, autoSolve = false) => {
+      if (payload.guests.length === 0) {
+        pushToast(t(lang, "import.noValidRows"), "warning");
+        return;
+      }
+      setLoadingCustom(true);
+      setErrorBanner(null);
+      try {
+        const created = await createCustomEvent({
+          name: payload.name ?? eventData?.name ?? "My Shaadi Seating Plan",
+          venue: payload.venue ?? eventData?.venue,
+          tables: payload.tables ?? eventData?.tables,
+          guests: payload.guests,
+          late_rsvp_demo: eventData?.late_rsvp_demo ?? [],
+        });
+        if (!mountedRef.current) return;
+        setEventData(created);
+        setPlans({});
+        setVersion(null);
+        setFeasible(null);
+        setConflict(null);
+        setGlobalDiff(null);
+        setSelectedGuestId(null);
+        setHighlightTableId(null);
+        setFrozenIds(new Set());
+        setNewGuestIds(new Set());
+        resetHistory({});
+        setEventIdInUrl(created.event_id);
+        setWizardOpen(false);
+        setWelcomeModalOpen(false);
+        setWelcomeBannerDismissed(true);
         setInfoBanner(
-          `Optimized 3 seating flavors across 5 parallel seeds in ${formatSeconds(res.elapsed_sec)}. Click any guest dot or use Search to inspect "Why here?".`,
+          lang === "hi"
+            ? `${created.guests.length} मेहमान सहेजे गए — तैयार होने पर सीटिंग हल करें।`
+            : `Saved ${created.guests.length} guests — click Solve Seating when ready.`,
         );
+        pushToast(`Saved ${created.name}`, "success");
+        if (autoSolve) {
+          await handleSolveForEvent(created.event_id);
+        }
+      } catch (err) {
+        if (!mountedRef.current) return;
+        setErrorBanner(formatApiErrorMessage(err, "errors.createEventFailed"));
+      } finally {
+        if (mountedRef.current) setLoadingCustom(false);
       }
-    } catch (err) {
-      if (!mountedRef.current) return;
-      lastFailedActionRef.current = { kind: "solve" };
-      if (err instanceof ApiError) {
-        setErrorBanner({ message: err.message, detail: err.detail });
-      } else {
-        setErrorBanner({ message: "Unexpected error while solving seating." });
-      }
-    } finally {
-      if (mountedRef.current) setLoadingSolve(false);
-    }
-  }, [eventData, scenario, loadingSolve, loadingRepair, loadingSeed]);
+    },
+    [eventData, lang, pushToast, formatApiErrorMessage, resetHistory, handleSolveForEvent],
+  );
 
   const handleToggleFreeze = useCallback((guestId: string) => {
     setFrozenIds((prev) => {
@@ -483,19 +747,123 @@ export default function App() {
     });
   }, []);
 
+  const handleMoveGuest = useCallback(
+    (guestId: string, targetTableId: string) => {
+      if (!eventData || !activePlan) return;
+      const fromTableId = activeAssignment[guestId];
+      if (!fromTableId || fromTableId === targetTableId) {
+        setMoveModeGuestId(null);
+        return;
+      }
+      const check = checkMove(
+        eventData.guests,
+        eventData.tables,
+        activeAssignment,
+        guestId,
+        targetTableId,
+        frozenIds,
+        undefined,
+        lang,
+      );
+      if (check.violations.some((v) => v.kind === "frozen_moved")) {
+        const msg =
+          check.plainReasons[0] ?? t(lang, "rules.frozenMoved", { name: check.movedGuestName });
+        pushToast(msg, "warning");
+        setMoveWarnings([msg]);
+        setMoveModeGuestId(null);
+        return;
+      }
+      const nextAssignment = { ...activeAssignment, [guestId]: targetTableId };
+      historyRef.current = historyRef.current.push(nextAssignment);
+      setHistoryVersion((v) => v + 1);
+      applyLocalAssignment(nextAssignment, {
+        guestId,
+        fromTable: fromTableId,
+        toTable: targetTableId,
+        reasons: check.plainReasons,
+        ok: check.newViolations.length === 0,
+      });
+      setHighlightTableId(targetTableId);
+      setSelectedGuestId(guestId);
+      setMoveModeGuestId(null);
+      if (check.newViolations.length > 0) {
+        setMoveWarnings(check.plainReasons);
+        pushToast(check.plainReasons[0], "warning", 6000);
+      } else {
+        setMoveWarnings([]);
+        pushToast(`Moved ${check.movedGuestName} to ${targetTableId}`, "success");
+      }
+    },
+    [eventData, activePlan, activeAssignment, frozenIds, lang, pushToast, applyLocalAssignment],
+  );
+
+  const handleUndo = useCallback(() => {
+    if (!historyRef.current.canUndo) return;
+    historyRef.current = historyRef.current.undo();
+    setHistoryVersion((v) => v + 1);
+    applyLocalAssignment(historyRef.current.present);
+    setMoveWarnings([]);
+    pushToast(t(lang, "toast.undone"), "info", 2500);
+  }, [applyLocalAssignment, pushToast]);
+
+  const handleRedo = useCallback(() => {
+    if (!historyRef.current.canRedo) return;
+    historyRef.current = historyRef.current.redo();
+    setHistoryVersion((v) => v + 1);
+    applyLocalAssignment(historyRef.current.present);
+    setMoveWarnings([]);
+    pushToast(t(lang, "toast.redone"), "info", 2500);
+  }, [applyLocalAssignment, pushToast]);
+
+  // Keyboard shortcuts: Ctrl+Z / Ctrl+Shift+Z / Escape move mode
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inInput = target && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+      if (e.key === "Escape" && moveModeGuestId) {
+        setMoveModeGuestId(null);
+        return;
+      }
+      if (inInput) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        if (e.shiftKey) {
+          if (historyRef.current.canRedo) {
+            e.preventDefault();
+            handleRedo();
+          }
+        } else if (historyRef.current.canUndo) {
+          e.preventDefault();
+          handleUndo();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [moveModeGuestId, handleUndo, handleRedo]);
+
   const handleSelectGuest = useCallback(
     (guestId: string) => {
       setSelectedGuestId(guestId);
+      setMoveModeGuestId(null);
+      setMoveWarnings([]);
       const tid = activeAssignment[guestId] ?? null;
       setHighlightTableId(tid);
     },
     [activeAssignment],
   );
 
-  const handleSelectTable = useCallback((tableId: string) => {
-    setHighlightTableId(tableId);
-    setSelectedGuestId(null);
-  }, []);
+  const handleSelectTable = useCallback(
+    (tableId: string) => {
+      if (moveModeGuestId) {
+        handleMoveGuest(moveModeGuestId, tableId);
+        return;
+      }
+      setHighlightTableId(tableId);
+      setSelectedGuestId(null);
+      setMoveWarnings([]);
+    },
+    [moveModeGuestId, handleMoveGuest],
+  );
 
   const handleRepairSubmit = useCallback(
     async (payload: LateRsvpSubmitPayload) => {
@@ -507,7 +875,7 @@ export default function App() {
       const nextFrozen = new Set(frozenIds);
       if (payload.autoFreezeElders) {
         for (const g of eventData.guests) {
-          if (g.is_elder) nextFrozen.add(g.id);
+          if (isElderGuest(g)) nextFrozen.add(g.id);
         }
       }
       setFrozenIds(nextFrozen);
@@ -545,6 +913,7 @@ export default function App() {
         setConflict(res.conflict ?? null);
         setGlobalDiff(res.diff ?? null);
         setLastElapsedSec(res.elapsed_sec);
+        resetHistory(res.plans?.[preferredFlavor]?.assignment ?? {});
         setNewGuestIds((prev) => {
           const next = new Set(prev);
           for (const ng of payload.newGuests) next.add(ng.id);
@@ -562,16 +931,82 @@ export default function App() {
       } catch (err) {
         if (!mountedRef.current) return;
         lastFailedActionRef.current = { kind: "repair", payload };
-        if (err instanceof ApiError) {
-          setErrorBanner({ message: err.message, detail: err.detail });
-        } else {
-          setErrorBanner({ message: "Repair failed. Please verify the guest list and retry." });
-        }
+        setErrorBanner(formatApiErrorMessage(err, "errors.repairFailed"));
       } finally {
         if (mountedRef.current) setLoadingRepair(false);
       }
     },
-    [eventData, activePlan, frozenIds, version, activeFlavor],
+    [eventData, activePlan, frozenIds, version, activeFlavor, formatApiErrorMessage, resetHistory],
+  );
+
+  // GuestManager callbacks (keep local state in sync; persist via POST /events when edited)
+  const mutateGuestsLocally = useCallback((updater: (prev: Guest[]) => Guest[]) => {
+    setEventData((prev) => (prev ? { ...prev, guests: updater(prev.guests) } : prev));
+  }, []);
+
+  const handleAddGuest = useCallback(
+    (g: Guest) => {
+      mutateGuestsLocally((prev) => [...prev, g]);
+      pushToast(t(lang, "toast.guestSaved", { name: g.name }), "success");
+    },
+    [mutateGuestsLocally, pushToast, lang],
+  );
+
+  const handleUpdateGuest = useCallback(
+    (updated: Guest) => {
+      mutateGuestsLocally((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
+      pushToast(t(lang, "toast.guestSaved", { name: updated.name }), "success");
+    },
+    [mutateGuestsLocally, pushToast, lang],
+  );
+
+  const handleDeleteGuest = useCallback(
+    (guestId: string) => {
+      const targetName = guestsById[guestId]?.name ?? guestId;
+      mutateGuestsLocally((prev) =>
+        prev
+          .filter((g) => g.id !== guestId)
+          .map((g) =>
+            g.feud_ids?.includes(guestId)
+              ? { ...g, feud_ids: g.feud_ids.filter((id) => id !== guestId) }
+              : g,
+          ),
+      );
+      pushToast(t(lang, "toast.guestDeleted", { name: targetName }), "info");
+    },
+    [guestsById, mutateGuestsLocally, pushToast, lang],
+  );
+
+  const handleToggleKeepApart = useCallback(
+    (aId: string, bId: string) => {
+      if (aId === bId) return;
+      mutateGuestsLocally((prev) =>
+        prev.map((g) => {
+          if (g.id !== aId && g.id !== bId) return g;
+          const other = g.id === aId ? bId : aId;
+          const cur = g.feud_ids ?? [];
+          const has = cur.includes(other);
+          return { ...g, feud_ids: has ? cur.filter((id) => id !== other) : [...cur, other] };
+        }),
+      );
+      pushToast(t(lang, "toast.ruleUpdated"), "info");
+    },
+    [mutateGuestsLocally, pushToast, lang],
+  );
+
+  const handleImportGuests = useCallback(
+    (imported: Guest[], mode: "append" | "replace") => {
+      if (!eventData) return;
+      const merged = mode === "replace" ? imported : [...eventData.guests, ...imported];
+      setImportOpen(false);
+      if (!wizardOpen) {
+        void handleSaveCustomEvent({ guests: merged, name: eventData.name }, false);
+      } else {
+        setEventData((prev) => (prev ? { ...prev, guests: merged } : prev));
+        pushToast(t(lang, "wizard.loadedCount", { count: merged.length }), "success");
+      }
+    },
+    [eventData, wizardOpen, handleSaveCustomEvent, pushToast, lang],
   );
 
   const handleRetryFailed = useCallback(() => {
@@ -580,14 +1015,50 @@ export default function App() {
       void handleLoadScenario(scenario, false);
       return;
     }
-    if (failed.kind === "seed") {
-      void handleLoadScenario(failed.scenario, failed.autoSolveAfter);
-    } else if (failed.kind === "solve") {
-      void handleSolve();
-    } else {
-      void handleRepairSubmit(failed.payload);
-    }
+    if (failed.kind === "seed") void handleLoadScenario(failed.scenario, failed.autoSolveAfter);
+    else if (failed.kind === "solve") void handleSolve();
+    else void handleRepairSubmit(failed.payload);
   }, [handleLoadScenario, handleSolve, handleRepairSubmit, scenario]);
+
+  const handleReSolveAroundLocked = useCallback(() => {
+    if (!eventData) return;
+    if (frozenIds.size > 0 && activePlan && Object.keys(activeAssignment).length > 0) {
+      setErrorBanner(null);
+      setInfoBanner(null);
+      void handleSolveForEvent(eventData.event_id, {
+        frozenIds: Array.from(frozenIds),
+        currentAssignment: activeAssignment,
+      });
+      return;
+    }
+    void handleSolve();
+  }, [eventData, frozenIds, activePlan, activeAssignment, handleSolveForEvent, handleSolve]);
+
+  const handleCopySummary = useCallback(async () => {
+    if (!eventData) return;
+    const url = buildShareUrl(eventData.event_id);
+    const text = formatWhatsAppSummary({
+      eventName: eventData.name || "Shaadi Seating Plan",
+      totalGuests: derivedStats.totalGuests,
+      rulesBroken: activePlan ? activePlan.hard_violations : (conflict?.hard_violations ?? 0),
+      warmElders: derivedStats.eldersWarm,
+      totalElders: derivedStats.totalElders,
+      wcOk: derivedStats.wcOk,
+      totalWc: derivedStats.wheelchairCount,
+      tablesUsed: derivedStats.tablesUsed,
+      shareUrl: url,
+      lang,
+    });
+    const ok = await copyTextToClipboard(text);
+    pushToast(t(lang, ok ? "toast.summaryCopied" : "toast.copyFailed"), ok ? "success" : "warning");
+  }, [eventData, derivedStats, activePlan, conflict, lang, pushToast]);
+
+  const handleCopyShareLink = useCallback(async () => {
+    if (!eventData) return;
+    setEventIdInUrl(eventData.event_id);
+    const ok = await copyTextToClipboard(buildShareUrl(eventData.event_id));
+    pushToast(t(lang, ok ? "toast.linkCopied" : "toast.copyFailed"), ok ? "success" : "warning");
+  }, [eventData, pushToast, lang]);
 
   const handleExportCsv = useCallback(() => {
     if (!eventData || !activePlan) return;
@@ -599,10 +1070,90 @@ export default function App() {
     window.print();
   }, []);
 
-  const busy = loadingSeed || loadingSolve || loadingRepair;
+  // U8 Demo Story step driver
+  const runStoryStep = useCallback(
+    async (idx: number) => {
+      const step = DEMO_STORY_STEPS[idx];
+      if (!step) return;
+      if (step.action === "solve") {
+        await handleLoadScenario("baseline", true);
+      } else if (step.action === "inspect_elder") {
+        if (quickInspect.elderGuest) {
+          setSelectedGuestId(quickInspect.elderGuest.id);
+          setHighlightTableId(activeAssignment[quickInspect.elderGuest.id] ?? null);
+        }
+      } else if (step.action === "heater_off_conflict") {
+        await handleLoadScenario("heater_off", true);
+      } else if (step.action === "restore_and_repair") {
+        const res = await seedDemo("baseline", SCENARIO_EVENT_IDS.baseline);
+        if (!mountedRef.current) return;
+        setEventData(res);
+        setScenario("baseline");
+        const solved = await solveEvent(res.event_id);
+        if (!mountedRef.current) return;
+        const bf = solved.best_flavor ?? "comfort";
+        const elderIds = res.guests.filter((g) => isElderGuest(g)).map((g) => g.id);
+        setFrozenIds(new Set(elderIds));
+        if (res.late_rsvp_demo.length > 0 && solved.version !== null) {
+          const rep = await repairEvent({
+            event_id: res.event_id,
+            base_version: solved.version,
+            base_flavor: bf,
+            new_guests: res.late_rsvp_demo,
+            frozen_ids: elderIds,
+          });
+          if (!mountedRef.current) return;
+          setEventData((prev) => (prev ? { ...prev, guests: [...prev.guests, ...res.late_rsvp_demo] } : prev));
+          setPlans(rep.plans ?? {});
+          setActiveFlavor(rep.plans?.fewest_changes ? "fewest_changes" : (rep.best_flavor ?? bf));
+          setBestFlavor(rep.best_flavor ?? bf);
+          setVersion(rep.version);
+          setFeasible(rep.feasible);
+          setConflict(null);
+          setGlobalDiff(rep.diff ?? null);
+          setLastElapsedSec(rep.elapsed_sec);
+          setNewGuestIds(new Set(res.late_rsvp_demo.map((g) => g.id)));
+        }
+      } else if (step.action === "summary") {
+        setSelectedGuestId(null);
+        setHighlightTableId(null);
+      }
+    },
+    [handleLoadScenario, quickInspect.elderGuest, activeAssignment],
+  );
+
+  useEffect(() => {
+    if (!storyActive) return;
+    if (storyActionRanRef.current !== storyStepIdx) {
+      storyActionRanRef.current = storyStepIdx;
+      void runStoryStep(storyStepIdx);
+    }
+    if (storyPaused) return;
+    const step = DEMO_STORY_STEPS[storyStepIdx];
+    const timer = window.setTimeout(() => {
+      if (storyStepIdx >= DEMO_STORY_STEPS.length - 1) {
+        setStoryActive(false);
+        setStoryStepIdx(0);
+        storyActionRanRef.current = -1;
+      } else {
+        setStoryStepIdx((s) => s + 1);
+      }
+    }, step.durationMs);
+    return () => window.clearTimeout(timer);
+  }, [storyActive, storyPaused, storyStepIdx, runStoryStep]);
+
+  const busy = loadingSeed || loadingSolve || loadingRepair || loadingCustom;
   const hasSolvedPlans = Object.keys(plans).length > 0;
   const canRepair = Boolean(eventData && activePlan && feasible !== false && !busy);
-  const showHardViolations = activePlan ? activePlan.hard_violations : conflict?.hard_violations ?? null;
+  const showHardViolations = activePlan ? activePlan.hard_violations : (conflict?.hard_violations ?? null);
+
+  // Real timed step indicator while solving
+  const solvePhaseIdx = solveTimerSec < 0.7 ? 0 : solveTimerSec < 2.2 ? 1 : 2;
+  const solveStepLabels = [
+    t(lang, "progress.checkingRules"),
+    t(lang, "progress.tryingLayouts"),
+    t(lang, "progress.pickingBest"),
+  ];
 
   const heroStatus = useMemo(() => {
     if (loadingSolve) return { text: `Solving · ${formatSeconds(solveTimerSec)}`, tone: "default" as const };
@@ -634,7 +1185,7 @@ export default function App() {
       { label: "Friend split", value: c.friend_split },
       { label: "Side balance", value: c.side_imbalance },
       { label: "Diet cluster", value: c.diet_split },
-      { label: "Move penalty", value: c.move_penalty },
+      { label: lang === "hi" ? t(lang, "why.disruptionCost") : "Disruption cost", value: c.move_penalty },
     ];
     const maxVal = Math.max(1, ...raw.map((r) => r.value));
     return raw.map((r) => ({ ...r, pct: Math.min(100, (r.value / maxVal) * 100) }));
@@ -647,6 +1198,21 @@ export default function App() {
         ? "Retry Repair"
         : "Retry";
 
+  const hasSheetSelection = Boolean(selectedGuest || selectedTable);
+  const canUndo = historyVersion >= 0 && historyRef.current.canUndo;
+  const canRedo = historyVersion >= 0 && historyRef.current.canRedo;
+
+  const flavorLabel = (fl: Flavor) => {
+    if (lang === "hi") {
+      if (fl === "comfort") return t(lang, "flavors.comfortShort");
+      if (fl === "family") return t(lang, "flavors.familyShort");
+      return t(lang, "flavors.fewestChangesShort");
+    }
+    if (fl === "comfort") return "Comfort-first";
+    if (fl === "family") return "Family-together";
+    return "Fewest-changes";
+  };
+
   return (
     <div className="app-shell">
       <a className="skip-link" href="#main-workspace">
@@ -656,19 +1222,37 @@ export default function App() {
       <header className="hero-header">
         <div className="hero-inner">
           <div className="brand-group">
-            <div className="brand-emblem">
+            <button
+              type="button"
+              className="brand-emblem"
+              aria-label="Open welcome screen"
+              onClick={() => setWelcomeModalOpen(true)}
+              style={{ cursor: "pointer" }}
+            >
               <WeddingMotif />
-            </div>
+            </button>
             <div>
-              <h1 className="brand-title">Shaadi Seating Solver</h1>
+              <h1 className="brand-title">
+                {lang === "hi" ? t(lang, "brand.title") : "Shaadi Seating Solver"}
+              </h1>
               <p className="brand-subtitle tabular">
-                {eventData && eventData.guests.length > 0 ? eventData.guests.length : 400}{" "}
-                winter-wedding guests. Zero cold elders. Zero feuding uncles.
+                {lang === "hi"
+                  ? t(lang, "brand.subtitle")
+                  : `${eventData && eventData.guests.length > 0 ? eventData.guests.length : 400} winter-wedding guests. Zero cold elders. Zero feuding uncles.`}
               </p>
             </div>
           </div>
 
           <div className="hero-status-stack">
+            <span className="aws-header-chip">{t(lang, "brand.awsBadges")}</span>
+            <button
+              type="button"
+              className="lang-toggle"
+              aria-label={t(lang, "brand.langToggleAria")}
+              onClick={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
+            >
+              {t(lang, "brand.langToggle")}
+            </button>
             <span
               className={`hero-pill ${
                 heroStatus.tone === "ok"
@@ -688,7 +1272,59 @@ export default function App() {
       </header>
 
       <main id="main-workspace" className="main-container">
-        {/* Action Bar */}
+        {/* Compact non-blocking U1 Welcome Ribbon (before solve) */}
+        {!welcomeBannerDismissed && !hasSolvedPlans && !conflict && (
+          <section className="welcome-ribbon fade-in" aria-label="Quick start">
+            <div className="welcome-ribbon-copy">
+              <h2 className="welcome-ribbon-title">{t(lang, "welcome.title")}</h2>
+              <p className="welcome-ribbon-text">{t(lang, "welcome.subtitle")}</p>
+            </div>
+            <div className="welcome-ribbon-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={busy}
+                onClick={() => {
+                  setWelcomeBannerDismissed(true);
+                  void handleLoadScenario("baseline", true);
+                }}
+              >
+                <Sparkles size={14} aria-hidden="true" />
+                {t(lang, "welcome.tryDemo")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy || !eventData}
+                onClick={() => setWizardOpen(true)}
+              >
+                <Wand2 size={14} aria-hidden="true" />
+                {t(lang, "welcome.startCustom")}
+              </button>
+              <button
+                type="button"
+                className="util-btn"
+                onClick={() => {
+                  setTourStep(0);
+                  setTourOpen(true);
+                }}
+              >
+                <HelpCircle size={13} aria-hidden="true" />
+                {t(lang, "actions.takeTour")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                aria-label={t(lang, "welcome.dismiss")}
+                onClick={() => setWelcomeBannerDismissed(true)}
+              >
+                <X size={15} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Primary Action Bar */}
         <section className="surface-card action-bar" aria-label="Controls">
           <div className="action-group">
             <div className="scenario-toggle" role="group" aria-label="Venue scenario">
@@ -700,7 +1336,7 @@ export default function App() {
                 onClick={() => void handleLoadScenario("baseline", false)}
               >
                 <Flame size={14} aria-hidden="true" />
-                Baseline · 2 Heaters
+                {lang === "hi" ? t(lang, "toolbar.baseline") : "Baseline · 2 Heaters"}
               </button>
               <button
                 type="button"
@@ -710,7 +1346,7 @@ export default function App() {
                 onClick={() => void handleLoadScenario("heater_off", false)}
               >
                 <Snowflake size={14} aria-hidden="true" />
-                Heater Off · Infeasible
+                {lang === "hi" ? t(lang, "toolbar.heaterOff") : "Heater Off · Infeasible"}
               </button>
             </div>
 
@@ -721,7 +1357,7 @@ export default function App() {
               onClick={() => void handleLoadScenario(scenario, false)}
             >
               <RefreshCw size={14} className={loadingSeed ? "spinner" : ""} aria-hidden="true" />
-              Seed &amp; Load
+              {lang === "hi" ? t(lang, "toolbar.seedLoad") : "Seed & Load"}
             </button>
           </div>
 
@@ -737,12 +1373,17 @@ export default function App() {
               ) : (
                 <Sparkles size={15} aria-hidden="true" />
               )}
-              {loadingSolve ? `Solving… ${formatSeconds(solveTimerSec)}` : "Solve Seating"}
+              {loadingSolve
+                ? `${lang === "hi" ? "हल हो रहा है…" : "Solving…"} ${formatSeconds(solveTimerSec)}`
+                : lang === "hi"
+                  ? t(lang, "toolbar.solve")
+                  : "Solve Seating"}
             </button>
 
             <button
               type="button"
               className="btn btn-maroon"
+              data-tour="late-rsvp"
               disabled={!canRepair}
               title={
                 !activePlan
@@ -754,17 +1395,18 @@ export default function App() {
               onClick={() => setModalOpen(true)}
             >
               <UserPlus size={15} aria-hidden="true" />
-              + Late RSVP
+              {lang === "hi" ? `+ ${t(lang, "toolbar.lateRsvp")}` : "+ Late RSVP"}
             </button>
 
             <button
               type="button"
               className="btn btn-secondary"
+              data-tour="export"
               disabled={!eventData || !activePlan || busy}
               onClick={handleExportCsv}
             >
               <Download size={14} aria-hidden="true" />
-              Export CSV
+              {lang === "hi" ? t(lang, "toolbar.exportCsv") : "Export CSV"}
             </button>
 
             <button
@@ -774,10 +1416,169 @@ export default function App() {
               onClick={handlePrint}
             >
               <Printer size={14} aria-hidden="true" />
-              Print
+              {lang === "hi" ? t(lang, "toolbar.print") : "Print"}
             </button>
           </div>
         </section>
+
+        {/* Calm Secondary Utility Bar (U1–U8) */}
+        <section className="utility-bar" aria-label="Workspace tools">
+          <div className="utility-group">
+            <button type="button" className="util-btn" disabled={busy || !eventData} onClick={() => setWizardOpen(true)}>
+              <Wand2 size={13} aria-hidden="true" />
+              {t(lang, "wizard.title")}
+            </button>
+            <button type="button" className="util-btn" disabled={busy || !eventData} onClick={() => setImportOpen(true)}>
+              <FileSpreadsheet size={13} aria-hidden="true" />
+              {t(lang, "actions.importCsv")}
+            </button>
+            <button type="button" className="util-btn" disabled={busy || !eventData} onClick={() => setManagerOpen(true)}>
+              <Users size={13} aria-hidden="true" />
+              {t(lang, "actions.addGuests")} &amp; {t(lang, "actions.keepApart")}
+            </button>
+          </div>
+
+          <div className="utility-group">
+            <button type="button" className="util-btn" disabled={!canUndo || busy} onClick={handleUndo}>
+              <Undo2 size={13} aria-hidden="true" />
+              {t(lang, "actions.undo")}
+            </button>
+            <button type="button" className="util-btn" disabled={!canRedo || busy} onClick={handleRedo}>
+              <Redo2 size={13} aria-hidden="true" />
+              {t(lang, "actions.redo")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              disabled={busy || !eventData || !activePlan}
+              onClick={handleReSolveAroundLocked}
+            >
+              <Lock size={13} aria-hidden="true" />
+              {t(lang, "actions.reSolveLocked")}
+            </button>
+          </div>
+
+          <div className="utility-group">
+            <button
+              type="button"
+              className="util-btn"
+              disabled={!eventData || !activePlan}
+              onClick={() => setPlaceCardsOpen(true)}
+            >
+              <Printer size={13} aria-hidden="true" />
+              {t(lang, "toolbar.placeCards")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              title="Copy seating summary for WhatsApp"
+              disabled={!eventData}
+              onClick={() => void handleCopySummary()}
+            >
+              <ClipboardCopy size={13} aria-hidden="true" />
+              {lang === "hi" ? t(lang, "toolbar.copyWhatsApp") : "Copy summary (WhatsApp)"}
+            </button>
+            <button type="button" className="util-btn" disabled={!eventData} onClick={() => void handleCopyShareLink()}>
+              <Link2 size={13} aria-hidden="true" />
+              {t(lang, "actions.shareLink")}
+            </button>
+            <button
+              type="button"
+              className="util-btn util-btn--story"
+              disabled={busy}
+              onClick={() => {
+                setStoryStepIdx(0);
+                storyActionRanRef.current = -1;
+                setStoryPaused(false);
+                setStoryActive(true);
+              }}
+            >
+              <Play size={13} aria-hidden="true" />
+              {t(lang, "actions.playDemoStory")}
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              aria-label={t(lang, "actions.takeTour")}
+              onClick={() => {
+                setTourStep(0);
+                setTourOpen(true);
+              }}
+            >
+              <HelpCircle size={13} aria-hidden="true" />
+              ?
+            </button>
+            <button
+              type="button"
+              className="util-btn"
+              disabled={busy}
+              onClick={() => setConfirmKind("reset")}
+            >
+              <RotateCcw size={13} aria-hidden="true" />
+              {t(lang, "actions.reset")}
+            </button>
+          </div>
+        </section>
+
+        {/* Plain-language Summary Card once solved (U2) */}
+        {activePlan && (
+          <section
+            className={`summary-card fade-in ${
+              activePlan.hard_violations === 0 ? "summary-card--ok" : "summary-card--warn"
+            }`}
+            aria-label="Seating plan summary"
+          >
+            <div className="summary-main tabular">
+              {activePlan.hard_violations === 0 ? (
+                <CheckCircle2 size={18} color="#1E523F" aria-hidden="true" style={{ flexShrink: 0 }} />
+              ) : (
+                <AlertTriangle size={18} color="#5C1A2A" aria-hidden="true" style={{ flexShrink: 0 }} />
+              )}
+              <span>
+                {t(lang, "summary.line", {
+                  total: derivedStats.totalGuests,
+                  broken: activePlan.hard_violations,
+                  warmElders: derivedStats.eldersWarm,
+                  wcOk: derivedStats.wcOk,
+                })}
+              </span>
+            </div>
+            <div className="summary-chips">
+              <span className={`pill tabular ${activePlan.hard_violations === 0 ? "pill-sage" : "pill-maroon"}`}>
+                {activePlan.hard_violations === 0
+                  ? t(lang, "summary.zeroRulesBroken")
+                  : t(lang, "summary.rulesBrokenCount", { count: activePlan.hard_violations })}
+              </span>
+              <span className="pill pill-warm tabular">
+                <Flame size={11} aria-hidden="true" />
+                {derivedStats.eldersWarm}/{derivedStats.totalElders} {t(lang, "table.zoneWarm")}
+              </span>
+              <span className="pill pill-draughty tabular">
+                <Accessibility size={11} aria-hidden="true" />
+                {derivedStats.wcOk}/{derivedStats.wheelchairCount} WC
+              </span>
+              {frozenIds.size > 0 && (
+                <span className="pill pill-neutral tabular">
+                  <Lock size={11} aria-hidden="true" />
+                  {t(lang, "summary.lockedCount", { count: frozenIds.size })}
+                </span>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* Move mode notice banner (U4) */}
+        {moveModeGuestId && guestsById[moveModeGuestId] && (
+          <div className="move-mode-bar fade-in" role="status" aria-live="polite">
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <Move size={15} aria-hidden="true" />
+              Click any table circle to move <strong>{guestsById[moveModeGuestId].name}</strong> (or press Esc to cancel).
+            </span>
+            <button type="button" className="btn btn-secondary" onClick={() => setMoveModeGuestId(null)}>
+              Cancel move
+            </button>
+          </div>
+        )}
 
         {/* Guest Search Bar */}
         {eventData && (
@@ -792,14 +1593,13 @@ export default function App() {
                   id="guest-search-input"
                   type="search"
                   className="search-input"
-                  placeholder="Find guest by name, ID (G001), family, Chacha/Mama, diet…"
+                  placeholder={t(lang, "guest.searchPlaceholder")}
                   value={searchQuery}
                   disabled={busy}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Escape" && searchQuery) {
-                      setSearchQuery("");
-                    } else if (e.key === "Enter" && searchMatches.length > 0) {
+                    if (e.key === "Escape" && searchQuery) setSearchQuery("");
+                    else if (e.key === "Enter" && searchMatches.length > 0) {
                       e.preventDefault();
                       handleSelectGuest(searchMatches[0].id);
                     }
@@ -819,7 +1619,7 @@ export default function App() {
               {searchQuery.trim() && (
                 <span className="search-summary tabular" role="status" aria-live="polite">
                   {searchTotalMatches === 0
-                    ? "No matches"
+                    ? t(lang, "guest.noResults")
                     : searchTotalMatches > searchMatches.length
                       ? `Showing ${searchMatches.length} of ${searchTotalMatches} matches`
                       : `${searchTotalMatches} match${searchTotalMatches === 1 ? "" : "es"}`}
@@ -829,22 +1629,18 @@ export default function App() {
 
             {searchQuery.trim() &&
               (searchMatches.length === 0 ? (
-                <div className="search-empty">
-                  No guests matched &ldquo;{searchQuery.trim()}&rdquo;. Try a last name, table ID note,
-                  &ldquo;jain&rdquo;, or &ldquo;chacha&rdquo;.
-                </div>
+                <div className="search-empty">{t(lang, "guest.noResults")}</div>
               ) : (
                 <div className="search-results-grid" role="list" aria-label="Search matches">
                   {searchMatches.map((g) => {
                     const tid = activeAssignment[g.id];
-                    const t = tid ? tablesById[tid] : undefined;
-                    const isSel = selectedGuestId === g.id;
+                    const tb = tid ? tablesById[tid] : undefined;
                     return (
                       <button
                         key={g.id}
                         type="button"
                         role="listitem"
-                        className={`search-match-btn ${isSel ? "is-selected" : ""}`}
+                        className={`search-match-btn ${selectedGuestId === g.id ? "is-selected" : ""}`}
                         onClick={() => handleSelectGuest(g.id)}
                       >
                         <div className="search-match-main">
@@ -858,19 +1654,17 @@ export default function App() {
                           {tid && (
                             <span
                               className={`pill tabular ${
-                                t?.zone === "warm"
+                                tb?.zone === "warm"
                                   ? "pill-warm"
-                                  : t?.zone === "draughty"
+                                  : tb?.zone === "draughty"
                                     ? "pill-draughty"
                                     : "pill-neutral"
                               }`}
                             >
-                              {t && <ZoneIcon zone={t.zone} size={11} />}
+                              {tb && <ZoneIcon zone={tb.zone} size={11} />}
                               {tid}
                             </span>
                           )}
-                          {!tid && g.is_elder && <span className="pill pill-warm">Elder</span>}
-                          {!tid && g.wheelchair && <span className="pill pill-draughty">WC</span>}
                         </div>
                       </button>
                     );
@@ -880,16 +1674,23 @@ export default function App() {
           </section>
         )}
 
-        {/* Animated live solve / repair banner */}
+        {/* Animated multi-step live solve / repair progress (U6) */}
         {(loadingSolve || loadingRepair) && (
           <div className="solve-progress-bar fade-in" role="status" aria-live="polite">
             <div className="solve-progress-left">
               <Loader2 size={16} className="spinner" aria-hidden="true" />
-              <span>
-                {loadingSolve
-                  ? "Running 5 deterministic simulated-annealing seeds across Comfort, Family, and Fewest-changes…"
-                  : "Re-solving around frozen printed cards to seat late RSVP guests with minimal ripple…"}
-              </span>
+              <div className="solve-steps">
+                {solveStepLabels.map((lbl, idx) => (
+                  <span
+                    key={lbl}
+                    className={`solve-step-pill ${
+                      idx === solvePhaseIdx ? "is-active" : idx < solvePhaseIdx ? "is-done" : ""
+                    }`}
+                  >
+                    {idx + 1}. {lbl}
+                  </span>
+                ))}
+              </div>
             </div>
             <span className="solve-progress-timer tabular">{formatSeconds(solveTimerSec)}</span>
           </div>
@@ -906,12 +1707,7 @@ export default function App() {
               </div>
             </div>
             <div className="action-group">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={busy}
-                onClick={handleRetryFailed}
-              >
+              <button type="button" className="btn btn-secondary" disabled={busy} onClick={handleRetryFailed}>
                 {retryLabel}
               </button>
               <button
@@ -949,7 +1745,7 @@ export default function App() {
           <div className="kpi-card kpi-card--marigold">
             <span className="kpi-label">
               <Users size={13} aria-hidden="true" />
-              Total Guests
+              {lang === "hi" ? t(lang, "kpi.totalGuests") : "Total Guests"}
             </span>
             <div className="kpi-value-row">
               <span className="kpi-value tabular">{eventData ? derivedStats.totalGuests : "—"}</span>
@@ -959,7 +1755,7 @@ export default function App() {
             </div>
             <span className="kpi-sub tabular">
               {eventData
-                ? `${derivedStats.totalSeatEquiv}/${derivedStats.totalSeats} seat-eq (${derivedStats.wheelchairCount} WC)`
+                ? `${derivedStats.totalSeatEquiv}/${derivedStats.totalSeats} ${lang === "hi" ? t(lang, "kpi.seatsUsed") : "seats used"} (${derivedStats.wheelchairCount} WC)`
                 : "400 expected"}
             </span>
           </div>
@@ -973,7 +1769,9 @@ export default function App() {
                   : "kpi-card--maroon"
             }`}
           >
-            <span className="kpi-label">Hard Violations</span>
+            <span className="kpi-label">
+              {lang === "hi" ? t(lang, "kpi.rulesBroken") : "Hard Violations"}
+            </span>
             <div className="kpi-value-row">
               <span
                 className={`kpi-value tabular ${
@@ -999,13 +1797,13 @@ export default function App() {
                 </span>
               )}
             </div>
-            <span className="kpi-sub">Feuds, capacity, draught, WC, minors</span>
+            <span className="kpi-sub">{t(lang, "summary.rulesBroken")}</span>
           </div>
 
           <div className="kpi-card kpi-card--terracotta">
             <span className="kpi-label">
               <Flame size={12} aria-hidden="true" />
-              Warm-Zone Elders
+              {lang === "hi" ? t(lang, "kpi.warmElders") : "Warm-Zone Elders"}
             </span>
             <div className="kpi-value-row">
               <span className="kpi-value tabular">
@@ -1026,7 +1824,7 @@ export default function App() {
           <div className="kpi-card">
             <span className="kpi-label">
               <Lock size={12} aria-hidden="true" />
-              Frozen Cards
+              {lang === "hi" ? t(lang, "kpi.lockedCards") : "Frozen Cards"}
             </span>
             <div className="kpi-value-row">
               <span className="kpi-value tabular">{frozenIds.size}</span>
@@ -1034,11 +1832,15 @@ export default function App() {
                 <span className="pill pill-sage">0 moved</span>
               )}
             </div>
-            <span className="kpi-sub">Click any guest to lock</span>
+            <span className="kpi-sub">
+              {lang === "hi" ? t(lang, "kpi.clickToLock") : t(lang, "guest.locked")}
+            </span>
           </div>
 
           <div className="kpi-card">
-            <span className="kpi-label">Solve Time</span>
+            <span className="kpi-label">
+              {lang === "hi" ? t(lang, "kpi.solveTime") : "Solve Time"}
+            </span>
             <div className="kpi-value-row">
               <span className="kpi-value tabular">
                 {loadingSolve || loadingRepair
@@ -1050,14 +1852,16 @@ export default function App() {
             </div>
             <span className="kpi-sub tabular">
               {activePlan
-                ? `Seed #${activePlan.seed} · ${activePlan.iterations.toLocaleString()} iters`
-                : "5 seeds parallel"}
+                ? `Seed #${activePlan.seed} · ${activePlan.iterations.toLocaleString()} steps`
+                : "5 layouts parallel"}
             </span>
           </div>
 
           {activeDiff && (
             <div className="kpi-card kpi-card--marigold">
-              <span className="kpi-label">Moved Guests</span>
+              <span className="kpi-label">
+                {lang === "hi" ? t(lang, "kpi.movedGuests") : "Moved Guests"}
+              </span>
               <div className="kpi-value-row">
                 <span className="kpi-value tabular">{activeDiff.moved_count}</span>
                 <span className="pill pill-marigold tabular">+{activeDiff.added_guests.length} new</span>
@@ -1069,14 +1873,19 @@ export default function App() {
 
         {/* Flavor Tabs */}
         {hasSolvedPlans && (
-          <section className="flavor-bar" role="tablist" aria-label="Optimization flavor">
+          <section className="flavor-bar" data-tour="plans" role="tablist" aria-label="Optimization flavor">
             {FLAVOR_ORDER.map((fl) => {
               const p = plans[fl];
               const isSelected = activeFlavor === fl;
               const isBest = bestFlavor === fl;
-              const meta = FLAVOR_META[fl];
               const movedCount = p?.diff?.moved_count;
               const eldersAtWarm = flavorWarmCounts[fl];
+              const desc =
+                fl === "comfort"
+                  ? t(lang, "flavors.comfort")
+                  : fl === "family"
+                    ? t(lang, "flavors.family")
+                    : t(lang, "flavors.fewestChanges");
               return (
                 <button
                   key={fl}
@@ -1088,23 +1897,23 @@ export default function App() {
                   onClick={() => setActiveFlavor(fl)}
                 >
                   <div className="flavor-tab-top">
-                    <span className="flavor-tab-name">{meta.label}</span>
+                    <span className="flavor-tab-name">{flavorLabel(fl)}</span>
                     {isBest && <span className="flavor-best-badge">Recommended</span>}
                   </div>
                   <div className="flavor-tab-stat tabular">
                     {p ? (
                       <>
-                        Cost <strong>{p.cost.total_cost.toFixed(1)}</strong> ·{" "}
+                        {desc} ·{" "}
                         {p.hard_violations > 0
-                          ? `${p.hard_violations} violations`
+                          ? `${p.hard_violations} ${t(lang, "summary.rulesBroken")}`
                           : typeof movedCount === "number"
                             ? `${movedCount} moved`
                             : fl === "family"
-                              ? `family split ${p.cost.family_split.toFixed(0)}`
+                              ? `split ${p.cost.family_split.toFixed(0)}`
                               : `${eldersAtWarm}/${derivedStats.totalElders} warm`}
                       </>
                     ) : (
-                      meta.shortDesc
+                      desc
                     )}
                   </div>
                 </button>
@@ -1114,7 +1923,7 @@ export default function App() {
         )}
 
         {/* Main Split Grid */}
-        <div className="workspace-grid">
+        <div className={`workspace-grid ${hasSheetSelection ? "inspector-sheet-open" : ""}`}>
           <section className="surface-card floorplan-card" aria-label="Banquet hall floor plan">
             {eventData ? (
               <FloorPlan
@@ -1131,13 +1940,16 @@ export default function App() {
                 searchMatchIds={searchMatchIds}
                 onSelectGuest={handleSelectGuest}
                 onSelectTable={handleSelectTable}
+                onMoveGuest={activePlan ? handleMoveGuest : undefined}
+                moveModeGuestId={moveModeGuestId}
+                onCancelMoveMode={() => setMoveModeGuestId(null)}
               />
             ) : (
               <div className="hall-loading" role="status" aria-live="polite">
                 {loadingSeed ? (
                   <>
                     <Loader2 size={28} className="spinner" color="#5C1A2A" aria-hidden="true" />
-                    <div>Setting up 42 banquet tables and 400 winter-wedding guests…</div>
+                    <div>{t(lang, "progress.loadingDemo")}</div>
                     <div className="skeleton-line" style={{ width: "62%", maxWidth: 320 }} />
                     <div className="skeleton-line" style={{ width: "44%", maxWidth: 220 }} />
                   </>
@@ -1157,7 +1969,21 @@ export default function App() {
             )}
           </section>
 
-          <aside className="inspector-rail" aria-label="Plan inspector">
+          {/* Mobile bottom-sheet backdrop */}
+          {hasSheetSelection && (
+            <div
+              className="sheet-backdrop"
+              aria-hidden="true"
+              onClick={() => {
+                setSelectedGuestId(null);
+                setHighlightTableId(null);
+              }}
+            />
+          )}
+
+          <aside className="inspector-rail inspector-sheet-panel" data-tour="why-here" aria-label="Plan inspector">
+            <div className="sheet-handle" aria-hidden="true" />
+
             {selectedGuest && (
               <div className="fade-in">
                 <WhyHerePanel
@@ -1170,6 +1996,34 @@ export default function App() {
                   assignment={activeAssignment}
                   guestsById={guestsById}
                 />
+                {activePlan && (
+                  <div className="move-action-strip">
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ flex: 1 }}
+                        disabled={frozenIds.has(selectedGuest.id)}
+                        onClick={() => setMoveModeGuestId(selectedGuest.id)}
+                      >
+                        <Move size={14} aria-hidden="true" />
+                        {lang === "hi"
+                          ? t(lang, "why.moveBtn")
+                          : `Move ${selectedGuest.name.split(" ")[0]} to another table`}
+                      </button>
+                      <HelpTooltip
+                        label="How moving works"
+                        text="Click this button then tap any table circle, or drag a guest dot directly on the map. We check every rule instantly."
+                      />
+                    </div>
+                    {moveWarnings.length > 0 && (
+                      <div className="move-warn-box" role="alert">
+                        <AlertTriangle size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: 2 }} />
+                        <div>{moveWarnings.join(" ")}</div>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1193,11 +2047,14 @@ export default function App() {
               </div>
             )}
 
-            {/* Table Inspector when a table is clicked without a specific guest */}
+            {/* Table Inspector */}
             {!selectedGuest && selectedTable && (
               <div className="surface-card inspector-card fade-in" aria-live="polite">
                 <div className="inspector-card-header">
-                  <h3>{selectedTable.label || selectedTable.id}</h3>
+                  <h3>
+                    {selectedTable.label || selectedTable.id}
+                    {lang === "hi" ? ` · ${t(lang, "table.title")}` : ""}
+                  </h3>
                   <button
                     type="button"
                     className="btn btn-ghost"
@@ -1218,45 +2075,49 @@ export default function App() {
                     }`}
                   >
                     <ZoneIcon zone={selectedTable.zone} size={11} />
-                    {selectedTable.zone} ({selectedTable.warmth.toFixed(2)})
+                    {selectedTable.zone === "warm"
+                      ? t(lang, "table.zoneWarm")
+                      : selectedTable.zone === "draughty"
+                        ? t(lang, "table.zoneDraughty")
+                        : t(lang, "table.zoneNeutral")}{" "}
+                    ({selectedTable.warmth.toFixed(2)})
                   </span>
-                  {selectedTable.accessible && <span className="pill pill-sage">Accessible aisle</span>}
-                  {selectedTableStats.isReserve && <span className="pill pill-marigold">Reserve</span>}
+                  {selectedTable.accessible && (
+                    <span className="pill pill-sage">{t(lang, "table.accessible")}</span>
+                  )}
+                  {selectedTableStats.isReserve && (
+                    <span className="pill pill-marigold">{t(lang, "table.reserve")}</span>
+                  )}
                 </div>
 
                 <div className="table-metrics-grid">
                   <div className="table-metric-box">
                     <div className="table-metric-label">Seat Load</div>
                     <div className="table-metric-val tabular">
-                      {selectedTableStats.seatLoad}/{selectedTable.capacity} seat-eq
+                      {t(lang, "table.seatsUsed", {
+                        used: selectedTableStats.seatLoad,
+                        cap: selectedTable.capacity,
+                      })}
                     </div>
                   </div>
                   <div className="table-metric-box">
                     <div className="table-metric-label">Occupants</div>
                     <div className="table-metric-val tabular">
-                      {selectedTableGuests.length} seated ({selectedTableStats.elderCount} elder)
+                      {selectedTableGuests.length} ({selectedTableStats.elderCount} elder)
                     </div>
-                  </div>
-                  {selectedTable.accessible && (
-                    <div className="table-metric-box">
-                      <div className="table-metric-label">Wheelchair Slots</div>
-                      <div className="table-metric-val tabular">
-                        {selectedTableStats.wcCount}/2 max
-                      </div>
-                    </div>
-                  )}
-                  <div className="table-metric-box">
-                    <div className="table-metric-label">Minors</div>
-                    <div className="table-metric-val tabular">{selectedTableStats.minorCount}</div>
                   </div>
                 </div>
 
                 {selectedTableGuests.length === 0 ? (
                   <p className="welcome-text" style={{ marginBottom: 0 }}>
-                    No guests assigned yet. Click <strong>Solve Seating</strong> to fill the hall.
+                    {t(lang, "table.empty")}
                   </p>
                 ) : (
-                  <div className="table-guest-grid" role="list" aria-label={`Guests at ${selectedTable.id}`}>
+                  <div
+                    className="table-guest-grid"
+                    role="list"
+                    aria-label={t(lang, "table.guestsAt", { table: selectedTable.id })}
+                  >
                     {selectedTableGuests.map((g) => (
                       <button
                         key={g.id}
@@ -1273,13 +2134,12 @@ export default function App() {
                           </div>
                         </div>
                         <div className="zone-pill-row">
-                          {g.is_elder && <span className="pill pill-warm">Elder</span>}
+                          {isElderGuest(g) && <span className="pill pill-warm">Elder</span>}
                           {g.wheelchair && <span className="pill pill-draughty">WC</span>}
-                          {g.is_minor && <span className="pill pill-sage">Minor</span>}
                           {frozenIds.has(g.id) && (
                             <span className="pill pill-maroon">
                               <Lock size={10} aria-hidden="true" />
-                              Frozen
+                              Locked
                             </span>
                           )}
                         </div>
@@ -1290,27 +2150,7 @@ export default function App() {
               </div>
             )}
 
-            {/* Violations list (when active plan has violations and no conflict panel dominates) */}
-            {activePlan && activePlan.violations.length > 0 && !(conflict && !conflict.feasible) && (
-              <div className="surface-card inspector-card">
-                <div className="inspector-card-header">
-                  <h3>Violations ({activePlan.violations.length})</h3>
-                </div>
-                <div className="violation-list">
-                  {activePlan.violations.slice(0, 14).map((v, idx) => (
-                    <div key={`${v.kind}-${v.table_id ?? "none"}-${idx}`} className="violation-item">
-                      <div className="violation-kind">
-                        {v.kind.replace(/_/g, " ")}
-                        {v.table_id ? ` · ${v.table_id}` : ""}
-                      </div>
-                      <div>{v.message}</div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Welcome card pre-solve OR compact Plan Breakdown & Quick Inspect post-solve */}
+            {/* Pre-solve welcome card OR post-solve breakdown & quick checks */}
             {!activePlan && !conflict && !selectedTable && (
               <div className="surface-card inspector-card welcome-card">
                 <div className="inspector-card-header">
@@ -1320,34 +2160,11 @@ export default function App() {
                       : "Ready to Optimize"}
                   </h3>
                 </div>
-                {scenario === "heater_off" ? (
-                  <>
-                    <p className="welcome-text">
-                      Both patio heaters are switched <strong>OFF</strong>, leaving the{" "}
-                      <strong>{eventData?.tables.length ?? 42} tables</strong> exposed to cold door
-                      and window draughts with <strong>{derivedStats.totalElders} elders</strong>{" "}
-                      needing safe non-draughty seats.
-                    </p>
-                    <p className="welcome-text">
-                      Click <strong>Solve Seating</strong> to trigger the deterministic conflict
-                      explainer and see ranked hardware fixes to restore feasibility.
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="welcome-text">
-                      The winter marquee is set with{" "}
-                      <strong>{eventData?.tables.length ?? 42} tables</strong>,{" "}
-                      <strong>{derivedStats.totalElders} elders</strong>,{" "}
-                      <strong>{derivedStats.wheelchairCount} wheelchair guests</strong>, and two
-                      patio heaters keeping the center aisle warm.
-                    </p>
-                    <p className="welcome-text">
-                      Click <strong>Solve Seating</strong> to run 5 parallel seeds across
-                      Comfort-first, Family-together, and Fewest-changes plans.
-                    </p>
-                  </>
-                )}
+                <p className="welcome-text">
+                  {scenario === "heater_off"
+                    ? `Both patio heaters are switched OFF, exposing all ${eventData?.tables.length ?? 42} tables to door and window draughts. Click Solve Seating to see exact numbers and ranked fixes.`
+                    : `The winter marquee is set with ${eventData?.tables.length ?? 42} tables, ${derivedStats.totalElders} elders, ${derivedStats.wheelchairCount} wheelchair guests, and two patio heaters.`}
+                </p>
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -1388,9 +2205,9 @@ export default function App() {
                   <>
                     <div
                       className="kpi-label"
-                      style={{ marginTop: 16, paddingTop: 12, borderTop: "1px solid var(--border)" }}
+                      style={{ marginTop: 14, paddingTop: 11, borderTop: "1px solid var(--border)" }}
                     >
-                      Quick Judge Checks
+                      Quick Checks
                     </div>
                     <div className="quick-picks">
                       {quickInspect.elderGuest && (
@@ -1449,22 +2266,41 @@ export default function App() {
           </aside>
         </div>
 
-        {/* Print-only table occupancy roster */}
+        {/* Print-only per-table place cards (U5) */}
         {eventData && activePlan && (
           <section className="print-roster" aria-hidden="true">
             <h2>
-              Table Occupancy Summary — {FLAVOR_META[activeFlavor].label}
-              {version ? ` (Plan v${version})` : ""}
+              Table Place Cards — {eventData.name} ({flavorLabel(activeFlavor)}
+              {version ? `, v${version}` : ""})
             </h2>
             <div className="print-roster-grid">
-              {eventData.tables.map((t) => {
-                const seated = guestsByTable.get(t.id) ?? [];
+              {eventData.tables.map((tb) => {
+                const seated = guestsByTable.get(tb.id) ?? [];
                 return (
-                  <div key={t.id} className="print-table-box">
+                  <div key={tb.id} className="print-table-box">
                     <div className="print-table-head">
-                      {t.label || t.id} · {t.zone} ({seated.length}/{t.capacity})
+                      <span>
+                        {tb.label || tb.id} · {tb.zone}
+                        {tb.accessible ? " · Wheelchair Aisle" : ""}
+                      </span>
+                      <span>
+                        {seated.length}/{tb.capacity}
+                      </span>
                     </div>
-                    <div>{seated.map((g) => g.name).join(", ") || "Empty"}</div>
+                    {seated.length === 0 ? (
+                      <div>Empty</div>
+                    ) : (
+                      <ol className="print-guest-list">
+                        {seated.map((g) => (
+                          <li key={g.id}>
+                            {g.name} ({g.diet ?? "veg"}
+                            {isElderGuest(g) ? ", Elder" : ""}
+                            {g.wheelchair ? ", WC" : ""}
+                            {frozenIds.has(g.id) ? ", Locked" : ""})
+                          </li>
+                        ))}
+                      </ol>
+                    )}
                   </div>
                 );
               })}
@@ -1474,21 +2310,181 @@ export default function App() {
       </main>
 
       <footer className="app-footer">
-        <span>Deterministic simulated annealing · Zero LLM hallucination · Every seat explainable</span>
+        <span className="aws-footer-badge">
+          Built on AWS: Amplify · Step Functions · Lambda · DynamoDB · ap-south-1
+        </span>
         <span className="tabular">
           {eventData ? `Event: ${eventData.event_id}` : ""}
           {version ? ` · Plan v${version}` : ""}
         </span>
       </footer>
 
-      <LateRsvpModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onSubmit={handleRepairSubmit}
-        lateDemoGuests={eventData?.late_rsvp_demo ?? []}
-        frozenCount={frozenIds.size}
-        loading={loadingRepair}
-      />
+      {/* Lazy-loaded modals & overlays */}
+      <Suspense fallback={null}>
+        {welcomeModalOpen && (
+          <WelcomeScreen
+            open={welcomeModalOpen}
+            lang={lang}
+            busy={busy}
+            onTryDemo={() => {
+              setWelcomeModalOpen(false);
+              setWelcomeBannerDismissed(true);
+              void handleLoadScenario("baseline", true);
+            }}
+            onStartCustom={() => {
+              setWelcomeModalOpen(false);
+              setWizardOpen(true);
+            }}
+            onDismiss={() => setWelcomeModalOpen(false)}
+          />
+        )}
+
+        {wizardOpen && eventData && (
+          <SetupWizard
+            open={wizardOpen}
+            lang={lang}
+            initialGuests={eventData.guests}
+            initialTables={eventData.tables}
+            initialVenue={eventData.venue}
+            busy={loadingCustom || loadingSolve}
+            onClose={() => setWizardOpen(false)}
+            onOpenImport={() => setImportOpen(true)}
+            onOpenGuestManager={() => setManagerOpen(true)}
+            onFinishAndSolve={(payload) =>
+              void handleSaveCustomEvent(
+                { name: eventData.name || "My Shaadi Hall", ...payload },
+                true,
+              )
+            }
+          />
+        )}
+
+        {importOpen && (
+          <GuestImportModal
+            open={importOpen}
+            lang={lang}
+            existingGuests={eventData?.guests ?? []}
+            onClose={() => setImportOpen(false)}
+            onImport={handleImportGuests}
+          />
+        )}
+
+        {managerOpen && (
+          <GuestManagerModal
+            open={managerOpen}
+            lang={lang}
+            guests={eventData?.guests ?? []}
+            onClose={() => setManagerOpen(false)}
+            onAddGuest={handleAddGuest}
+            onUpdateGuest={handleUpdateGuest}
+            onDeleteGuest={handleDeleteGuest}
+            onToggleKeepApart={handleToggleKeepApart}
+          />
+        )}
+
+        {modalOpen && (
+          <LateRsvpModal
+            open={modalOpen}
+            onClose={() => setModalOpen(false)}
+            onSubmit={handleRepairSubmit}
+            lateDemoGuests={eventData?.late_rsvp_demo ?? []}
+            frozenCount={frozenIds.size}
+            loading={loadingRepair}
+            lang={lang}
+            existingGuests={eventData?.guests}
+            tables={eventData?.tables}
+            assignment={activeAssignment}
+            frozenIds={frozenIds}
+          />
+        )}
+
+        {placeCardsOpen && eventData && (
+          <PlaceCardsPreviewModal
+            open={placeCardsOpen}
+            lang={lang}
+            tables={eventData.tables}
+            guests={eventData.guests}
+            assignment={activeAssignment}
+            eventName={eventData.name}
+            onClose={() => setPlaceCardsOpen(false)}
+            onPrint={() => {
+              setPlaceCardsOpen(false);
+              window.setTimeout(() => handlePrint(), 120);
+            }}
+          />
+        )}
+
+        {confirmKind !== null && (
+          <ConfirmDialog
+            open={confirmKind !== null}
+            lang={lang}
+            title={t(lang, confirmKind === "clearGuests" ? "confirm.clearGuestsTitle" : "confirm.resetTitle")}
+            message={t(lang, confirmKind === "clearGuests" ? "confirm.clearGuestsMsg" : "confirm.resetMsg")}
+            confirmLabel={t(lang, confirmKind === "clearGuests" ? "confirm.clearGuestsConfirm" : "confirm.resetConfirm")}
+            cancelLabel={t(lang, "actions.cancel")}
+            destructive
+            onCancel={() => setConfirmKind(null)}
+            onConfirm={() => {
+              const kind = confirmKind;
+              setConfirmKind(null);
+              if (kind === "reset") {
+                setEventIdInUrl(null);
+                setWelcomeBannerDismissed(false);
+                void handleLoadScenario("baseline", false);
+                pushToast(t(lang, "toast.planReset"), "info");
+              } else if (kind === "clearGuests") {
+                mutateGuestsLocally(() => []);
+                setPlans({});
+                setFeasible(null);
+              }
+            }}
+          />
+        )}
+
+        {tourOpen && (
+          <GuidedTour
+            open={tourOpen}
+            lang={lang}
+            step={tourStep}
+            onStepChange={setTourStep}
+            onClose={() => setTourOpen(false)}
+          />
+        )}
+
+        {storyActive && (
+          <DemoStoryBar
+            active={storyActive}
+            paused={storyPaused}
+            stepIndex={storyStepIdx}
+            totalSteps={DEMO_STORY_STEPS.length}
+            caption={t(lang, DEMO_STORY_STEPS[storyStepIdx].captionKey)}
+            lang={lang}
+            onTogglePause={() => setStoryPaused((p) => !p)}
+            onPrev={() => {
+              const prev = Math.max(0, storyStepIdx - 1);
+              storyActionRanRef.current = -1;
+              setStoryStepIdx(prev);
+            }}
+            onNext={() => {
+              if (storyStepIdx >= DEMO_STORY_STEPS.length - 1) {
+                setStoryActive(false);
+                setStoryStepIdx(0);
+                storyActionRanRef.current = -1;
+              } else {
+                storyActionRanRef.current = -1;
+                setStoryStepIdx((s) => s + 1);
+              }
+            }}
+            onSkip={() => {
+              setStoryActive(false);
+              setStoryStepIdx(0);
+              storyActionRanRef.current = -1;
+            }}
+          />
+        )}
+      </Suspense>
+
+      <ToastHost toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

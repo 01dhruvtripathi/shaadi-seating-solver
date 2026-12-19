@@ -46,7 +46,7 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     current_assignment = event.get("current_assignment")
     frozen_ids = event.get("frozen_ids") or None
     move_penalty = event.get("move_penalty")
-    repair_mode = mode == "repair"
+    repair_mode = (mode == "repair") or bool(frozen_ids and current_assignment)
 
     compact_map = solve_all_flavors(
         guests=guests,

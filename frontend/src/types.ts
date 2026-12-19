@@ -246,6 +246,10 @@ export interface FloorPlanProps {
   searchMatchIds?: Set<string>;
   onSelectGuest: (guestId: string) => void;
   onSelectTable: (tableId: string) => void;
+  onMoveGuest?: (guestId: string, targetTableId: string) => void;
+  moveModeGuestId?: string | null;
+  onHoverTable?: (tableId: string | null) => void;
+  onCancelMoveMode?: () => void;
 }
 
 export interface WhyHerePanelProps {
@@ -266,6 +270,24 @@ export interface LateRsvpModalProps {
   lateDemoGuests: Guest[];
   frozenCount: number;
   loading: boolean;
+  lang?: "en" | "hi";
+  existingGuests?: Guest[];
+  tables?: Table[];
+  assignment?: Record<string, string>;
+  frozenIds?: Set<string>;
+}
+
+export interface CreateCustomEventPayload {
+  name: string;
+  venue?: Venue;
+  tables?: Table[];
+  guests: Guest[];
+  late_rsvp_demo?: Guest[];
+}
+
+export interface CreateCustomEventResponse extends EventResponse {
+  share_path: string;
+  request_id?: string;
 }
 
 export interface ConflictPanelProps {
