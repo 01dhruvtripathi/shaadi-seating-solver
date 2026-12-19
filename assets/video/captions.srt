@@ -56,6 +56,6 @@ measured stage timings.
 
 8
 00:02:40,000 --> 00:02:50,000
-Eighty-six passing tests, exact Python-to-browser rule parity, and
+Ninety passing tests, exact Python-to-browser rule parity, and
 zero serious accessibility issues. Try Shaadi Seating Solver at
 <LIVE_AMPLIFY_URL> — keeping every family warm and happily seated.

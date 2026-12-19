@@ -268,6 +268,8 @@ export default function App() {
   const [loadingSeed, setLoadingSeed] = useState(false);
   const [loadingSolve, setLoadingSolve] = useState(false);
   const [loadingRepair, setLoadingRepair] = useState(false);
+  const guestsDirtyRef = useRef(false);
+  const seedInFlightRef = useRef(false);
   const [loadingCustom, setLoadingCustom] = useState(false);
   const [solveTimerSec, setSolveTimerSec] = useState(0);
   const [errorBanner, setErrorBanner] = useState<{ message: string; detail?: string } | null>(null);
@@ -414,10 +416,14 @@ export default function App() {
     let eldersNeutral = 0;
     let eldersDraughty = 0;
     let wcOk = 0;
+    let seatedGuests = 0;
     const usedTables = new Set<string>();
     for (const g of guests) {
       const tid = activeAssignment[g.id];
-      if (tid) usedTables.add(tid);
+      if (tid) {
+        seatedGuests += 1;
+        usedTables.add(tid);
+      }
     }
     for (const e of elders) {
       const tid = activeAssignment[e.id];
@@ -437,6 +443,7 @@ export default function App() {
     const lateCount = guests.filter((g) => Boolean(g.is_late_rsvp) || newGuestIds.has(g.id)).length;
     return {
       totalGuests: guests.length,
+      seatedGuests,
       totalElders: elders.length,
       wheelchairCount: wheelchairs.length,
       eldersWarm,
@@ -750,6 +757,7 @@ export default function App() {
 
   const handleLoadScenario = useCallback(
     async (targetScenario: Scenario, autoSolveAfter = false) => {
+      if (seedInFlightRef.current) return;
       if (isOfflineSample) {
         try {
           const sample = await ensureOfflineBundle();
@@ -761,6 +769,8 @@ export default function App() {
         }
         return;
       }
+      seedInFlightRef.current = true;
+      guestsDirtyRef.current = false;
       setErrorBanner(null);
       setInfoBanner(null);
       setMoveWarnings([]);
@@ -841,6 +851,7 @@ export default function App() {
         lastFailedActionRef.current = { kind: "seed", scenario: targetScenario, autoSolveAfter };
         setErrorBanner(formatApiErrorMessage(err, "errors.generic"));
       } finally {
+        seedInFlightRef.current = false;
         if (mountedRef.current) setLoadingSeed(false);
       }
     },
@@ -872,6 +883,7 @@ export default function App() {
     }
     setHealthState({ status: "online", latencyMs: res.latencyMs });
     setIsOfflineSample(false);
+    guestsDirtyRef.current = false;
     setErrorBanner(null);
     setInfoBanner(null);
     setLoadingSeed(true);
@@ -1072,6 +1084,30 @@ export default function App() {
       }
     }
 
+    if (guestsDirtyRef.current && eventData) {
+      setLoadingCustom(true);
+      try {
+        const created = await createCustomEvent({
+          name: eventData.name,
+          venue: eventData.venue,
+          tables: eventData.tables,
+          guests: eventData.guests,
+          late_rsvp_demo: eventData.late_rsvp_demo ?? [],
+        });
+        if (!mountedRef.current) return;
+        guestsDirtyRef.current = false;
+        setEventData(created);
+        setEventIdInUrl(created.event_id);
+        targetEventId = created.event_id;
+      } catch (err) {
+        if (!mountedRef.current) return;
+        setErrorBanner(formatApiErrorMessage(err, "errors.createEventFailed"));
+        return;
+      } finally {
+        if (mountedRef.current) setLoadingCustom(false);
+      }
+    }
+
     await handleSolveForEvent(targetEventId);
   }, [
     isOfflineSample,
@@ -1105,6 +1141,7 @@ export default function App() {
           late_rsvp_demo: eventData?.late_rsvp_demo ?? [],
         });
         if (!mountedRef.current) return;
+        guestsDirtyRef.current = false;
         setEventData(created);
         setPlans({});
         setVersion(null);
@@ -1383,6 +1420,7 @@ export default function App() {
 
   // GuestManager callbacks (keep local state in sync; persist via POST /events when edited)
   const mutateGuestsLocally = useCallback((updater: (prev: Guest[]) => Guest[]) => {
+    guestsDirtyRef.current = true;
     setEventData((prev) => (prev ? { ...prev, guests: updater(prev.guests) } : prev));
   }, []);
 
@@ -2278,12 +2316,16 @@ export default function App() {
                 <AlertTriangle size={18} color="#5C1A2A" aria-hidden="true" style={{ flexShrink: 0 }} />
               )}
               <span>
-                {t(lang, "summary.line", {
-                  total: derivedStats.totalGuests,
-                  broken: activePlan.hard_violations,
-                  warmElders: derivedStats.eldersWarm,
-                  wcOk: derivedStats.wcOk,
-                })}
+                {derivedStats.seatedGuests < derivedStats.totalGuests
+                  ? lang === "hi"
+                    ? `${derivedStats.totalGuests} में से ${derivedStats.seatedGuests} मेहमान बैठे हैं। ${activePlan.hard_violations} नियम टूटे। दोबारा बैठाने के लिए हल करें।`
+                    : `${derivedStats.seatedGuests} of ${derivedStats.totalGuests} guests seated (${derivedStats.totalGuests - derivedStats.seatedGuests} waiting — click Solve Seating). ${activePlan.hard_violations} rules broken.`
+                  : t(lang, "summary.line", {
+                      total: derivedStats.totalGuests,
+                      broken: activePlan.hard_violations,
+                      warmElders: derivedStats.eldersWarm,
+                      wcOk: derivedStats.wcOk,
+                    })}
               </span>
             </div>
             <div className="summary-chips">

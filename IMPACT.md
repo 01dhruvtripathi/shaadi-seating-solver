@@ -17,7 +17,7 @@ This document focuses on concrete wedding-day problems from the project brief an
 - Treats wheelchair aisle access, minor guardians, feud separation, and frozen printed cards as **hard rules** (`0` violations on feasible layouts).
 - Lets families click **`Why here?`** on any guest to read plain-language reasons and view dashed feud arcs separating rival uncles.
 - Repairs late RSVPs around locked cards: adding the 5-guest Kulkarni family moves only **`4` guests** (`0` frozen moved), keeping the entire family together at warm table **`T28`**.
-- Supports **English and हिंदी** (`256/256` translated keys) while leaving guest names untouched so grandparents and relatives can read the chart directly.
+- Supports **English and हिंदी** (`269/269` translated keys) while leaving guest names untouched so grandparents and relatives can read the chart directly.
 
 ---
 

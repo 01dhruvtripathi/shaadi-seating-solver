@@ -123,7 +123,7 @@ All steps below require **human AWS credentials, browser OAuth, account verifica
   git ls-files | grep -E '(\.env$|samconfig\.toml$|dist_src/|\.pem$|\.key$)' || echo "Clean"
   ```
 - [ ] **Paste & attach per [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md):**
-  - Paste **Main Writeup** (`517` words `< 600`) and **Short Bullet Version** (`103` words `< 120`) from [`WRITEUP.md`](WRITEUP.md)
+  - Paste **Main Writeup** (`536` words `< 600`) and **Short Bullet Version** (`103` words `< 120`) from [`WRITEUP.md`](WRITEUP.md)
   - Fill `<AMPLIFY_URL_AFTER_DEPLOY>`, `<AMPLIFY_URL_AFTER_DEPLOY>#judge`, `<DEMO_VIDEO_URL_AFTER_RECORDING>`, and public GitHub URL
   - Attach **`assets/cover-1280x720.png`**, **`assets/architecture.svg`**, **`assets/desktop.png`**, **`assets/mobile.png`**, and your **Step Functions Console screenshot**
 - [ ] **Submit before Sunday Dec 20, 2026, 10:00 PM IST (22:00 IST)** and save the confirmation screenshot.

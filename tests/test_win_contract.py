@@ -386,3 +386,33 @@ def test_template_w2_w5_resources_iam_and_lint() -> None:
     )
     assert sam_proc.returncode == 0, f"sam validate --lint failed:\n{sam_proc.stdout}\n{sam_proc.stderr}"
     assert "is a valid SAM Template" in (sam_proc.stdout + sam_proc.stderr)
+
+
+def test_non_finite_json_constants_rejected_400() -> None:
+    """Audit S2 regression: NaN/Infinity/-Infinity JSON constants must return 400, never 500."""
+    from lambdas.common import InMemoryTable
+
+    ddb = InMemoryTable()
+    bad_bodies = [
+        ("POST", "/events", '{"name":"T","venue":{"width_m":NaN,"height_m":18,"aisle_x_min":10,"aisle_x_max":14,"fixtures":[]},"guests":[{"id":"G1","name":"A","family_id":"F1","age":30}]}'),
+        ("POST", "/events", '{"name":"T","venue":{"width_m":24,"height_m":18,"aisle_x_min":10,"aisle_x_max":14,"fixtures":[{"id":"H1","type":"heater","x":Infinity,"y":5}]},"guests":[{"id":"G1","name":"A","family_id":"F1","age":30}]}'),
+        ("POST", "/repair", '{"event_id":"demo-baseline","new_guests":[{"id":"N1","name":"N","family_id":"FN","age":30}],"move_penalty":NaN}'),
+        ("POST", "/repair", '{"event_id":"demo-baseline","new_guests":[{"id":"N1","name":"N","family_id":"FN","age":30}],"move_penalty":Infinity}'),
+        ("POST", "/repair", '{"event_id":"demo-baseline","new_guests":[{"id":"N1","name":"N","family_id":"FN","age":30}],"move_penalty":-Infinity}'),
+    ]
+    for method, path, raw_body in bad_bodies:
+        resp = api_handler.handler(
+            {
+                "version": "2.0",
+                "rawPath": path,
+                "headers": {"content-type": "application/json", "origin": "http://localhost:4173"},
+                "requestContext": {"http": {"method": method, "path": path}},
+                "body": raw_body,
+            },
+            table=ddb,
+        )
+        assert resp["statusCode"] == 400, f"Expected 400 for {path} {raw_body}, got {resp}"
+        payload = json.loads(resp["body"])
+        assert payload["code"] == "BAD_REQUEST"
+        assert "Non-finite" in payload["message"]
+        assert "Traceback" not in resp["body"]
