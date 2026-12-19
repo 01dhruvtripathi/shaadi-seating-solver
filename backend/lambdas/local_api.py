@@ -30,7 +30,13 @@ for _p in (str(_REPO_ROOT), str(_BACKEND_DIR)):
         sys.path.insert(0, _p)
 
 from lambdas import api_handler, explain_conflict, pick_best, save_plan, solve_worker, validate
-from lambdas.common import ApiError, InMemoryTable, json_byte_size, log_json
+from lambdas.common import (
+    ApiError,
+    InMemoryTable,
+    MAX_HTTP_BODY_BYTES,
+    json_byte_size,
+    log_json,
+)
 
 LOCAL_STATE_MACHINE_ARN = "arn:aws:states:ap-south-1:000000000000:stateMachine:shaadi-local"
 
@@ -57,11 +63,15 @@ class LocalStateMachine:
     ) -> dict[str, Any]:
         exec_arn = f"{stateMachineArn.replace(':stateMachine:', ':express:')}:{name}"
         request_id = name[-12:] if len(name) >= 12 else uuid.uuid4().hex[:12]
-        ctx = _LocalContext(request_id)
-
+        raw_req_id: str | None = None
         try:
             raw_input = json.loads(input) if isinstance(input, str) else dict(input)
+            raw_req_id = raw_input.get("request_id")
+            if raw_req_id:
+                request_id = str(raw_req_id)
+            ctx = _LocalContext(request_id)
             raw_input["execution_arn"] = exec_arn
+            raw_input["request_id"] = request_id
             in_bytes = json_byte_size(raw_input)
 
             # 1. CheckMode -> ValidateSolve / ValidateRepair
@@ -70,10 +80,12 @@ class LocalStateMachine:
 
             # 2. SolveMap (MaxConcurrency: 5)
             seeds: list[int] = validated["seeds"]
+            request_id = validated["meta"]["request_id"]
             map_items = [
                 {
                     "mode": validated["mode"],
                     "event_id": validated["event_id"],
+                    "request_id": request_id,
                     "seed": seed,
                     "solve_budget_sec": validated["solve_budget_sec"],
                     "venue": validated["venue"],
@@ -182,8 +194,36 @@ def create_server(
         def _dispatch(self) -> None:
             parsed = urlsplit(self.path)
             qs = {k: v[0] for k, v in parse_qs(parsed.query).items() if v}
-            content_len = int(self.headers.get("Content-Length") or 0)
-            raw_body = self.rfile.read(content_len).decode("utf-8") if content_len > 0 else ""
+            raw_cl = self.headers.get("Content-Length")
+            try:
+                content_len = int(raw_cl) if raw_cl not in (None, "") else 0
+            except ValueError:
+                content_len = -1
+            if content_len < 0:
+                body_bytes = json.dumps(
+                    {
+                        "error": "Invalid Content-Length header",
+                        "code": "BAD_REQUEST",
+                        "message": "Invalid Content-Length header",
+                        "request_id": uuid.uuid4().hex[:12],
+                    },
+                    separators=(",", ":"),
+                ).encode("utf-8")
+                self.send_response(400)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body_bytes)))
+                self.end_headers()
+                self.wfile.write(body_bytes)
+                return
+
+            max_read = MAX_HTTP_BODY_BYTES + 1024
+            if content_len > max_read:
+                raw_body = "x" * (MAX_HTTP_BODY_BYTES + 1)
+                self.rfile.read(min(content_len, 4096))
+            elif content_len > 0:
+                raw_body = self.rfile.read(content_len).decode("utf-8", errors="replace")
+            else:
+                raw_body = ""
 
             event = {
                 "requestContext": {

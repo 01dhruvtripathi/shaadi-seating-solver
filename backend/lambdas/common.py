@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import datetime as _dt
 import decimal
+import hashlib
 import json
 import logging
 import math
@@ -26,8 +27,19 @@ from solver.models import FLAVORS, Guest, Table, Venue
 
 EVENT_META_SK = "event#meta"
 MAX_SOLVE_BUDGET_SEC = 9.0
+MAX_HTTP_BODY_BYTES = 262_144  # 256 KB
+MAX_GUESTS_PER_EVENT = 1000
+DEFAULT_ALLOWED_ORIGINS = "http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173"
 DEFAULT_SEEDS: list[int] = list(DEFAULT_CONFIG.seeds)
 DEFAULT_REGION = "ap-south-1"
+
+_THROTTLE_ERROR_CODES = frozenset({
+    "Throttling",
+    "ThrottlingException",
+    "TooManyRequestsException",
+    "ProvisionedThroughputExceededException",
+    "RequestLimitExceeded",
+})
 
 _SAFE_LOG_LEVELS = {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}
 _SECRET_KEY_SUBSTRINGS = ("secret", "token", "password", "credential", "authorization", "key_id")
@@ -64,6 +76,56 @@ class NotFoundError(ApiError):
 
     def __init__(self, message: str, code: str = "NOT_FOUND") -> None:
         super().__init__(404, code, message)
+
+
+class ConflictError(ApiError):
+    """HTTP 409 conflict error (e.g., concurrent version bump)."""
+
+    def __init__(self, message: str, code: str = "VERSION_CONFLICT") -> None:
+        super().__init__(409, code, message)
+
+
+class ThrottledError(ApiError):
+    """HTTP 429 rate-limit / throttling error."""
+
+    def __init__(self, message: str = "Rate limit exceeded; please retry shortly", code: str = "THROTTLED") -> None:
+        super().__init__(429, code, message)
+
+
+class ConditionalCheckFailedException(Exception):
+    """boto3 ClientError-compatible exception for InMemoryTable conditions."""
+
+    def __init__(self, message: str = "The conditional request failed") -> None:
+        super().__init__(message)
+        self.response = {
+            "Error": {
+                "Code": "ConditionalCheckFailedException",
+                "Message": message,
+            }
+        }
+
+
+def aws_error_code(exc: BaseException) -> str | None:
+    """Extract AWS ClientError code without importing botocore."""
+    resp = getattr(exc, "response", None)
+    if isinstance(resp, dict):
+        err = resp.get("Error")
+        if isinstance(err, dict) and err.get("Code"):
+            return str(err["Code"])
+    name = type(exc).__name__
+    if name in _THROTTLE_ERROR_CODES or name == "ConditionalCheckFailedException":
+        return name
+    return None
+
+
+def is_conditional_check_failed(exc: BaseException) -> bool:
+    """Return True if exc represents DynamoDB ConditionalCheckFailedException."""
+    return aws_error_code(exc) == "ConditionalCheckFailedException"
+
+
+def is_throttling_error(exc: BaseException) -> bool:
+    """Return True if exc represents an AWS throttling/rate-limit error."""
+    return aws_error_code(exc) in _THROTTLE_ERROR_CODES
 
 
 def _sanitize_extra(extra: dict[str, Any] | None) -> dict[str, Any]:
@@ -232,12 +294,31 @@ class InMemoryTable:
         self._lock = threading.RLock()
         self._items: dict[tuple[str, str], dict[str, Any]] = {}
 
-    def put_item(self, Item: dict[str, Any]) -> dict[str, Any]:
+    def put_item(
+        self,
+        Item: dict[str, Any],
+        ConditionExpression: str | None = None,
+        **kwargs: Any,
+    ) -> dict[str, Any]:
+        _ = kwargs
         if "PK" not in Item or "SK" not in Item:
             raise ValueError("Item must contain 'PK' and 'SK'")
         stored = to_ddb(Item)
         key = (str(stored["PK"]), str(stored["SK"]))
         with self._lock:
+            if ConditionExpression is not None:
+                norm = re.sub(r"\s+", " ", ConditionExpression.strip()).lower()
+                if norm == "attribute_not_exists(pk) and attribute_not_exists(sk)":
+                    if key in self._items:
+                        raise ConditionalCheckFailedException()
+                elif norm == "attribute_not_exists(pk)":
+                    if any(pk == key[0] for pk, _ in self._items):
+                        raise ConditionalCheckFailedException()
+                elif norm == "attribute_not_exists(sk)":
+                    if key in self._items:
+                        raise ConditionalCheckFailedException()
+                else:
+                    raise ValueError(f"Unsupported ConditionExpression: {ConditionExpression!r}")
             self._items[key] = copy.deepcopy(stored)
         return {}
 
@@ -342,25 +423,147 @@ def get_sfn_client() -> Any:
     return boto3.client("stepfunctions", region_name=region)
 
 
-def cors_headers() -> dict[str, str]:
-    """Return CORS + JSON headers for HTTP API v2 responses."""
-    origin = os.environ.get("ALLOWED_ORIGIN", "*")
-    return {
+def get_allowed_origins() -> tuple[str, ...]:
+    """Return strict CORS origin allowlist (never allows wildcard '*')."""
+    raw = os.environ.get("ALLOWED_ORIGINS")
+    if raw is None or not raw.strip():
+        fallback = os.environ.get("ALLOWED_ORIGIN", "")
+        raw = fallback if (fallback.strip() and fallback.strip() != "*") else DEFAULT_ALLOWED_ORIGINS
+    out: list[str] = []
+    for part in raw.split(","):
+        origin = part.strip().rstrip("/")
+        if origin and origin != "*" and origin not in out:
+            out.append(origin)
+    return tuple(out)
+
+
+def extract_origin(event: dict[str, Any]) -> str | None:
+    """Case-insensitively extract the Origin header from an HTTP API v2 event."""
+    headers = event.get("headers") or {}
+    if not isinstance(headers, dict):
+        return None
+    for k, v in headers.items():
+        if str(k).lower() == "origin" and isinstance(v, str) and v.strip():
+            return v.strip().rstrip("/")
+    return None
+
+
+def cors_headers(
+    request_origin: str | None = None,
+    *,
+    request_id: str | None = None,
+) -> dict[str, str]:
+    """Return strict CORS + JSON headers; never emits Access-Control-Allow-Origin: *."""
+    headers: dict[str, str] = {
         "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": origin,
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type",
+        "Access-Control-Allow-Headers": "Content-Type,X-Request-Id",
+        "Vary": "Origin",
     }
+    if request_origin:
+        norm = request_origin.strip().rstrip("/")
+        if norm and norm != "*" and norm in get_allowed_origins():
+            headers["Access-Control-Allow-Origin"] = norm
+    if request_id:
+        headers["X-Request-Id"] = str(request_id)
+    return headers
 
 
-def http_response(status_code: int, body: dict[str, Any] | None) -> dict[str, Any]:
+def http_response(
+    status_code: int,
+    body: dict[str, Any] | None,
+    *,
+    request_origin: str | None = None,
+    request_id: str | None = None,
+) -> dict[str, Any]:
     """Build an API Gateway HTTP API v2 response dict."""
     return {
         "statusCode": status_code,
-        "headers": cors_headers(),
+        "headers": cors_headers(request_origin, request_id=request_id),
         "body": json.dumps(body if body is not None else {}, separators=(",", ":")),
         "isBase64Encoded": False,
     }
+
+
+def canonical_seed_hash(payload: dict[str, Any]) -> str:
+    """Compute deterministic SHA-256 hash of demo seed payload for idempotency."""
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def validate_event_rules(
+    venue: Venue,
+    tables: list[Table],
+    guests: list[Guest],
+    *,
+    current_assignment: dict[str, str] | None = None,
+    max_guests: int = MAX_GUESTS_PER_EVENT,
+) -> None:
+    """Validate structural invariants shared by api_handler and validate Lambda.
+
+    Raises BadRequestError (HTTP 400) for:
+    - Guest count > max_guests (1000)
+    - Duplicate guest, table, or fixture IDs
+    - Unknown table IDs in current_assignment
+    - Self-feuds or feuds referencing unknown guest IDs
+    - Families containing minors with zero adult guardians
+    """
+    if len(guests) > max_guests:
+        raise BadRequestError(
+            f"Guest count ({len(guests)}) exceeds maximum allowed ({max_guests})"
+        )
+
+    fixture_ids: set[str] = set()
+    for fx in venue.fixtures:
+        if fx.id in fixture_ids:
+            raise BadRequestError(f"Duplicate fixture ID: '{fx.id}'")
+        fixture_ids.add(fx.id)
+
+    table_ids: set[str] = set()
+    for t in tables:
+        if t.id in table_ids:
+            raise BadRequestError(f"Duplicate table ID: '{t.id}'")
+        table_ids.add(t.id)
+
+    guest_ids: set[str] = set()
+    for g in guests:
+        if g.id in guest_ids:
+            raise BadRequestError(f"Duplicate guest ID: '{g.id}'")
+        guest_ids.add(g.id)
+
+    for g in guests:
+        for fid in g.feud_ids:
+            if fid == g.id:
+                raise BadRequestError(f"Guest '{g.id}' cannot have a self-feud")
+            if fid not in guest_ids:
+                raise BadRequestError(
+                    f"Guest '{g.id}' references unknown feud guest ID '{fid}'"
+                )
+
+    fam_has_minor: set[str] = set()
+    fam_has_guardian: set[str] = set()
+    for g in guests:
+        is_min = g.is_minor or g.age < 18
+        if is_min:
+            fam_has_minor.add(g.family_id)
+        elif g.can_be_guardian:
+            fam_has_guardian.add(g.family_id)
+    unaccompanied = sorted(fam_has_minor - fam_has_guardian)
+    if unaccompanied:
+        raise BadRequestError(
+            f"Family '{unaccompanied[0]}' has minor guest(s) with zero adult guardians"
+        )
+
+    if current_assignment is not None:
+        if not isinstance(current_assignment, dict):
+            raise BadRequestError("Field 'current_assignment' must be a mapping")
+        for gid, tid in current_assignment.items():
+            if not isinstance(gid, str) or not isinstance(tid, str):
+                raise BadRequestError("current_assignment must map string guest IDs to string table IDs")
+            if tid not in table_ids:
+                raise BadRequestError(
+                    f"Unknown table ID '{tid}' in current_assignment for guest '{gid}'"
+                )
 
 
 def cap_budget_sec(requested: float | int | None, config: SolverConfig) -> float:

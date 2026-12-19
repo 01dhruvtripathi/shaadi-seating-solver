@@ -6,6 +6,7 @@ Pure Python stdlib only. Compatible with Python 3.10-3.12.
 from __future__ import annotations
 
 from collections.abc import Iterable
+from types import MappingProxyType
 from typing import Any
 
 from solver.config import DEFAULT_CONFIG, HardPenalties, SoftWeights, SolverConfig
@@ -14,35 +15,96 @@ from solver.models import CostBreakdown, Guest, Table, Venue, Violation
 ZONE_DRAUGHTY = 0
 ZONE_NEUTRAL = 1
 ZONE_WARM = 2
-_ZONE_TO_INT: dict[str, int] = {
+_ZONE_TO_INT = MappingProxyType({
     "draughty": ZONE_DRAUGHTY,
     "neutral": ZONE_NEUTRAL,
     "warm": ZONE_WARM,
-}
+})
 
 SIDE_BRIDE = 0
 SIDE_GROOM = 1
 SIDE_BOTH = 2
-_SIDE_TO_INT: dict[str, int] = {
+_SIDE_TO_INT = MappingProxyType({
     "bride": SIDE_BRIDE,
     "groom": SIDE_GROOM,
     "both": SIDE_BOTH,
-}
+})
 
 DIET_VEG = 0
 DIET_JAIN = 1
 DIET_NON_VEG = 2
-_DIET_TO_INT: dict[str, int] = {
+_DIET_TO_INT = MappingProxyType({
     "veg": DIET_VEG,
     "jain": DIET_JAIN,
     "non_veg": DIET_NON_VEG,
-}
+})
 
 _ELDER_PRIO_NORM = 75.0
+
+_FLAG_WC = 1
+_FLAG_ELDER = 2
+_FLAG_FEUD = 4
+_FLAG_LOCKED = 8
 
 
 class ProblemIndex:
     """Precomputed flat integer arrays for fast incremental seating evaluation."""
+
+    __slots__ = (
+        "guests",
+        "tables",
+        "venue",
+        "config",
+        "hard",
+        "max_wc_per_table",
+        "wc_extra_seats",
+        "n_guests",
+        "n_tables",
+        "guest_id_to_idx",
+        "table_id_to_idx",
+        "table_cap",
+        "table_accessible",
+        "table_near_aisle",
+        "table_zone",
+        "table_warmth",
+        "table_is_draughty",
+        "table_is_not_warm",
+        "max_warmth",
+        "table_cold_gap",
+        "family_ids",
+        "friend_ids",
+        "guest_family",
+        "guest_friend",
+        "guest_fam_base",
+        "guest_fr_base",
+        "guest_load",
+        "family_members",
+        "friend_members",
+        "n_families",
+        "n_friends",
+        "side",
+        "diet",
+        "is_elder",
+        "elder_priority",
+        "elder_norm_prio",
+        "is_wheelchair",
+        "is_minor",
+        "is_guardian",
+        "is_frozen",
+        "baseline_table",
+        "is_locked",
+        "family_has_frozen",
+        "feud_pairs",
+        "feud_adj",
+        "guest_special",
+        "elder_indices",
+        "wheelchair_indices",
+        "minor_indices",
+        "accessible_tables",
+        "non_draughty_tables",
+        "warm_tables",
+        "tables_by_warmth_desc",
+    )
 
     def __init__(
         self,
@@ -164,6 +226,11 @@ class ProblemIndex:
 
         self.guest_family: list[int] = guest_family
         self.guest_friend: list[int] = guest_friend
+        self.guest_fam_base: list[int] = [f * n_t for f in guest_family]
+        self.guest_fr_base: list[int] = [r * n_t if r >= 0 else -1 for r in guest_friend]
+        self.guest_load: list[int] = [
+            (1 + self.wc_extra_seats) if is_wheelchair[i] else 1 for i in range(n_g)
+        ]
         self.family_members: list[tuple[int, ...]] = [tuple(m) for m in fam_members_mut]
         self.friend_members: list[tuple[int, ...]] = [tuple(m) for m in friend_members_mut]
         self.n_families: int = len(self.family_ids)
@@ -209,6 +276,13 @@ class ProblemIndex:
             adj_mut[u].append(v)
             adj_mut[v].append(u)
         self.feud_adj: list[tuple[int, ...]] = [tuple(a) for a in adj_mut]
+        self.guest_special: list[int] = [
+            (_FLAG_WC if is_wheelchair[i] else 0)
+            | (_FLAG_ELDER if is_elder[i] else 0)
+            | (_FLAG_FEUD if adj_mut[i] else 0)
+            | (_FLAG_LOCKED if self.is_locked[i] else 0)
+            for i in range(n_g)
+        ]
 
         # Helpful precomputed index lists
         self.elder_indices: list[int] = [i for i in range(n_g) if is_elder[i]]
@@ -241,6 +315,83 @@ class SeatingState:
     - Atomic family move APIs (`delta_move_family` / `apply_move_family`) are blocked
       (no-op, returning 0.0) when `problem.family_has_frozen[fam_idx]` is True.
     """
+
+    __slots__ = (
+        "problem",
+        "weights",
+        "assignment",
+        "guest_count",
+        "wc_count",
+        "seat_load",
+        "guardian_count",
+        "minor_count",
+        "feud_pairs_at_table",
+        "elder_draughty_count",
+        "elder_miss_count",
+        "elder_warmth_cost",
+        "bride_count",
+        "groom_count",
+        "diet_counts_flat",
+        "diet_nz",
+        "family_table_counts",
+        "friend_table_counts",
+        "family_occupied",
+        "friend_occupied",
+        "moved_count",
+        "frozen_moved_count",
+        "total_cap_excess",
+        "total_feud_pairs",
+        "total_elder_draughty",
+        "total_wc_inacc",
+        "total_wc_over",
+        "total_minor_no_guard",
+        "total_family_split",
+        "total_elder_miss",
+        "total_elder_cold",
+        "total_side_imb",
+        "total_diet_split",
+        "total_friend_split",
+        "_table_cap",
+        "_table_accessible",
+        "_table_is_draughty",
+        "_table_is_not_warm",
+        "_table_cold_gap",
+        "_guest_fam",
+        "_guest_fr",
+        "_guest_fam_base",
+        "_guest_fr_base",
+        "_guest_load",
+        "_guest_special",
+        "_side",
+        "_diet",
+        "_is_elder",
+        "_elder_norm_prio",
+        "_is_wc",
+        "_is_minor",
+        "_is_guardian",
+        "_is_locked",
+        "_baseline_table",
+        "_feud_adj",
+        "_n_t",
+        "_max_wc",
+        "_h_cap",
+        "_h_feud",
+        "_h_elder_draughty",
+        "_h_wc_inacc",
+        "_h_wc_over",
+        "_h_minor_no_guard",
+        "_h_frozen_moved",
+        "_w_family_split",
+        "_w_elder_miss",
+        "_w_elder_cold",
+        "_w_side_imb",
+        "_w_diet_split",
+        "_w_friend_split",
+        "_w_move_penalty",
+        "hard_cost",
+        "soft_cost",
+        "total_cost",
+    )
 
     def __init__(
         self,
@@ -276,6 +427,7 @@ class SeatingState:
         bride_count = [0] * n_t
         groom_count = [0] * n_t
         diet_counts = [0] * (n_t * 3)
+        diet_nz = [0] * n_t
 
         family_table_counts = [0] * (n_f * n_t)
         friend_table_counts = [0] * (n_r * n_t)
@@ -369,6 +521,7 @@ class SeatingState:
         self.bride_count: list[int] = bride_count
         self.groom_count: list[int] = groom_count
         self.diet_counts_flat: list[int] = diet_counts
+        self.diet_nz: list[int] = diet_nz
         self.family_table_counts: list[int] = family_table_counts
         self.friend_table_counts: list[int] = friend_table_counts
         self.family_occupied: list[int] = family_occupied
@@ -411,9 +564,12 @@ class SeatingState:
             gr = groom_count[t]
             total_side_imb += b if b < gr else gr
             d_base = t * 3
-            dd = _distinct_diets(
-                diet_counts[d_base], diet_counts[d_base + 1], diet_counts[d_base + 2]
+            dd = (
+                (1 if diet_counts[d_base] > 0 else 0)
+                + (1 if diet_counts[d_base + 1] > 0 else 0)
+                + (1 if diet_counts[d_base + 2] > 0 else 0)
             )
+            diet_nz[t] = dd
             if dd > 1:
                 total_diet_split += dd - 1
 
@@ -440,6 +596,48 @@ class SeatingState:
         self.total_side_imb: int = total_side_imb
         self.total_diet_split: int = total_diet_split
         self.total_friend_split: int = total_friend_split
+
+        # Cached flat references for fast incremental delta/apply calls
+        self._table_cap: list[int] = problem.table_cap
+        self._table_accessible: list[bool] = problem.table_accessible
+        self._table_is_draughty: list[bool] = problem.table_is_draughty
+        self._table_is_not_warm: list[bool] = problem.table_is_not_warm
+        self._table_cold_gap: list[float] = problem.table_cold_gap
+        self._guest_fam: list[int] = problem.guest_family
+        self._guest_fr: list[int] = problem.guest_friend
+        self._guest_fam_base: list[int] = problem.guest_fam_base
+        self._guest_fr_base: list[int] = problem.guest_fr_base
+        self._guest_load: list[int] = problem.guest_load
+        self._guest_special: list[int] = problem.guest_special
+        self._side: list[int] = problem.side
+        self._diet: list[int] = problem.diet
+        self._is_elder: list[bool] = problem.is_elder
+        self._elder_norm_prio: list[float] = problem.elder_norm_prio
+        self._is_wc: list[bool] = problem.is_wheelchair
+        self._is_minor: list[bool] = problem.is_minor
+        self._is_guardian: list[bool] = problem.is_guardian
+        self._is_locked: list[bool] = problem.is_locked
+        self._baseline_table: list[int] = problem.baseline_table
+        self._feud_adj: list[tuple[int, ...]] = problem.feud_adj
+        self._n_t: int = n_t
+        self._max_wc: int = max_wc
+
+        h = problem.hard
+        self._h_cap: float = h.capacity
+        self._h_feud: float = h.feud
+        self._h_elder_draughty: float = h.elder_draughty
+        self._h_wc_inacc: float = h.wheelchair_inaccessible
+        self._h_wc_over: float = h.wheelchair_over_limit
+        self._h_minor_no_guard: float = h.minor_without_guardian
+        self._h_frozen_moved: float = h.frozen_moved
+
+        self._w_family_split: float = weights.family_split
+        self._w_elder_miss: float = weights.elder_warmth_miss
+        self._w_elder_cold: float = weights.elder_cold_rank
+        self._w_side_imb: float = weights.side_imbalance
+        self._w_diet_split: float = weights.diet_split
+        self._w_friend_split: float = weights.friend_split
+        self._w_move_penalty: float = weights.move_penalty
 
         self.hard_cost: float = 0.0
         self.soft_cost: float = 0.0
@@ -484,45 +682,21 @@ class SeatingState:
 
     def delta_move_guest(self, g: int, t_new: int) -> float:
         """Compute exact O(1) total cost delta of moving guest g to table t_new."""
-        t_old = self.assignment[g]
+        assignment = self.assignment
+        t_old = assignment[g]
         if t_old == t_new:
             return 0.0
 
-        p = self.problem
-        h = p.hard
-        w = self.weights
-        n_t = p.n_tables
-
         d_hard = 0.0
         d_soft = 0.0
+        flags = self._guest_special[g]
 
-        # Seat load & capacity & wheelchair
-        if p.is_wheelchair[g]:
-            load_delta = 1 + p.wc_extra_seats
-            max_wc = p.max_wc_per_table
-
-            old_wc = self.wc_count[t_old]
-            new_wc = self.wc_count[t_new]
-            d_inacc = 0
-            if not p.table_accessible[t_old]:
-                d_inacc -= 1
-            if not p.table_accessible[t_new]:
-                d_inacc += 1
-            if d_inacc:
-                d_hard += h.wheelchair_inaccessible * d_inacc
-
-            d_over = 0
-            if old_wc > max_wc:
-                d_over -= 1
-            if new_wc >= max_wc:
-                d_over += 1
-            if d_over:
-                d_hard += h.wheelchair_over_limit * d_over
-        else:
-            load_delta = 1
-
-        cap_old = p.table_cap[t_old]
-        old_load = self.seat_load[t_old]
+        # Seat load & capacity
+        load_delta = self._guest_load[g]
+        table_cap = self._table_cap
+        seat_load = self.seat_load
+        cap_old = table_cap[t_old]
+        old_load = seat_load[t_old]
         ov_old_before = old_load - cap_old
         if ov_old_before < 0:
             ov_old_before = 0
@@ -530,8 +704,8 @@ class SeatingState:
         if ov_old_after < 0:
             ov_old_after = 0
 
-        cap_new = p.table_cap[t_new]
-        new_load = self.seat_load[t_new]
+        cap_new = table_cap[t_new]
+        new_load = seat_load[t_new]
         ov_new_before = new_load - cap_new
         if ov_new_before < 0:
             ov_new_before = 0
@@ -541,199 +715,166 @@ class SeatingState:
 
         d_cap = (ov_old_after - ov_old_before) + (ov_new_after - ov_new_before)
         if d_cap:
-            d_hard += h.capacity * d_cap
+            d_hard += self._h_cap * d_cap
 
         # Minor / guardian
-        is_min = p.is_minor[g]
-        is_grd = p.is_guardian[g]
-        if is_min or is_grd:
-            om = self.minor_count[t_old]
-            og = self.guardian_count[t_old]
-            nm = self.minor_count[t_new]
-            ng = self.guardian_count[t_new]
-            before_mg = (om if (om > 0 and og == 0) else 0) + (
-                nm if (nm > 0 and ng == 0) else 0
-            )
-            if is_min:
-                om2, og2 = om - 1, og
-                nm2, ng2 = nm + 1, ng
-            else:
-                om2, og2 = om, og - 1
-                nm2, ng2 = nm, ng + 1
-            after_mg = (om2 if (om2 > 0 and og2 == 0) else 0) + (
-                nm2 if (nm2 > 0 and ng2 == 0) else 0
-            )
+        if self._is_minor[g]:
+            minor_c = self.minor_count
+            guard_c = self.guardian_count
+            om = minor_c[t_old]
+            og = guard_c[t_old]
+            nm = minor_c[t_new]
+            ng = guard_c[t_new]
+            before_mg = (om if og == 0 else 0) + (nm if (nm > 0 and ng == 0) else 0)
+            after_mg = ((om - 1) if (om > 1 and og == 0) else 0) + ((nm + 1) if ng == 0 else 0)
             d_mg = after_mg - before_mg
             if d_mg:
-                d_hard += h.minor_without_guardian * d_mg
+                d_hard += self._h_minor_no_guard * d_mg
+        elif self._is_guardian[g]:
+            minor_c = self.minor_count
+            om = minor_c[t_old]
+            nm = minor_c[t_new]
+            if om or nm:
+                guard_c = self.guardian_count
+                og = guard_c[t_old]
+                ng = guard_c[t_new]
+                d_mg = (om if (om > 0 and og == 1) else 0) - (nm if (nm > 0 and ng == 0) else 0)
+                if d_mg:
+                    d_hard += self._h_minor_no_guard * d_mg
 
-        # Feud pairs
-        f_adj = p.feud_adj[g]
-        if f_adj:
-            assignment = self.assignment
-            d_feud = 0
-            for opp in f_adj:
-                ot = assignment[opp]
-                if ot == t_old:
-                    d_feud -= 1
-                elif ot == t_new:
-                    d_feud += 1
-            if d_feud:
-                d_hard += h.feud * d_feud
+        # Special constraints (wheelchair, feud, elder, locked) skipped in one check for regular adults.
+        if flags:
+            if flags & _FLAG_WC:
+                max_wc = self._max_wc
+                wc_count = self.wc_count
+                acc = self._table_accessible
+                d_inacc = (0 if acc[t_old] else -1) + (0 if acc[t_new] else 1)
+                if d_inacc:
+                    d_hard += self._h_wc_inacc * d_inacc
+                d_over = (1 if wc_count[t_new] >= max_wc else 0) - (
+                    1 if wc_count[t_old] > max_wc else 0
+                )
+                if d_over:
+                    d_hard += self._h_wc_over * d_over
 
-        # Elder draughty / warmth
-        if p.is_elder[g]:
-            d_dr = (1 if p.table_is_draughty[t_new] else 0) - (
-                1 if p.table_is_draughty[t_old] else 0
-            )
-            if d_dr:
-                d_hard += h.elder_draughty * d_dr
-            d_miss = (1 if p.table_is_not_warm[t_new] else 0) - (
-                1 if p.table_is_not_warm[t_old] else 0
-            )
-            if d_miss:
-                d_soft += w.elder_warmth_miss * d_miss
-            d_cold = p.elder_norm_prio[g] * (
-                p.table_cold_gap[t_new] - p.table_cold_gap[t_old]
-            )
-            if d_cold != 0.0:
-                d_soft += w.elder_cold_rank * d_cold
+            if flags & _FLAG_FEUD:
+                d_feud = 0
+                for opp in self._feud_adj[g]:
+                    ot = assignment[opp]
+                    if ot == t_old:
+                        d_feud -= 1
+                    elif ot == t_new:
+                        d_feud += 1
+                if d_feud:
+                    d_hard += self._h_feud * d_feud
+
+            if flags & _FLAG_ELDER:
+                dr = self._table_is_draughty
+                d_dr = (1 if dr[t_new] else 0) - (1 if dr[t_old] else 0)
+                if d_dr:
+                    d_hard += self._h_elder_draughty * d_dr
+                nw = self._table_is_not_warm
+                d_miss = (1 if nw[t_new] else 0) - (1 if nw[t_old] else 0)
+                if d_miss:
+                    d_soft += self._w_elder_miss * d_miss
+                cg = self._table_cold_gap
+                d_cold = self._elder_norm_prio[g] * (cg[t_new] - cg[t_old])
+                if d_cold != 0.0:
+                    d_soft += self._w_elder_cold * d_cold
 
         # Side imbalance
-        s = p.side[g]
-        if s == SIDE_BRIDE:
-            ob, ogr = self.bride_count[t_old], self.groom_count[t_old]
-            nb, ngr = self.bride_count[t_new], self.groom_count[t_new]
+        s = self._side[g]
+        if s < SIDE_BOTH:
+            bc = self.bride_count
+            gc = self.groom_count
+            ob, ogr = bc[t_old], gc[t_old]
+            nb, ngr = bc[t_new], gc[t_new]
             before_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            ob2 = ob - 1
-            nb2 = nb + 1
-            after_si = (ob2 if ob2 < ogr else ogr) + (nb2 if nb2 < ngr else ngr)
-            d_si = after_si - before_si
+            if s == SIDE_BRIDE:
+                ob -= 1
+                nb += 1
+            else:
+                ogr -= 1
+                ngr += 1
+            d_si = ((ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)) - before_si
             if d_si:
-                d_soft += w.side_imbalance * d_si
-        elif s == SIDE_GROOM:
-            ob, ogr = self.bride_count[t_old], self.groom_count[t_old]
-            nb, ngr = self.bride_count[t_new], self.groom_count[t_new]
-            before_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            ogr2 = ogr - 1
-            ngr2 = ngr + 1
-            after_si = (ob if ob < ogr2 else ogr2) + (nb if nb < ngr2 else ngr2)
-            d_si = after_si - before_si
-            if d_si:
-                d_soft += w.side_imbalance * d_si
+                d_soft += self._w_side_imb * d_si
 
-        # Diet split
-        d_idx = p.diet[g]
+        # Diet split (O(1) via diet_nz)
+        d_idx = self._diet[g]
         dc = self.diet_counts_flat
-        old_d = dc[t_old * 3 + d_idx]
-        new_d = dc[t_new * 3 + d_idx]
+        diet_nz = self.diet_nz
         d_diet = 0
-        if old_d == 1:
-            # Losing this diet at t_old: if t_old still had >= 2 diets, split drops by 1.
-            ob_base = t_old * 3
-            if _distinct_diets(dc[ob_base], dc[ob_base + 1], dc[ob_base + 2]) > 1:
-                d_diet -= 1
-        if new_d == 0:
-            # Adding this diet at t_new: if t_new already had >= 1 diet, split rises by 1.
-            nb_base = t_new * 3
-            if _distinct_diets(dc[nb_base], dc[nb_base + 1], dc[nb_base + 2]) >= 1:
-                d_diet += 1
+        if dc[t_old * 3 + d_idx] == 1 and diet_nz[t_old] > 1:
+            d_diet = -1
+        if dc[t_new * 3 + d_idx] == 0 and diet_nz[t_new] >= 1:
+            d_diet += 1
         if d_diet:
-            d_soft += w.diet_split * d_diet
+            d_soft += self._w_diet_split * d_diet
 
         # Family split
-        f_idx = p.guest_family[g]
-        f_base = f_idx * n_t
+        f_base = self._guest_fam_base[g]
         ftc = self.family_table_counts
         d_fam = 0
         if ftc[f_base + t_old] == 1:
-            d_fam -= 1
+            d_fam = -1
         if ftc[f_base + t_new] == 0:
             d_fam += 1
         if d_fam:
-            d_soft += w.family_split * d_fam
+            d_soft += self._w_family_split * d_fam
 
         # Friend group split
-        r_idx = p.guest_friend[g]
-        if r_idx >= 0:
-            r_base = r_idx * n_t
+        r_base = self._guest_fr_base[g]
+        if r_base >= 0:
             rtc = self.friend_table_counts
             d_fr = 0
             if rtc[r_base + t_old] == 1:
-                d_fr -= 1
+                d_fr = -1
             if rtc[r_base + t_new] == 0:
                 d_fr += 1
             if d_fr:
-                d_soft += w.friend_split * d_fr
+                d_soft += self._w_friend_split * d_fr
 
         # Move penalty & frozen moved
-        bt = p.baseline_table[g]
+        bt = self._baseline_table[g]
         if bt >= 0:
-            d_mv = 0
             if t_old == bt:
-                d_mv = 1
+                d_soft += self._w_move_penalty
+                if flags & _FLAG_LOCKED:
+                    d_hard += self._h_frozen_moved
             elif t_new == bt:
-                d_mv = -1
-            if d_mv:
-                d_soft += w.move_penalty * d_mv
-                if p.is_locked[g]:
-                    d_hard += h.frozen_moved * d_mv
+                d_soft -= self._w_move_penalty
+                if flags & _FLAG_LOCKED:
+                    d_hard -= self._h_frozen_moved
 
         return d_hard + d_soft
 
     def apply_move_guest(self, g: int, t_new: int) -> float:
         """Apply moving guest g to table t_new in O(1) and return total cost delta."""
-        t_old = self.assignment[g]
+        assignment = self.assignment
+        t_old = assignment[g]
         if t_old == t_new:
             return 0.0
 
         prev_total = self.total_cost
-        p = self.problem
-        h = p.hard
-        w = self.weights
-        n_t = p.n_tables
-
-        self.assignment[g] = t_new
+        assignment[g] = t_new
 
         d_hard = 0.0
         d_soft = 0.0
+        flags = self._guest_special[g]
 
-        # Guest count & wheelchair & seat load
-        self.guest_count[t_old] -= 1
-        self.guest_count[t_new] += 1
+        # Guest count & seat load
+        guest_count = self.guest_count
+        guest_count[t_old] -= 1
+        guest_count[t_new] += 1
 
-        if p.is_wheelchair[g]:
-            load_delta = 1 + p.wc_extra_seats
-            max_wc = p.max_wc_per_table
-            old_wc_before = self.wc_count[t_old]
-            new_wc_before = self.wc_count[t_new]
-            self.wc_count[t_old] = old_wc_before - 1
-            self.wc_count[t_new] = new_wc_before + 1
-
-            d_inacc = 0
-            if not p.table_accessible[t_old]:
-                d_inacc -= 1
-            if not p.table_accessible[t_new]:
-                d_inacc += 1
-            if d_inacc:
-                self.total_wc_inacc += d_inacc
-                d_hard += h.wheelchair_inaccessible * d_inacc
-
-            d_over = 0
-            if old_wc_before > max_wc:
-                d_over -= 1
-            if new_wc_before >= max_wc:
-                d_over += 1
-            if d_over:
-                self.total_wc_over += d_over
-                d_hard += h.wheelchair_over_limit * d_over
-        else:
-            load_delta = 1
-
-        cap_old = p.table_cap[t_old]
-        old_load_before = self.seat_load[t_old]
+        load_delta = self._guest_load[g]
+        table_cap = self._table_cap
+        seat_load = self.seat_load
+        cap_old = table_cap[t_old]
+        old_load_before = seat_load[t_old]
         old_load_after = old_load_before - load_delta
-        self.seat_load[t_old] = old_load_after
+        seat_load[t_old] = old_load_after
         ov_old_before = old_load_before - cap_old
         if ov_old_before < 0:
             ov_old_before = 0
@@ -741,10 +882,10 @@ class SeatingState:
         if ov_old_after < 0:
             ov_old_after = 0
 
-        cap_new = p.table_cap[t_new]
-        new_load_before = self.seat_load[t_new]
+        cap_new = table_cap[t_new]
+        new_load_before = seat_load[t_new]
         new_load_after = new_load_before + load_delta
-        self.seat_load[t_new] = new_load_after
+        seat_load[t_new] = new_load_after
         ov_new_before = new_load_before - cap_new
         if ov_new_before < 0:
             ov_new_before = 0
@@ -755,191 +896,222 @@ class SeatingState:
         d_cap = (ov_old_after - ov_old_before) + (ov_new_after - ov_new_before)
         if d_cap:
             self.total_cap_excess += d_cap
-            d_hard += h.capacity * d_cap
+            d_hard += self._h_cap * d_cap
 
         # Minor / guardian
-        is_min = p.is_minor[g]
-        is_grd = p.is_guardian[g]
-        if is_min or is_grd:
-            om = self.minor_count[t_old]
-            og = self.guardian_count[t_old]
-            nm = self.minor_count[t_new]
-            ng = self.guardian_count[t_new]
-            before_mg = (om if (om > 0 and og == 0) else 0) + (
-                nm if (nm > 0 and ng == 0) else 0
-            )
-            if is_min:
-                om -= 1
-                nm += 1
-                self.minor_count[t_old] = om
-                self.minor_count[t_new] = nm
-            else:
-                og -= 1
-                ng += 1
-                self.guardian_count[t_old] = og
-                self.guardian_count[t_new] = ng
-            after_mg = (om if (om > 0 and og == 0) else 0) + (
-                nm if (nm > 0 and ng == 0) else 0
-            )
+        if self._is_minor[g]:
+            minor_c = self.minor_count
+            guard_c = self.guardian_count
+            om = minor_c[t_old]
+            og = guard_c[t_old]
+            nm = minor_c[t_new]
+            ng = guard_c[t_new]
+            minor_c[t_old] = om - 1
+            minor_c[t_new] = nm + 1
+            before_mg = (om if og == 0 else 0) + (nm if (nm > 0 and ng == 0) else 0)
+            after_mg = ((om - 1) if (om > 1 and og == 0) else 0) + ((nm + 1) if ng == 0 else 0)
             d_mg = after_mg - before_mg
             if d_mg:
                 self.total_minor_no_guard += d_mg
-                d_hard += h.minor_without_guardian * d_mg
+                d_hard += self._h_minor_no_guard * d_mg
+        elif self._is_guardian[g]:
+            guard_c = self.guardian_count
+            og = guard_c[t_old]
+            ng = guard_c[t_new]
+            guard_c[t_old] = og - 1
+            guard_c[t_new] = ng + 1
+            minor_c = self.minor_count
+            om = minor_c[t_old]
+            nm = minor_c[t_new]
+            if om or nm:
+                d_mg = (om if (om > 0 and og == 1) else 0) - (nm if (nm > 0 and ng == 0) else 0)
+                if d_mg:
+                    self.total_minor_no_guard += d_mg
+                    d_hard += self._h_minor_no_guard * d_mg
 
-        # Feud pairs
-        f_adj = p.feud_adj[g]
-        if f_adj:
-            assignment = self.assignment
-            old_f = 0
-            new_f = 0
-            for opp in f_adj:
-                ot = assignment[opp]
-                if ot == t_old:
-                    old_f += 1
-                elif ot == t_new:
-                    new_f += 1
-            if old_f:
-                self.feud_pairs_at_table[t_old] -= old_f
-            if new_f:
-                self.feud_pairs_at_table[t_new] += new_f
-            d_feud = new_f - old_f
-            if d_feud:
-                self.total_feud_pairs += d_feud
-                d_hard += h.feud * d_feud
+        if flags:
+            if flags & _FLAG_WC:
+                max_wc = self._max_wc
+                wc_count = self.wc_count
+                old_wc_before = wc_count[t_old]
+                new_wc_before = wc_count[t_new]
+                wc_count[t_old] = old_wc_before - 1
+                wc_count[t_new] = new_wc_before + 1
 
-        # Elder draughty / warmth
-        if p.is_elder[g]:
-            old_dr = 1 if p.table_is_draughty[t_old] else 0
-            new_dr = 1 if p.table_is_draughty[t_new] else 0
-            if old_dr:
-                self.elder_draughty_count[t_old] -= 1
-            if new_dr:
-                self.elder_draughty_count[t_new] += 1
-            d_dr = new_dr - old_dr
-            if d_dr:
-                self.total_elder_draughty += d_dr
-                d_hard += h.elder_draughty * d_dr
+                acc = self._table_accessible
+                d_inacc = (0 if acc[t_old] else -1) + (0 if acc[t_new] else 1)
+                if d_inacc:
+                    self.total_wc_inacc += d_inacc
+                    d_hard += self._h_wc_inacc * d_inacc
 
-            old_nw = 1 if p.table_is_not_warm[t_old] else 0
-            new_nw = 1 if p.table_is_not_warm[t_new] else 0
-            if old_nw:
-                self.elder_miss_count[t_old] -= 1
-            if new_nw:
-                self.elder_miss_count[t_new] += 1
-            d_miss = new_nw - old_nw
-            if d_miss:
-                self.total_elder_miss += d_miss
-                d_soft += w.elder_warmth_miss * d_miss
+                d_over = (1 if new_wc_before >= max_wc else 0) - (
+                    1 if old_wc_before > max_wc else 0
+                )
+                if d_over:
+                    self.total_wc_over += d_over
+                    d_hard += self._h_wc_over * d_over
 
-            np = p.elder_norm_prio[g]
-            c_old = np * p.table_cold_gap[t_old]
-            c_new = np * p.table_cold_gap[t_new]
-            self.elder_warmth_cost[t_old] -= c_old
-            self.elder_warmth_cost[t_new] += c_new
-            d_cold = c_new - c_old
-            self.total_elder_cold += d_cold
-            d_soft += w.elder_cold_rank * d_cold
+            if flags & _FLAG_FEUD:
+                old_f = 0
+                new_f = 0
+                for opp in self._feud_adj[g]:
+                    ot = assignment[opp]
+                    if ot == t_old:
+                        old_f += 1
+                    elif ot == t_new:
+                        new_f += 1
+                fpat = self.feud_pairs_at_table
+                if old_f:
+                    fpat[t_old] -= old_f
+                if new_f:
+                    fpat[t_new] += new_f
+                d_feud = new_f - old_f
+                if d_feud:
+                    self.total_feud_pairs += d_feud
+                    d_hard += self._h_feud * d_feud
+
+            if flags & _FLAG_ELDER:
+                dr = self._table_is_draughty
+                old_dr = dr[t_old]
+                new_dr = dr[t_new]
+                if old_dr != new_dr:
+                    edc = self.elder_draughty_count
+                    if old_dr:
+                        edc[t_old] -= 1
+                        self.total_elder_draughty -= 1
+                        d_hard -= self._h_elder_draughty
+                    else:
+                        edc[t_new] += 1
+                        self.total_elder_draughty += 1
+                        d_hard += self._h_elder_draughty
+
+                nw = self._table_is_not_warm
+                old_nw = nw[t_old]
+                new_nw = nw[t_new]
+                if old_nw != new_nw:
+                    emc = self.elder_miss_count
+                    if old_nw:
+                        emc[t_old] -= 1
+                        self.total_elder_miss -= 1
+                        d_soft -= self._w_elder_miss
+                    else:
+                        emc[t_new] += 1
+                        self.total_elder_miss += 1
+                        d_soft += self._w_elder_miss
+
+                np = self._elder_norm_prio[g]
+                cg = self._table_cold_gap
+                c_old = np * cg[t_old]
+                c_new = np * cg[t_new]
+                ewc = self.elder_warmth_cost
+                ewc[t_old] -= c_old
+                ewc[t_new] += c_new
+                d_cold = c_new - c_old
+                self.total_elder_cold += d_cold
+                d_soft += self._w_elder_cold * d_cold
 
         # Side imbalance
-        s = p.side[g]
-        if s == SIDE_BRIDE:
-            ob, ogr = self.bride_count[t_old], self.groom_count[t_old]
-            nb, ngr = self.bride_count[t_new], self.groom_count[t_new]
+        s = self._side[g]
+        if s < SIDE_BOTH:
+            bc = self.bride_count
+            gc = self.groom_count
+            ob, ogr = bc[t_old], gc[t_old]
+            nb, ngr = bc[t_new], gc[t_new]
             before_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            ob -= 1
-            nb += 1
-            self.bride_count[t_old] = ob
-            self.bride_count[t_new] = nb
-            after_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            d_si = after_si - before_si
+            if s == SIDE_BRIDE:
+                ob -= 1
+                nb += 1
+                bc[t_old] = ob
+                bc[t_new] = nb
+            else:
+                ogr -= 1
+                ngr += 1
+                gc[t_old] = ogr
+                gc[t_new] = ngr
+            d_si = ((ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)) - before_si
             if d_si:
                 self.total_side_imb += d_si
-                d_soft += w.side_imbalance * d_si
-        elif s == SIDE_GROOM:
-            ob, ogr = self.bride_count[t_old], self.groom_count[t_old]
-            nb, ngr = self.bride_count[t_new], self.groom_count[t_new]
-            before_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            ogr -= 1
-            ngr += 1
-            self.groom_count[t_old] = ogr
-            self.groom_count[t_new] = ngr
-            after_si = (ob if ob < ogr else ogr) + (nb if nb < ngr else ngr)
-            d_si = after_si - before_si
-            if d_si:
-                self.total_side_imb += d_si
-                d_soft += w.side_imbalance * d_si
+                d_soft += self._w_side_imb * d_si
 
-        # Diet split
-        d_idx = p.diet[g]
+        # Diet split (O(1) via diet_nz)
+        d_idx = self._diet[g]
         dc = self.diet_counts_flat
+        diet_nz = self.diet_nz
         ok = t_old * 3 + d_idx
         nk = t_new * 3 + d_idx
         d_diet = 0
-        if dc[ok] == 1:
-            ob_base = t_old * 3
-            if _distinct_diets(dc[ob_base], dc[ob_base + 1], dc[ob_base + 2]) > 1:
-                d_diet -= 1
-        dc[ok] -= 1
-        if dc[nk] == 0:
-            nb_base = t_new * 3
-            if _distinct_diets(dc[nb_base], dc[nb_base + 1], dc[nb_base + 2]) >= 1:
+        c_old_d = dc[ok]
+        dc[ok] = c_old_d - 1
+        if c_old_d == 1:
+            nz_old = diet_nz[t_old] - 1
+            diet_nz[t_old] = nz_old
+            if nz_old >= 1:
+                d_diet = -1
+        c_new_d = dc[nk]
+        dc[nk] = c_new_d + 1
+        if c_new_d == 0:
+            nz_new = diet_nz[t_new] + 1
+            diet_nz[t_new] = nz_new
+            if nz_new > 1:
                 d_diet += 1
-        dc[nk] += 1
         if d_diet:
             self.total_diet_split += d_diet
-            d_soft += w.diet_split * d_diet
+            d_soft += self._w_diet_split * d_diet
 
         # Family split
-        f_idx = p.guest_family[g]
-        f_base = f_idx * n_t
+        f_base = self._guest_fam_base[g]
         ftc = self.family_table_counts
         fk_old = f_base + t_old
         fk_new = f_base + t_new
         d_fam = 0
-        if ftc[fk_old] == 1:
-            d_fam -= 1
-        ftc[fk_old] -= 1
-        if ftc[fk_new] == 0:
+        f_old_c = ftc[fk_old]
+        ftc[fk_old] = f_old_c - 1
+        if f_old_c == 1:
+            d_fam = -1
+        f_new_c = ftc[fk_new]
+        ftc[fk_new] = f_new_c + 1
+        if f_new_c == 0:
             d_fam += 1
-        ftc[fk_new] += 1
         if d_fam:
-            self.family_occupied[f_idx] += d_fam
+            self.family_occupied[self._guest_fam[g]] += d_fam
             self.total_family_split += d_fam
-            d_soft += w.family_split * d_fam
+            d_soft += self._w_family_split * d_fam
 
         # Friend group split
-        r_idx = p.guest_friend[g]
-        if r_idx >= 0:
-            r_base = r_idx * n_t
+        r_base = self._guest_fr_base[g]
+        if r_base >= 0:
             rtc = self.friend_table_counts
             rk_old = r_base + t_old
             rk_new = r_base + t_new
             d_fr = 0
-            if rtc[rk_old] == 1:
-                d_fr -= 1
-            rtc[rk_old] -= 1
-            if rtc[rk_new] == 0:
+            r_old_c = rtc[rk_old]
+            rtc[rk_old] = r_old_c - 1
+            if r_old_c == 1:
+                d_fr = -1
+            r_new_c = rtc[rk_new]
+            rtc[rk_new] = r_new_c + 1
+            if r_new_c == 0:
                 d_fr += 1
-            rtc[rk_new] += 1
             if d_fr:
-                self.friend_occupied[r_idx] += d_fr
+                self.friend_occupied[self._guest_fr[g]] += d_fr
                 self.total_friend_split += d_fr
-                d_soft += w.friend_split * d_fr
+                d_soft += self._w_friend_split * d_fr
 
         # Move penalty & frozen moved
-        bt = p.baseline_table[g]
+        bt = self._baseline_table[g]
         if bt >= 0:
-            d_mv = 0
             if t_old == bt:
-                d_mv = 1
+                self.moved_count += 1
+                d_soft += self._w_move_penalty
+                if flags & _FLAG_LOCKED:
+                    self.frozen_moved_count += 1
+                    d_hard += self._h_frozen_moved
             elif t_new == bt:
-                d_mv = -1
-            if d_mv:
-                self.moved_count += d_mv
-                d_soft += w.move_penalty * d_mv
-                if p.is_locked[g]:
-                    self.frozen_moved_count += d_mv
-                    d_hard += h.frozen_moved * d_mv
+                self.moved_count -= 1
+                d_soft -= self._w_move_penalty
+                if flags & _FLAG_LOCKED:
+                    self.frozen_moved_count -= 1
+                    d_hard -= self._h_frozen_moved
 
         self.hard_cost += d_hard
         self.soft_cost += d_soft
@@ -947,36 +1119,256 @@ class SeatingState:
         return self.total_cost - prev_total
 
     def delta_swap_guests(self, g1: int, g2: int) -> float:
-        """Compute exact total cost delta of swapping guests g1 and g2 without mutating state."""
-        t1 = self.assignment[g1]
-        t2 = self.assignment[g2]
+        """Compute exact O(1) total cost delta of swapping g1 and g2 without mutating state."""
+        assignment = self.assignment
+        t1 = assignment[g1]
+        t2 = assignment[g2]
         if g1 == g2 or t1 == t2:
             return 0.0
 
-        saved_hard = self.hard_cost
-        saved_soft = self.soft_cost
-        saved_total = self.total_cost
-        saved_elder_cold = self.total_elder_cold
-        saved_ew_t1 = self.elder_warmth_cost[t1]
-        saved_ew_t2 = self.elder_warmth_cost[t2]
+        d_hard = 0.0
+        d_soft = 0.0
+        flags1 = self._guest_special[g1]
+        flags2 = self._guest_special[g2]
 
-        d1 = self.apply_move_guest(g1, t2)
-        d2 = self.delta_move_guest(g2, t1)
-        self.apply_move_guest(g1, t1)
+        # Seat load & capacity
+        dl = self._guest_load[g2] - self._guest_load[g1]
+        if dl:
+            table_cap = self._table_cap
+            seat_load = self.seat_load
+            cap1 = table_cap[t1]
+            cur1 = seat_load[t1]
+            ov1b = cur1 - cap1
+            if ov1b < 0:
+                ov1b = 0
+            ov1a = cur1 + dl - cap1
+            if ov1a < 0:
+                ov1a = 0
 
-        # Restore exact float accumulators so rejected probes leave zero drift.
-        self.hard_cost = saved_hard
-        self.soft_cost = saved_soft
-        self.total_cost = saved_total
-        self.total_elder_cold = saved_elder_cold
-        self.elder_warmth_cost[t1] = saved_ew_t1
-        self.elder_warmth_cost[t2] = saved_ew_t2
-        return d1 + d2
+            cap2 = table_cap[t2]
+            cur2 = seat_load[t2]
+            ov2b = cur2 - cap2
+            if ov2b < 0:
+                ov2b = 0
+            ov2a = cur2 - dl - cap2
+            if ov2a < 0:
+                ov2a = 0
+
+            d_cap = (ov1a - ov1b) + (ov2a - ov2b)
+            if d_cap:
+                d_hard += self._h_cap * d_cap
+
+        # Minor / guardian
+        m1 = 1 if self._is_minor[g1] else 0
+        m2 = 1 if self._is_minor[g2] else 0
+        gr1 = 1 if self._is_guardian[g1] else 0
+        gr2 = 1 if self._is_guardian[g2] else 0
+        dm = m2 - m1
+        dg = gr2 - gr1
+        if dm or dg:
+            minor_c = self.minor_count
+            guard_c = self.guardian_count
+            om1 = minor_c[t1]
+            og1 = guard_c[t1]
+            om2 = minor_c[t2]
+            og2 = guard_c[t2]
+            before_mg = (om1 if (om1 > 0 and og1 == 0) else 0) + (
+                om2 if (om2 > 0 and og2 == 0) else 0
+            )
+            nm1 = om1 + dm
+            ng1 = og1 + dg
+            nm2 = om2 - dm
+            ng2 = og2 - dg
+            after_mg = (nm1 if (nm1 > 0 and ng1 == 0) else 0) + (
+                nm2 if (nm2 > 0 and ng2 == 0) else 0
+            )
+            d_mg = after_mg - before_mg
+            if d_mg:
+                d_hard += self._h_minor_no_guard * d_mg
+
+        # Special constraints (WC, feud, elder)
+        if flags1 or flags2:
+            if (flags1 ^ flags2) & _FLAG_WC:
+                dw = 1 if (flags2 & _FLAG_WC) else -1
+                acc = self._table_accessible
+                d_inacc = (0 if acc[t1] else dw) + (0 if acc[t2] else -dw)
+                if d_inacc:
+                    d_hard += self._h_wc_inacc * d_inacc
+                max_wc = self._max_wc
+                wc_count = self.wc_count
+                c1 = wc_count[t1]
+                c2 = wc_count[t2]
+                o1b = c1 - max_wc
+                if o1b < 0:
+                    o1b = 0
+                o1a = c1 + dw - max_wc
+                if o1a < 0:
+                    o1a = 0
+                o2b = c2 - max_wc
+                if o2b < 0:
+                    o2b = 0
+                o2a = c2 - dw - max_wc
+                if o2a < 0:
+                    o2a = 0
+                d_over = (o1a - o1b) + (o2a - o2b)
+                if d_over:
+                    d_hard += self._h_wc_over * d_over
+
+            if (flags1 | flags2) & _FLAG_FEUD:
+                d_feud = 0
+                if flags1 & _FLAG_FEUD:
+                    for opp in self._feud_adj[g1]:
+                        if opp == g2:
+                            continue
+                        ot = assignment[opp]
+                        if ot == t1:
+                            d_feud -= 1
+                        elif ot == t2:
+                            d_feud += 1
+                if flags2 & _FLAG_FEUD:
+                    for opp in self._feud_adj[g2]:
+                        if opp == g1:
+                            continue
+                        ot = assignment[opp]
+                        if ot == t2:
+                            d_feud -= 1
+                        elif ot == t1:
+                            d_feud += 1
+                if d_feud:
+                    d_hard += self._h_feud * d_feud
+
+            if (flags1 | flags2) & _FLAG_ELDER:
+                dr = self._table_is_draughty
+                nw = self._table_is_not_warm
+                cg = self._table_cold_gap
+                enp = self._elder_norm_prio
+                d_dr = 0
+                d_miss = 0
+                d_cold = 0.0
+                if flags1 & _FLAG_ELDER:
+                    d_dr += (1 if dr[t2] else 0) - (1 if dr[t1] else 0)
+                    d_miss += (1 if nw[t2] else 0) - (1 if nw[t1] else 0)
+                    d_cold += enp[g1] * (cg[t2] - cg[t1])
+                if flags2 & _FLAG_ELDER:
+                    d_dr += (1 if dr[t1] else 0) - (1 if dr[t2] else 0)
+                    d_miss += (1 if nw[t1] else 0) - (1 if nw[t2] else 0)
+                    d_cold += enp[g2] * (cg[t1] - cg[t2])
+                if d_dr:
+                    d_hard += self._h_elder_draughty * d_dr
+                if d_miss:
+                    d_soft += self._w_elder_miss * d_miss
+                if d_cold != 0.0:
+                    d_soft += self._w_elder_cold * d_cold
+
+        # Side imbalance
+        s1 = self._side[g1]
+        s2 = self._side[g2]
+        if s1 != s2:
+            bc = self.bride_count
+            gc = self.groom_count
+            b1, gr1_c = bc[t1], gc[t1]
+            b2, gr2_c = bc[t2], gc[t2]
+            before_si = (b1 if b1 < gr1_c else gr1_c) + (b2 if b2 < gr2_c else gr2_c)
+            if s1 == SIDE_BRIDE:
+                b1 -= 1
+                b2 += 1
+            elif s1 == SIDE_GROOM:
+                gr1_c -= 1
+                gr2_c += 1
+            if s2 == SIDE_BRIDE:
+                b2 -= 1
+                b1 += 1
+            elif s2 == SIDE_GROOM:
+                gr2_c -= 1
+                gr1_c += 1
+            d_si = ((b1 if b1 < gr1_c else gr1_c) + (b2 if b2 < gr2_c else gr2_c)) - before_si
+            if d_si:
+                d_soft += self._w_side_imb * d_si
+
+        # Diet split (neither table becomes empty during a swap)
+        d1 = self._diet[g1]
+        d2 = self._diet[g2]
+        if d1 != d2:
+            dc = self.diet_counts_flat
+            t1_base = t1 * 3
+            t2_base = t2 * 3
+            d_diet = 0
+            if dc[t1_base + d1] == 1:
+                d_diet -= 1
+            if dc[t1_base + d2] == 0:
+                d_diet += 1
+            if dc[t2_base + d2] == 1:
+                d_diet -= 1
+            if dc[t2_base + d1] == 0:
+                d_diet += 1
+            if d_diet:
+                d_soft += self._w_diet_split * d_diet
+
+        # Family split
+        fb1 = self._guest_fam_base[g1]
+        fb2 = self._guest_fam_base[g2]
+        if fb1 != fb2:
+            ftc = self.family_table_counts
+            d_fam = 0
+            if ftc[fb1 + t1] == 1:
+                d_fam -= 1
+            if ftc[fb1 + t2] == 0:
+                d_fam += 1
+            if ftc[fb2 + t2] == 1:
+                d_fam -= 1
+            if ftc[fb2 + t1] == 0:
+                d_fam += 1
+            if d_fam:
+                d_soft += self._w_family_split * d_fam
+
+        # Friend group split
+        rb1 = self._guest_fr_base[g1]
+        rb2 = self._guest_fr_base[g2]
+        if rb1 != rb2:
+            rtc = self.friend_table_counts
+            d_fr = 0
+            if rb1 >= 0:
+                if rtc[rb1 + t1] == 1:
+                    d_fr -= 1
+                if rtc[rb1 + t2] == 0:
+                    d_fr += 1
+            if rb2 >= 0:
+                if rtc[rb2 + t2] == 1:
+                    d_fr -= 1
+                if rtc[rb2 + t1] == 0:
+                    d_fr += 1
+            if d_fr:
+                d_soft += self._w_friend_split * d_fr
+
+        # Move penalty & frozen moved
+        bt1 = self._baseline_table[g1]
+        if bt1 >= 0:
+            if t1 == bt1:
+                d_soft += self._w_move_penalty
+                if flags1 & _FLAG_LOCKED:
+                    d_hard += self._h_frozen_moved
+            elif t2 == bt1:
+                d_soft -= self._w_move_penalty
+                if flags1 & _FLAG_LOCKED:
+                    d_hard -= self._h_frozen_moved
+        bt2 = self._baseline_table[g2]
+        if bt2 >= 0:
+            if t2 == bt2:
+                d_soft += self._w_move_penalty
+                if flags2 & _FLAG_LOCKED:
+                    d_hard += self._h_frozen_moved
+            elif t1 == bt2:
+                d_soft -= self._w_move_penalty
+                if flags2 & _FLAG_LOCKED:
+                    d_hard -= self._h_frozen_moved
+
+        return d_hard + d_soft
 
     def apply_swap_guests(self, g1: int, g2: int) -> float:
         """Swap tables of guests g1 and g2 and return total cost delta."""
-        t1 = self.assignment[g1]
-        t2 = self.assignment[g2]
+        assignment = self.assignment
+        t1 = assignment[g1]
+        t2 = assignment[g2]
         if g1 == g2 or t1 == t2:
             return 0.0
         prev_total = self.total_cost
@@ -993,6 +1385,8 @@ class SeatingState:
         if p.family_has_frozen[fam_idx]:
             return 0.0
         members = p.family_members[fam_idx]
+        if self.family_table_counts[fam_idx * self._n_t + t_new] == len(members):
+            return 0.0
         assignment = self.assignment
         moved: list[tuple[int, int]] = []
         for g in members:
@@ -1006,10 +1400,13 @@ class SeatingState:
         saved_soft = self.soft_cost
         saved_total = self.total_cost
         saved_elder_cold = self.total_elder_cold
-        saved_ew: dict[int, float] = {t_new: self.elder_warmth_cost[t_new]}
+        ewc = self.elder_warmth_cost
+        saved_ew: list[tuple[int, float]] = [(t_new, ewc[t_new])]
+        seen_t: set[int] = {t_new}
         for _, tg in moved:
-            if tg not in saved_ew:
-                saved_ew[tg] = self.elder_warmth_cost[tg]
+            if tg not in seen_t:
+                seen_t.add(tg)
+                saved_ew.append((tg, ewc[tg]))
 
         for g, _ in moved:
             self.apply_move_guest(g, t_new)
@@ -1022,8 +1419,8 @@ class SeatingState:
         self.soft_cost = saved_soft
         self.total_cost = saved_total
         self.total_elder_cold = saved_elder_cold
-        for t, val in saved_ew.items():
-            self.elder_warmth_cost[t] = val
+        for t, val in saved_ew:
+            ewc[t] = val
         return delta
 
     def apply_move_family(self, fam_idx: int, t_new: int) -> float:
@@ -1031,9 +1428,12 @@ class SeatingState:
         p = self.problem
         if p.family_has_frozen[fam_idx]:
             return 0.0
+        members = p.family_members[fam_idx]
+        if self.family_table_counts[fam_idx * self._n_t + t_new] == len(members):
+            return 0.0
         prev_total = self.total_cost
         assignment = self.assignment
-        for g in p.family_members[fam_idx]:
+        for g in members:
             if assignment[g] != t_new:
                 self.apply_move_guest(g, t_new)
         return self.total_cost - prev_total

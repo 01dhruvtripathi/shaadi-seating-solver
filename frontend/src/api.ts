@@ -13,12 +13,16 @@ export const API_BASE_URL = RAW_BASE.replace(/\/+$/, "");
 export class ApiError extends Error {
   status: number;
   detail: string;
+  code: string;
+  requestId: string;
 
-  constructor(message: string, status: number, detail = "") {
+  constructor(message: string, status: number, detail = "", code = "", requestId = "") {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.detail = detail;
+    this.code = code;
+    this.requestId = requestId;
   }
 }
 
@@ -39,6 +43,7 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
       `Unable to reach solver API at ${API_BASE_URL}. Start local_api.py or check VITE_API_URL.`,
       0,
       reason,
+      "NETWORK_ERROR",
     );
   }
 
@@ -54,12 +59,26 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!response.ok) {
     const obj = parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>) : null;
+    const code = obj && typeof obj.code === "string" ? obj.code : "";
+    const requestId =
+      (obj && typeof obj.request_id === "string" && obj.request_id) ||
+      response.headers.get("x-request-id") ||
+      "";
     const msg =
-      (obj && typeof obj.error === "string" && obj.error) ||
-      (obj && typeof obj.message === "string" && obj.message) ||
-      `API request failed (${response.status} ${response.statusText})`;
-    const detail = obj && typeof obj.detail === "string" ? obj.detail : text.slice(0, 240);
-    throw new ApiError(msg, response.status, detail);
+      response.status === 429
+        ? "Too many requests right now. Please wait a couple of seconds and retry."
+        : (obj && typeof obj.error === "string" && obj.error) ||
+          (obj && typeof obj.message === "string" && obj.message) ||
+          `API request failed (${response.status} ${response.statusText})`;
+    const detailParts: string[] = [];
+    if (obj && typeof obj.detail === "string" && obj.detail) {
+      detailParts.push(obj.detail);
+    } else if (!obj && text) {
+      detailParts.push(text.slice(0, 200));
+    }
+    if (code) detailParts.push(`Code: ${code}`);
+    if (requestId) detailParts.push(`Ref: ${requestId}`);
+    throw new ApiError(msg, response.status, detailParts.join(" · "), code, requestId);
   }
 
   if (parsed === null) {

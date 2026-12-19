@@ -2,7 +2,7 @@
 
 An explainable, constraint-aware seating planner built for **Winter Hacks: WeMakeDevs x AWS Builder Center** — turning a chaotic 400-guest Indian winter wedding floor plan into a warm, accessible, feud-safe seating chart in seconds.
 
-> **Deployment status:** Backend, Step Functions workflow, tests, staging, and frontend production build are complete and verified locally. Live AWS deployment (`ap-south-1`) and Amplify Hosting are pending human AWS credentials — see [HUMAN_TODO.md](HUMAN_TODO.md). No live URLs or ARNs are fabricated here.
+> **Version & deployment status:** Hardened release **v2 (`hardening` branch; rollback tag `v1-baseline`)** passes all **78/78 Python tests** (`90%` coverage), **15/15 Vitest**, **4/4 Playwright E2E**, **0 critical/serious/moderate axe-core**, and **0 security advisories**. Live AWS deployment (`ap-south-1`) and Amplify Hosting are pending human AWS credentials — see [HUMAN_TODO.md](HUMAN_TODO.md). No live URLs or ARNs are fabricated here.
 
 ---
 
@@ -16,21 +16,22 @@ Seating 400 guests for a North Indian winter wedding is a classic real-world opt
 - **Feuding relatives must stay separated** — e.g., Chacha Ramesh Sharma (`G001`) and Mama Suresh Verma (`G003`), plus 4 other symmetric feud pairs across the guest list.
 - **Printed place cards cannot be casually torn up** — when a late-RSVP family of 5 arrives, the planner must *repair* the existing chart while locking frozen guests and minimizing table moves.
 
-Shaadi Seating Solver pairs a deterministic, pure-stdlib **simulated annealing solver** (zero external ML/LLM dependencies, zero hallucinated arithmetic) with a serverless **AWS Step Functions Express** fan-out pipeline and an interactive Indian-winter-wedding floor plan UI.
+Shaadi Seating Solver pairs a deterministic, pure-stdlib **adaptive simulated annealing solver** (zero external ML/LLM dependencies, zero hallucinated arithmetic) with a serverless **AWS Step Functions Express** fan-out pipeline and an interactive Indian-winter-wedding floor plan UI.
 
 ---
 
 ## Quick Highlights
 
-- **Physics-based warmth heatmap:** Computes continuous floor warmth and per-table zones (`warm`, `neutral`, `draughty`) from enabled heaters, doors, and windows using `w / (1 + d^2)`.
-- **Explainable "Why here?" inspector:** Every single guest receives deterministic, human-readable bullet points explaining their table's warmth zone, nearest heater/draught avoided, co-seated family count and `relation_note`, wheelchair aisle access, separated feud pair by name, minor guardian, dietary cluster stats, friend group, frozen-card lock, and move status.
+- **Physics-based warmth heatmap:** Computes continuous floor warmth and per-table zones (`warm`, `neutral`, `draughty`) from enabled heaters, doors, and windows using `w / (1 + d^2)`, with non-color hatch/flame/snowflake glyphs (WCAG 1.4.1).
+- **Explainable "Why here?" inspector:** Every guest receives deterministic, human-readable bullet points explaining their table's warmth zone, nearest heater/draught avoided, co-seated family count and `relation_note`, wheelchair aisle access, separated feud pair by name, minor guardian, dietary cluster stats, friend group, frozen-card lock, and move status.
 - **3 distinct plan flavors in one solve:**
   - **Comfort-first:** Prioritizes placing elders in the warmest seats near patio heaters.
   - **Family-together:** Minimizes split families while keeping all hard rules intact.
   - **Fewest-changes:** Anchors to the current/draft chart to minimize card reprints during repair.
-- **Repair mode with FROZEN cards & ripple diff:** Lock printed cards (`Freeze / Printed Card`), add late-RSVP guests (one-click demo family `F_LATE_DEMO` of 5 or custom builder), and inspect the exact ripple diff (`+added`, `moved`, `0` frozen moved).
-- **Deterministic conflict explainer:** Toggle **Heater Off · Infeasible** to turn off `H1` & `H2`; the solver detects `14` hard violations (`0` non-draughty seats for `14` elders) and returns **2 structured conflicts** and **4 ranked concrete fixes** (including exact seat impacts and a one-click `Apply Fix: Turn Heaters On` recovery action).
-- **Indian wedding realism:** 400 diverse guests across 110 families with `bride`/`groom`/`both` sides, `veg`/`jain`/`non_veg` dietary clusters, friend groups, 14 elders (2 overlapping wheelchair users), 6 wheelchair users, 25 minors, and 5 symmetric feud pairs (0 intra-family).
+- **3-stage repair mode with FROZEN cards & causal ripple diff:** Zero-move cohesive insertion first, then minimal 1-hop / 2-hop non-frozen ejection chains, then bounded local polish. Lock printed cards (`Freeze / Printed Card`), add late-RSVP guests (`F_LATE_DEMO` of 5 or custom builder), and inspect the exact causal ripple diff (`+5 Added`, `4 Moved` coherently into warm `T28`, `0 Frozen Moved`).
+- **Deterministic conflict explainer:** Toggle **Heater Off · Infeasible** to turn off `H1` & `H2`; the solver detects `14` hard violations (`0` non-draughty seats for `14` elders) and returns **2 structured conflicts** and **4 ranked concrete fixes** (including exact seat impacts and a one-click `Apply Fix: Turn Heaters On` recovery action). Top-ranked fixes are programmatically verified to restore feasibility (`hv = 0`).
+- **Search, table inspector & print-ready view:** Instant guest search (`name`, ID, family, relation, diet, side, friend group) highlights matches on the SVG floor plan; clicking any table opens an occupancy/warmth/wheelchair inspector; `@media print` renders a crisp printable chart and table roster; CSV export neutralizes spreadsheet formula injection.
+- **Hardened security & resilience:** Strict `ALLOWED_ORIGINS` CORS allowlist (never `*`), `256 KB` HTTP body cap, max `1000` guests, `validate_event_rules` rejecting duplicates/self-feuds/unknown tables/minor-only families with HTTP `400`, conditional DynamoDB writes (`attribute_not_exists`) with collision retry/`409`, HTTP `429` throttling mapping, end-to-end `request_id` structured logging, and sanitized Step Functions `FormatError` state.
 
 ---
 
@@ -57,21 +58,27 @@ To keep feasibility mathematically honest, the 24m × 18m pavilion (`aisle_x` in
 
 ```mermaid
 flowchart LR
-    UI["React + Vite UI (AWS Amplify Hosting)"] --> APIGW["HTTP API Gateway v2 (burst 10 / rate 5, CORS)"]
+    UI["React + Vite UI (AWS Amplify Hosting)"] --> APIGW["HTTP API Gateway v2 (burst 10 / rate 5, strict CORS)"]
     APIGW --> API["API Lambda (Python 3.12, 512 MB, 29s)"]
     API -->|"StartSyncExecution"| SFN["Step Functions Express (CloudWatch Logs, 7-day retention)"]
 
     subgraph WF["SeatingStateMachine (EXPRESS)"]
         direction LR
-        CM{"Choice: CheckMode"} -->|"default"| VS["ValidateSolve Lambda (512 MB)"]
-        CM -->|"mode == repair"| VR["ValidateRepair Lambda (512 MB)"]
+        CM{"Choice: CheckMode"} -->|"default"| VS["ValidateSolve Lambda (512 MB, 18s)"]
+        CM -->|"mode == repair"| VR["ValidateRepair Lambda (512 MB, 18s)"]
         VS --> MAP["Map: SolveMap (5 parallel seeds, INLINE)"]
         VR --> MAP
         MAP --> SW["SolveWorker Lambda (1769 MB, 9s budget, reserved concurrency 5)"]
-        SW --> PB["PickBest Lambda (drops large payload)"]
+        SW --> PB["PickBest Lambda (drops large payload, 18s)"]
         PB --> IF{"Choice: hv == 0?"}
-        IF -->|"Yes"| SP["SavePlan Lambda (512 MB)"]
-        IF -->|"No"| EC["ExplainConflict Lambda (512 MB)"]
+        IF -->|"Yes"| SP["SavePlan Lambda (512 MB, 22s, conditional DDB write)"]
+        IF -->|"No"| EC["ExplainConflict Lambda (512 MB, 18s)"]
+        VS -.->|"Catch"| FE["FormatError -> HandleError"]
+        VR -.->|"Catch"| FE
+        MAP -.->|"Catch"| FE
+        PB -.->|"Catch"| FE
+        SP -.->|"Catch"| FE
+        EC -.->|"Catch"| FE
     end
 
     SFN --> CM
@@ -89,52 +96,66 @@ All AWS resources are defined as code in [`backend/template.yaml`](backend/templ
 | AWS Service | Role in Shaadi Seating Solver | Key Configuration |
 | --- | --- | --- |
 | **AWS Amplify Hosting** | Builds and hosts the React/Vite static frontend | [`frontend/amplify.yml`](frontend/amplify.yml), `appRoot: frontend`, env var `VITE_API_URL` |
-| **Amazon API Gateway (HTTP API v2)** | Throttled public API with CORS for 4 routes + preflight | `SeatingHttpApi`, `DefaultRouteSettings`: burst `10`, rate `5` req/s; `POST /events/seed-demo`, `POST /solve`, `POST /repair`, `GET /plan/{eventId}`, `OPTIONS /{proxy+}` |
-| **AWS Lambda (Python 3.12, `x86_64`)** | Pure-stdlib API & workflow handlers (0-byte `requirements.txt`, no layers) | `ApiFunction` (512 MB / 29s), `ValidateFunction` (512 MB / 20s), `SolveWorkerFunction` (1769 MB / 25s / `ReservedConcurrentExecutions: 5` default, `9.0s` solve budget), `PickBestFunction` (512 MB / 20s), `SavePlanFunction` (512 MB / 25s), `ExplainConflictFunction` (512 MB / 20s) |
-| **AWS Step Functions (Express)** | Synchronous fan-out orchestration for both solve and repair | `SeatingStateMachine` (`Type: EXPRESS`, `StartSyncExecution`), `SolveMap` (`INLINE`, `MaxConcurrency: 5`), exponential-backoff `Retry` + `Catch` to `HandleError`, compact `table_indices` payloads |
-| **Amazon DynamoDB** | Single-table store (`PK`/`SK`) for events, tables, guests, plans, diffs, conflicts | `PAY_PER_REQUEST`, SSE enabled; keys `event#meta`, `table#<id>`, `guest#<id>`, `plan#<v>#meta`, `plan#<v>#<flavor>` (split per flavor to stay well below 400 KB/item) |
-| **Amazon CloudWatch Logs** | Express workflow observability & structured JSON logs | `/aws/vendedlogs/states/${AWS::StackName}-seating-workflow`, 7-day retention, `Level: ALL`, `IncludeExecutionData: false`; secret-redacting JSON logger in Lambdas |
+| **Amazon API Gateway (HTTP API v2)** | Throttled public API with strict `AllowedOrigins` CORS | `SeatingHttpApi`, `DefaultRouteSettings`: burst `10`, rate `5` req/s; `AllowedOrigins` (`CommaDelimitedList`, no `*`, `MaxAge: 600`); 4 routes (`POST /events/seed-demo`, `POST /solve`, `POST /repair`, `GET /plan/{eventId}`) |
+| **AWS Lambda (Python 3.12, `x86_64`)** | Pure-stdlib API & workflow handlers (0-byte `requirements.txt`, no layers) | `ApiFunction` (512 MB / 29s), `ValidateFunction` (512 MB / 20s), `SolveWorkerFunction` (1769 MB / 25s / `ReservedConcurrentExecutions: 5` default, `9.0s` budget), `PickBestFunction` (512 MB / 20s), `SavePlanFunction` (512 MB / 25s), `ExplainConflictFunction` (512 MB / 20s) |
+| **AWS Step Functions (Express)** | Synchronous fan-out orchestration for both solve and repair | `SeatingStateMachine` (`Type: EXPRESS`, `StartSyncExecution`), `SolveMap` (`INLINE`, `MaxConcurrency: 5`, propagates `request_id`), Task `TimeoutSeconds`, exponential-backoff `Retry`, `Catch` → sanitized `FormatError` → `HandleError` |
+| **Amazon DynamoDB** | Single-table store (`PK`/`SK`) for events, tables, guests, plans, diffs, conflicts | `PAY_PER_REQUEST`, SSE enabled; keys `event#meta`, `table#<id>`, `guest#<id>`, `plan#<v>#meta` (conditional `attribute_not_exists` write), `plan#<v>#<flavor>` |
+| **Amazon CloudWatch Logs** | Express workflow observability & structured JSON logs | `/aws/vendedlogs/states/${AWS::StackName}-seating-workflow`, 7-day retention, `Level: ALL`, `IncludeExecutionData: false`; secret-redacting JSON logger with `request_id` |
 | **AWS SAM (IaC)** | Reproducible serverless deployment & teardown | `backend/template.yaml`, `scripts/stage_backend.py`, `scripts/deploy.sh`, `backend/samconfig.toml.example` |
 
 ---
 
-## Verified Numbers & Benchmarks
+## Verified Numbers & Benchmarks (v2 Hardened)
 
-All figures below are copied directly from [`AUTORUN_LOG.md`](AUTORUN_LOG.md) and the generated demo JSONs (`data/demo_baseline.json`, `data/demo_heater_off.json`).
+All figures below match [`HARDEN_LOG.md`](HARDEN_LOG.md) and the generated demo JSONs (`data/demo_baseline.json`, `data/demo_heater_off.json`).
 
 ### Demo Dataset Counts (`scripts/gen_data.py`, seed `42`)
 
 - **Guests:** `400` (`110` families, `14` elders with `2` overlapping wheelchair, `6` wheelchair users, `25` minors, `5` symmetric feud pairs with `0` intra-family).
 - **Tables:** `42` (`T01`–`T40` + `T41 (Reserve)` & `T42 (Reserve)` = `420` seats; `6` accessible aisle tables = `12` wheelchair slots).
-- **Warmth formula:** `warmth(t) = sum_enabled_heaters(w/(1+d^2)) - sum_enabled_doors_windows(w/(1+d^2))`, thresholds `warm >= 0.45`, `draughty <= -0.25`. (Fallback defaults: heater `10.0`, door `6.0`, window `3.5`; demo fixtures use explicit weights `H1`/`H2 = 8.0`, `D1`/`D2 = 10.0`, `W1`/`W2`/`W3 = 8.0`.)
 - **Baseline (`demo-baseline`, H1 & H2 ON):** `4` warm (`T15`, `T21`, `T22`, `T28` = `40` seats), `19` neutral (`190` seats), `19` draughty (`190` seats) → `230` non-draughty seats.
 - **Heaters off (`demo-heater-off`, H1 & H2 OFF):** `0` warm, `0` neutral, `42` draughty → `0` non-draughty seats (deficit `14`).
 - **Late RSVP fixture (`F_LATE_DEMO`):** `5` guests (`G401`–`G405`: 2 adults, 1 elder age 74, 2 minors).
 
-### Test Suite, Solver & Pipeline Verification
+### Verification Highlights
 
-| Check | Measured Result |
+| Check | Measured Result (v2 Hardened) |
 | --- | --- |
-| Full pytest suite (`python -m pytest -v`) | **30/30 passed** in `69.56s` (Python 3.10.11: 23 P1 tests + 7 `test_backend_handlers.py`) |
-| P1 suite (at P1 milestone) | **23/23 passed** in `47.56s` (Python 3.10.11); Python 3.12.10 smoke **PASS** in `2.083s` with identical costs |
-| Incremental delta fuzz (`5,500` moves, `40` frozen) | `max_cost_err = 0.000e+00`, `max_delta_err = 3.551e-09` |
-| 5-seed determinism & budget (`<= 9.0s`/seed, `<= 3.0s`/flavor) | Py 3.10.11: `2.334s–2.479s` per seed; Py 3.12.10: `2.083s` (seed `101`); `hv = 0` on all 3 flavors × 5 seeds |
-| Baseline soft costs (all 400 guests have non-empty reasons) | `comfort = 301.71`, `family = 656.48`, `fewest_changes = 706.72` |
-| Repair (`40` frozen + `F_LATE_DEMO` `5`) | `hv = 0`, `frozen_moved = 0`; `fewest_changes` `moved_count = 0` (`0.537s`), `comfort`/`family` `moved_count = 4` (keeps late family together) |
-| Conflict explainer (`demo-heater-off`) | `hv = 14`, `feasible = False`, `2` conflicts, `4` ranked concrete fixes (enable H1+H2, enable H2, portable heater near `T22`, relax `elder_draughty`) |
-| Full `local_api.py` 5-seed pipeline | Solve `8.944s`, repair `8.019s`, heater-off `2.511s` |
-| Backend staged bundle (`backend/dist_src/`) | `20` files (`659.4 KB`, `675,185 B`), `0`-byte `requirements.txt` |
-| Frontend production build (`npx tsc --noEmit && npm run build`) | PASS in `2.23s` (`dist/assets/index-CzPxfg21.js` `255.86 kB` / `76.10 kB` gzip) |
+| Unified Python suite (`pytest -v tests/ --cov=solver --cov=lambdas`) | **78/78 passed** (`94.78s`, `COVERAGE_CORE=sysmon`), **90% TOTAL coverage** (`4,993` stmts, `487` miss; `solver` 90%, `lambdas` 90%) |
+| Solver speed (`comfort`, Py 3.12, 20 seeds) | **`10.24 → 4.82 ms/1000 moves`** standalone (**`-52.9%`**, `2.12×` faster) / **`5.17 ms/1k`** unified (`-49.5%`); mean wall **`0.666s → 0.157s`** (`4.24×` faster); `20/20` feasible on all 3 flavors |
+| Solver flavors (`comfort` / `family` / `fewest_changes`) | `301.71` (`99.9954%` vs random, `52.29%` vs greedy, LB `43.79`) / `656.48` (`4.24 ms/1k` standalone, `0.138s`) / `706.72` (`3.11 ms/1k` standalone, `0.101s`); **0.00 golden delta vs v1** |
+| Incremental delta fuzz (`10,000` moves, `45` frozen) | `max_cost_err = 3.725e-09`, `max_delta_err = 3.480e-09`, `max_hv_err = 0` |
+| Hypothesis property tests | **30/30** deterministic examples PASS (`hv = 0`, `frozen_moved = 0`, seed determinism) |
+| Scale matrix (`100/250/400/500` × table cap `8/10/12`) | **12/12 PASS**, all `hv = 0`, max wall `0.528s` unified (`0.655s` standalone, budget `9.0s`) |
+| Repair mode (`40` frozen + `F_LATE_DEMO` `5`) | **15/15 runs** (5 seeds × 3 flavors): `hv = 0`, **`mv = 4`** (cohesive at warm **`T28`**), **`frz = 0`**, **`0.007–0.010s`** |
+| T4 Conflict top-fix auto-apply | `heater_off`, `wc_shortage`, `cap_shortage` — **3/3** re-solve to **`hv = 0`** |
+| IaC & Security scans | `sam validate --lint` **exit 0**, `cfn-lint` **exit 0**, `bandit -ll` **0 med/high**, `pip-audit` **0 vulns**, `npm audit` **0 vulns**, secret scans **0 hits** |
+| Backend staged bundle (`backend/dist_src/`) | `20` files (`731.3 KB`), `0`-byte `requirements.txt` |
+| Frontend Vitest + Testing Library | **15/15 passed** (`2/2` files, `3.36s` unified / `2.92s` standalone) |
+| Frontend production bundle | `index-BVqzfLOS.js`: **`267,224 B` (`260.96 kB` raw / `78.31 kB` gzip)** ≤ `350 kB / 110 kB` |
+| Playwright E2E (`1280×800` + `375×812`) | **4/4 passed** (`53.9s` unified / `52.5s` standalone): `added=+5`, `moved_count=4`, `frozen_moved_count=0`, CSV `405` rows, mobile `375/375`, Retry recovery |
+| Accessibility (`@axe-core/playwright`, 5 screens) | **0 critical, 0 serious, 0 moderate** on every screen |
 
-### Payload Size Headroom
+---
 
-| Limit | Measured Size | % of Limit |
-| --- | --- | ---: |
-| Step Functions Express state (`262,144 B` / 256 KB) | P1 test (5-seed Map + compact meta): `59,403 B` | **22.7%** |
-| Step Functions Express intermediates (`local_api`, solve) | `validate_out = 25,368 B` (9.7%), `seed_results = 22,410 B` (8.5%), `pick_best_out = 5,034 B` (1.9%) | **≤ 9.7%** |
-| Step Functions Express intermediates (`local_api`, repair) | `validate_out = 38,516 B` (14.7%), `pick_best_out = 12,189 B` (4.6%) | **≤ 14.7%** |
-| DynamoDB item (`409,600 B` / 400 KB) | P1 largest item: `86,941 B` | **21.2%** |
-| DynamoDB items (`local_api`, solve) | `comfort = 76,195 B`, `family = 76,273 B`, `fewest_changes = 76,193 B` | **18.6%** |
+## How to Verify in 2 Minutes
+
+Run the entire automated verification gate (Python tests + coverage, solver benchmark, staging, `sam validate --lint`, `cfn-lint`, `bandit`, TypeScript, Vitest, production build, and bundle budget):
+
+```bash
+# Standard local gate (Matrix #1-#9, #11-#12, #14 bundle)
+bash scripts/test_all.sh
+
+# Full local gate incl. online pip-audit + Playwright E2E + axe-core
+bash scripts/test_all.sh --with-audit --with-e2e
+
+# Makefile shortcuts
+make test-all
+make bench                                     # Runs scripts/benchmark_solver.py
+make test-live API_URL=https://... ORIGIN=https://...   # Test #10 (<= 30 HTTP requests)
+```
+
+*(Uses `.venv-dev` automatically when present; `scripts/test_all.sh` ran end-to-end in `4m12s` with exit `0`.)*
 
 ---
 
@@ -147,8 +168,9 @@ Prerequisites: Python 3.10+ (Python 3.12 recommended to match Lambda & SAM), Nod
 ### Windows PowerShell
 
 ```powershell
-# 1. Run the full test suite (30 tests: solver, warmth, repair, conflicts, payloads, backend handlers)
-python -m pytest -v
+# 1. Run the full test suite (78 tests)
+.\.venv-dev\Scripts\python.exe -m pytest -v tests/
+# (or: python -m pytest -v)
 
 # 2. (Optional) Regenerate deterministic demo JSONs
 py -3.12 scripts/gen_data.py
@@ -156,21 +178,19 @@ py -3.12 scripts/gen_data.py
 # 3. Stage the pure-stdlib Lambda bundle into backend/dist_src/
 py -3.12 scripts/stage_backend.py
 
-# 4. Terminal 1 — Start the local API server (runs the real validate -> 5-seed solve -> pick_best -> save/explain pipeline)
+# 4. Terminal 1 — Start the local API server
 py -3.12 -m backend.lambdas.local_api --port 8787
 
-# 5. Terminal 2 — Install dependencies & start the Vite dev server (defaults to http://127.0.0.1:8787 via frontend/.env.example)
+# 5. Terminal 2 — Install dependencies & start the Vite dev server
 cd frontend
 npm install
 npm run dev
 ```
 
-*(In PowerShell 7+, you can chain `cd frontend && npm install && npm run dev`; in Windows PowerShell 5.1, use separate lines or `;`.)*
-
 ### Bash (macOS / Linux / Git Bash)
 
 ```bash
-# 1. Run the full test suite
+# 1. Run the full test suite (78 tests)
 python -m pytest -v
 
 # 2. (Optional) Regenerate deterministic demo JSONs
@@ -186,7 +206,7 @@ python3.12 -m backend.lambdas.local_api --port 8787
 cd frontend && npm install && npm run dev
 ```
 
-Open the Vite URL printed in Terminal 2 (typically `http://localhost:5173`). The frontend auto-loads `demo-baseline` on mount from `VITE_API_URL` (default `http://127.0.0.1:8787`).
+Open the Vite URL printed in Terminal 2 (`http://localhost:5173`). The frontend auto-loads `demo-baseline` on mount from `VITE_API_URL` (default `http://127.0.0.1:8787`).
 
 ---
 
@@ -194,51 +214,49 @@ Open the Vite URL printed in Terminal 2 (typically `http://localhost:5173`). The
 
 Set an AWS Budgets alert **before** running `scripts/deploy.sh`:
 
-1. Sign in to the AWS Console and open **Billing and Cost Management → Budgets → Create budget**.
-2. Choose **Use a template (simplified)** → **Zero spend budget** (or **Customize (advanced) → Cost budget**).
-3. Create a monthly budget at **$5** (or **$10** ceiling) with alert thresholds at **80%** and **100%** of budgeted amount (and optionally a **Zero spend** budget that alerts above `$0.01`).
-4. Enter your email address under **Email recipients** and save.
+1. Open **AWS Console → Billing and Cost Management → Budgets → Create budget**.
+2. Create a **Zero spend budget** (alerts above `$0.01`) **or** a monthly **Cost budget** at **$5** or **$10** (80% & 100% email thresholds).
+3. Enter your email address under **Email recipients** and save.
 
-**Why this stack stays free-tier-friendly:**
-- DynamoDB uses **`PAY_PER_REQUEST`** (no provisioned RCU/WCU).
-- **No NAT Gateways**, no VPC-attached Lambdas, no load balancers, no EC2/ECS/RDS — zero always-on compute.
-- API Gateway HTTP API v2 is throttled (`ThrottlingBurstLimit: 10`, `ThrottlingRateLimit: 5`).
-- `SolveWorkerFunction` sets **`ReservedConcurrentExecutions: 5`** (parameter `SolveReservedConcurrency`, capped at `5` by default).
-- Express Step Functions logs disable execution payloads (`IncludeExecutionData: false`) and expire after **7 days**.
+**Why this stack stays free-tier-friendly:** DynamoDB `PAY_PER_REQUEST`, zero NAT Gateways, zero always-on compute, HTTP API throttling (`burst: 10`, `rate: 5`), `SolveWorkerFunction` `ReservedConcurrentExecutions: 5`, and 7-day CloudWatch Log retention with `IncludeExecutionData: false`.
 
 ---
 
-## Deploy to AWS (`ap-south-1`)
+## Deploy to AWS (`ap-south-1`), Rollback & Teardown
 
-Deployment is currently pending human AWS credentials and GitHub OAuth setup — follow the full step-by-step checklist in [HUMAN_TODO.md](HUMAN_TODO.md).
-
-### 1. Backend (AWS SAM)
+Full checklist: [HUMAN_TODO.md](HUMAN_TODO.md).
 
 ```bash
+# 1. Deploy backend (region strictly locked to ap-south-1; pass AMPLIFY_ORIGIN after step 2)
 bash scripts/deploy.sh
-```
 
-`scripts/deploy.sh` locks region to **`ap-south-1`**, stages `backend/dist_src/`, checks `aws sts get-caller-identity`, runs `sam validate` and `sam build` (using local `python3.12` or Docker `--use-container`), deploys stack **`shaadi-seating-solver`**, and prints the CloudFormation outputs:
+# 2. Connect GitHub repo in AWS Amplify Hosting (frontend/amplify.yml, appRoot: frontend, env VITE_API_URL=<ApiUrl>)
 
-- `ApiUrl`
-- `StateMachineArn`
-- `TableName`
-- `StateMachineLogGroupName`
+# 3. Lock CORS to your live Amplify URL (AllowedOrigins no longer defaults to "*")
+AMPLIFY_ORIGIN="https://<branch>.<app-id>.amplifyapp.com" bash scripts/deploy.sh
 
-### 2. Frontend (AWS Amplify Hosting)
+# 4. Run capped live smoke verification (<= 30 HTTP requests)
+make test-live API_URL="<ApiUrl>" ORIGIN="<AmplifyUrl>" SFN_ARN="<StateMachineArn>"
 
-1. Connect this GitHub repository in **AWS Amplify Hosting** (build spec [`frontend/amplify.yml`](frontend/amplify.yml) auto-sets `appRoot: frontend` and publishes `dist`).
-2. Add environment variable **`VITE_API_URL`** set to the deployed **`ApiUrl`** output (no trailing slash).
-3. Trigger a build and verify the deployed site against `ApiUrl`.
-4. *(Recommended)* Re-deploy the backend with `ALLOWED_ORIGIN="<your-amplify-url>" bash scripts/deploy.sh` to lock down CORS.
+# Rollback to v1 baseline if ever needed
+git checkout v1-baseline && bash scripts/deploy.sh
 
-### 3. Teardown
-
-```bash
+# Teardown after judging
 sam delete --stack-name shaadi-seating-solver --region ap-south-1
 ```
 
-Then delete the Amplify app from the **AWS Amplify Console** (and optionally delete any SAM-managed S3 deployment artifact bucket created by `--resolve-s3`).
+---
+
+## Known Limitations
+
+- **Live AWS deployment pending credentials:** `~/.aws` and `AWS*` env vars are absent in this environment, so live Test #10 (cold/warm timings, live CORS, throttling) is scripted in [`scripts/test_live.py`](scripts/test_live.py) rather than executed yet.
+- **Optional mutation testing skipped:** `mutmut` on `solver/cost.py` (optional Test #15) was skipped; `cost.py` has `98%` coverage and passes a 10,000-move exact oracle fuzz (`max_hv_err = 0`).
+- **Lighthouse CLI not installed:** Performance/accessibility were verified via `@axe-core/playwright` (`0` critical/serious/moderate across 5 screens) and the bundle budget check (`260.96 kB` raw / `78.31 kB` gzip).
+- **`/repair` HTTP envelope wrapper:** `POST /repair` adds `mode`, `execution_arn`, and `request_id` around the frozen `schemas/repair_io.schema.json` `RepairResponse` subset so the v1 schema stays untouched.
+- **Honest 420-seat demo venue:** 40 main tables of 10 + 2 labeled Reserve tables (`T41`, `T42`) accommodate `406` baseline / `411` post-repair seat-equivalents.
+- **Deterministic SA budget:** Uses fixed/bounded iteration budgets plus an emergency `0.95 × per_flavor_budget_sec` wall-clock stop for strict cross-run seed reproducibility.
+- **Local threading vs. real Lambda fan-out:** `local_api.py` runs 5 seeds in threads sharing Python's GIL (`~6.5–9s`); on AWS Lambda each seed runs in its own isolated `1769 MB` container.
+- **Explicit CORS origin required on deploy:** `AllowedOrigins` no longer defaults to `*`; pass `AMPLIFY_ORIGIN=<AmplifyUrl>` when deploying for production Amplify Hosting.
 
 ---
 
@@ -255,15 +273,21 @@ Then delete the Amplify app from the **AWS Amplify Console** (and optionally del
 ├── data/
 │   ├── demo_baseline.json           # 400 guests, 42 tables, H1 & H2 ON
 │   └── demo_heater_off.json         # Identical venue/guests, H1 & H2 OFF (infeasible)
-├── frontend/                        # React + Vite + TypeScript UI + amplify.yml
-├── schemas/                         # Frozen JSON Schemas
+├── frontend/                        # React + Vite 7 + TypeScript UI, Vitest, Playwright/axe, amplify.yml
+├── schemas/                         # Frozen JSON Schemas (v1 contract)
 ├── scripts/
 │   ├── gen_data.py                  # Deterministic dataset generator (seed 42)
+│   ├── benchmark_solver.py          # 20-seed & 12-cell scale benchmark
 │   ├── stage_backend.py             # Pure-stdlib bundler -> backend/dist_src/
-│   └── deploy.sh                    # Locked ap-south-1 SAM deploy script
+│   ├── deploy.sh                    # Locked ap-south-1 SAM deploy script
+│   ├── test_all.sh                  # One-command local hardening gate
+│   └── test_live.py                 # Capped (<= 30 req) live AWS smoke test
 ├── solver/                          # Pure-stdlib warmth, cost, anneal, explain, conflict engine
-├── tests/                           # 30 pytest unit, fuzz, acceptance, payload, and backend tests
-├── AUTORUN_LOG.md                   # Exact measured verification log
+├── tests/                           # 78 pytest tests (incl. golden snapshot, hypothesis, moto, contract)
+├── Makefile                         # test-all, test-live, stage, sam-validate, deploy, bench
+├── HARDEN_LOG.md                    # Phase 2 hardening log & exact verified figures
+├── FINAL_REPORT.md                  # v2 Hardened Final Report
+├── AUTORUN_LOG.md                   # v1 baseline verification log
 ├── DEMO.md                          # Timed 3-minute demo video script
 └── HUMAN_TODO.md                    # Human-only / credential-blocked deployment & submission checklist
 ```
