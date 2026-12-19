@@ -1,4 +1,7 @@
-import { memo, useMemo, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type {
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import type {
   Fixture,
   FloorPlanProps,
@@ -20,8 +23,31 @@ const CHIP_R_STD = 7.2;
 const WARM_THRESHOLD = 0.45;
 const DRAUGHTY_THRESHOLD = -0.25;
 
+const MIN_ZOOM = 1;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.45;
+const DRAG_THRESHOLD_PX = 8;
+
 const toX = (xm: number) => PAD_X + xm * SCALE;
 const toY = (ym: number) => PAD_TOP + ym * SCALE;
+
+interface DragGuestState {
+  guestId: string;
+  name: string;
+  fromTableId: string;
+  pointerId: number;
+  startClientX: number;
+  startClientY: number;
+  curX: number;
+  curY: number;
+  active: boolean;
+  targetTableId: string | null;
+}
+
+interface ActivePointer {
+  clientX: number;
+  clientY: number;
+}
 
 interface Point {
   x: number;
@@ -141,6 +167,95 @@ const FLOORPLAN_CSS = `
   gap: 8px;
 }
 
+.fp-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px;
+  border-radius: 999px;
+  background: rgba(92, 26, 42, 0.06);
+  border: 1px solid rgba(92, 26, 42, 0.16);
+}
+
+.fp-zoom-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: #fffdf9;
+  color: #4f1c29;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  min-width: 34px;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.fp-zoom-btn:hover:not(:disabled) {
+  background: #fbf4e8;
+  border-color: rgba(92, 26, 42, 0.35);
+}
+
+.fp-zoom-btn:disabled {
+  color: #7d6d68;
+  background: #f4eee4;
+  cursor: not-allowed;
+}
+
+.fp-zoom-btn:focus-visible {
+  outline: 2.5px solid var(--maroon, #5c1a2a);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(245, 184, 65, 0.55);
+}
+
+.fp-zoom-readout {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: #4f1c29;
+  min-width: 34px;
+  text-align: center;
+  padding: 0 2px;
+}
+
+.fp-move-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 12px;
+  padding: 7px 16px;
+  border-bottom: 1px solid rgba(232, 155, 28, 0.45);
+  background: #fff3d6;
+  color: #4b2406;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.fp-move-cancel {
+  appearance: none;
+  border: 1px solid rgba(92, 26, 42, 0.35);
+  background: #fffdf9;
+  color: #3e0f1b;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  min-height: 30px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.fp-move-cancel:focus-visible {
+  outline: 2.5px solid #5c1a2a;
+  outline-offset: 2px;
+}
+
 .fp-toggle {
   appearance: none;
   border: 1px solid rgba(92, 26, 42, 0.22);
@@ -211,6 +326,18 @@ const FLOORPLAN_CSS = `
   display: block;
   user-select: none;
   -webkit-user-select: none;
+}
+
+.fp-svg--zoomed {
+  cursor: grab;
+}
+
+.fp-svg--panning {
+  cursor: grabbing;
+}
+
+.fp-svg--dragging {
+  cursor: grabbing;
 }
 
 .fp-table-group {
@@ -406,8 +533,23 @@ const FLOORPLAN_CSS = `
   .fp-anim-search {
     animation: none;
   }
-  .fp-toggle {
+  .fp-toggle,
+  .fp-zoom-btn {
     transition: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .fp-toggle,
+  .fp-zoom-btn,
+  .fp-move-cancel {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+  .fp-zoom-group {
+    gap: 4px;
+    padding: 3px;
   }
 }
 
@@ -758,11 +900,38 @@ export const FloorPlan = memo(function FloorPlan({
   searchMatchIds,
   onSelectGuest,
   onSelectTable,
+  onMoveGuest,
+  moveModeGuestId = null,
+  onHoverTable,
+  onCancelMoveMode,
 }: FloorPlanProps) {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [showAllFeuds, setShowAllFeuds] = useState(false);
   const [hoveredGuestId, setHoveredGuestId] = useState<string | null>(null);
   const [hoveredTableId, setHoveredTableId] = useState<string | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState(false);
+  const [dragGuest, setDragGuest] = useState<DragGuestState | null>(null);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const pointersRef = useRef<Map<number, ActivePointer>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startZoom: number;
+    anchorSvgX: number;
+    anchorSvgY: number;
+  } | null>(null);
+  const panRef = useRef<{
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startPanX: number;
+    startPanY: number;
+  } | null>(null);
+  const suppressClickRef = useRef(false);
+  const dragRef = useRef<DragGuestState | null>(null);
+  dragRef.current = dragGuest;
 
   const widthM = venue.width_m > 0 ? venue.width_m : 24;
   const heightM = venue.height_m > 0 ? venue.height_m : 18;
@@ -770,6 +939,102 @@ export const FloorPlan = memo(function FloorPlan({
   const floorH = heightM * SCALE;
   const vbW = floorW + PAD_X * 2;
   const vbH = floorH + PAD_TOP + PAD_BOTTOM;
+
+  const clampPan = useCallback(
+    (px: number, py: number, nextZoom: number) => {
+      if (nextZoom <= 1.001) return { x: 0, y: 0 };
+      const visW = vbW / nextZoom;
+      const visH = vbH / nextZoom;
+      return {
+        x: clamp(px, 0, Math.max(0, vbW - visW)),
+        y: clamp(py, 0, Math.max(0, vbH - visH)),
+      };
+    },
+    [vbW, vbH]
+  );
+
+  const viewBoxX = zoom <= 1.001 ? 0 : pan.x;
+  const viewBoxY = zoom <= 1.001 ? 0 : pan.y;
+  const viewBoxW = vbW / zoom;
+  const viewBoxH = vbH / zoom;
+
+  const clientToSvg = useCallback(
+    (clientX: number, clientY: number): Point => {
+      const svg = svgRef.current;
+      if (!svg) return { x: vbW / 2, y: vbH / 2 };
+      const rect = svg.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return { x: vbW / 2, y: vbH / 2 };
+      return {
+        x: viewBoxX + ((clientX - rect.left) / rect.width) * viewBoxW,
+        y: viewBoxY + ((clientY - rect.top) / rect.height) * viewBoxH,
+      };
+    },
+    [vbW, vbH, viewBoxX, viewBoxY, viewBoxW, viewBoxH]
+  );
+
+  const findNearestTableId = useCallback(
+    (svgX: number, svgY: number, maxDist = CHIP_RING_R + 22): string | null => {
+      let bestId: string | null = null;
+      let bestD = maxDist;
+      for (const t of tables) {
+        const d = Math.hypot(svgX - toX(t.x), svgY - toY(t.y));
+        if (d <= bestD) {
+          bestD = d;
+          bestId = t.id;
+        }
+      }
+      return bestId;
+    },
+    [tables]
+  );
+
+  const applyZoom = useCallback(
+    (nextRaw: number, anchorX?: number, anchorY?: number) => {
+      const nextZoom = clamp(Math.round(nextRaw * 100) / 100, MIN_ZOOM, MAX_ZOOM);
+      if (nextZoom <= 1.001) {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
+        return;
+      }
+      const ax = anchorX ?? viewBoxX + viewBoxW / 2;
+      const ay = anchorY ?? viewBoxY + viewBoxH / 2;
+      const relX = (ax - viewBoxX) / viewBoxW;
+      const relY = (ay - viewBoxY) / viewBoxH;
+      const nextVisW = vbW / nextZoom;
+      const nextVisH = vbH / nextZoom;
+      setZoom(nextZoom);
+      setPan(clampPan(ax - relX * nextVisW, ay - relY * nextVisH, nextZoom));
+    },
+    [viewBoxX, viewBoxY, viewBoxW, viewBoxH, vbW, vbH, clampPan]
+  );
+
+  const handleResetZoom = useCallback(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+  }, []);
+
+  useEffect(() => {
+    if (!moveModeGuestId && !dragGuest) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (dragRef.current) {
+          setDragGuest(null);
+          suppressClickRef.current = false;
+        }
+        onCancelMoveMode?.();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [moveModeGuestId, dragGuest, onCancelMoveMode]);
+
+  const setHoveredTable = useCallback(
+    (tid: string | null) => {
+      setHoveredTableId(tid);
+      onHoverTable?.(tid);
+    },
+    [onHoverTable]
+  );
 
   const aisleLeft = toX(venue.aisle_x_min);
   const aisleRight = toX(venue.aisle_x_max);
@@ -1331,8 +1596,17 @@ export const FloorPlan = memo(function FloorPlan({
       hoveredTableId === table.id;
     const slotCount = Math.max(table.capacity, seated.length, 1);
     const { wcCount, elderCount, hasSearchMatch } = stats;
+    const isDropTarget =
+      (dragGuest?.active && dragGuest.targetTableId === table.id) ||
+      Boolean(moveModeGuestId);
+    const isActiveDropHover =
+      dragGuest?.active && dragGuest.targetTableId === table.id;
     const tableDimmed =
-      hasSearchFilter && !hasSearchMatch && !isHighlighted && !isOverCap;
+      hasSearchFilter &&
+      !hasSearchMatch &&
+      !isHighlighted &&
+      !isOverCap &&
+      !isDropTarget;
 
     // Place zone shape glyph at 12 o'clock, or at -126° when Reserve badge owns 12 o'clock
     const zoneGlyphAngle = (-126 * Math.PI) / 180;
@@ -1351,15 +1625,29 @@ export const FloorPlan = memo(function FloorPlan({
         tabIndex={0}
         opacity={tableDimmed ? 0.72 : 1}
         aria-label={`Table ${table.id} ${seatLoad}/${table.capacity}${isReserve ? " R" : ""} seats, ${table.zone} zone${table.accessible ? ", accessible aisle table" : ""}${isReserve ? ", reserve table" : ""}${seated.length > 0 ? `, ${seated.length} guests seated` : ""}`}
-        onClick={() => onSelectTable(table.id)}
+        onClick={() => {
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            return;
+          }
+          if (moveModeGuestId && onMoveGuest) {
+            onMoveGuest(moveModeGuestId, table.id);
+            return;
+          }
+          onSelectTable(table.id);
+        }}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
+            if (moveModeGuestId && onMoveGuest) {
+              onMoveGuest(moveModeGuestId, table.id);
+              return;
+            }
             onSelectTable(table.id);
           }
         }}
-        onMouseEnter={() => setHoveredTableId(table.id)}
-        onMouseLeave={() => setHoveredTableId(null)}
+        onMouseEnter={() => setHoveredTable(table.id)}
+        onMouseLeave={() => setHoveredTable(null)}
       >
         <title>
           {table.label || table.id} · {table.zone.toUpperCase()} (
@@ -1389,6 +1677,24 @@ export const FloorPlan = memo(function FloorPlan({
           strokeWidth={1.8}
           className="fp-focus-ring"
         />
+
+        {/* Drop target ring for move mode / active pointer drag */}
+        {(moveModeGuestId || isActiveDropHover) && (
+          <circle
+            cx={cx}
+            cy={cy}
+            r={CHIP_RING_R + 12}
+            fill={
+              isActiveDropHover
+                ? "rgba(232, 155, 28, 0.24)"
+                : "rgba(92, 26, 42, 0.05)"
+            }
+            stroke={isActiveDropHover ? "#5C1A2A" : "#C97C00"}
+            strokeWidth={isActiveDropHover ? 2.8 : 1.7}
+            strokeDasharray={isActiveDropHover ? undefined : "5 3.5"}
+            pointerEvents="none"
+          />
+        )}
 
         {/* Search match aura */}
         {hasSearchFilter && hasSearchMatch && (
@@ -1680,8 +1986,28 @@ export const FloorPlan = memo(function FloorPlan({
         tabIndex={0}
         opacity={isDimmed ? 0.22 : 1}
         aria-label={`${g.name}, table ${pg.tableId}${isElder ? ", elder" : ""}${isWc ? ", wheelchair" : ""}${isMinor ? ", minor" : ""}${isFrozen ? ", frozen" : ""}${isLate ? ", late RSVP" : ""}${isMoved ? ", moved" : ""}${isSearchMatch ? ", search match" : ""}`}
+        onPointerDown={(e) => {
+          if (!onMoveGuest || e.button !== 0 || e.pointerType === "touch") return;
+          const pt = clientToSvg(e.clientX, e.clientY);
+          setDragGuest({
+            guestId: g.id,
+            name: g.name,
+            fromTableId: pg.tableId,
+            pointerId: e.pointerId,
+            startClientX: e.clientX,
+            startClientY: e.clientY,
+            curX: pt.x,
+            curY: pt.y,
+            active: false,
+            targetTableId: null,
+          });
+        }}
         onClick={(e) => {
           e.stopPropagation();
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            return;
+          }
           onSelectGuest(g.id);
         }}
         onKeyDown={(e) => {
@@ -2033,6 +2359,39 @@ export const FloorPlan = memo(function FloorPlan({
         </div>
 
         <div className="fp-controls">
+          <div className="fp-zoom-group" role="group" aria-label="Floor plan zoom controls">
+            <button
+              type="button"
+              className="fp-zoom-btn"
+              aria-label="Zoom out floor plan"
+              disabled={zoom <= MIN_ZOOM + 0.01}
+              onClick={() => applyZoom(zoom - ZOOM_STEP)}
+            >
+              −
+            </button>
+            <span className="fp-zoom-readout" aria-live="polite">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              className="fp-zoom-btn"
+              aria-label="Zoom in floor plan"
+              disabled={zoom >= MAX_ZOOM - 0.01}
+              onClick={() => applyZoom(zoom + ZOOM_STEP)}
+            >
+              +
+            </button>
+            {zoom > MIN_ZOOM + 0.01 && (
+              <button
+                type="button"
+                className="fp-zoom-btn"
+                aria-label="Reset floor plan zoom"
+                onClick={handleResetZoom}
+              >
+                Reset
+              </button>
+            )}
+          </div>
           <button
             type="button"
             className={`fp-toggle ${showHeatmap ? "fp-toggle--active" : ""}`}
@@ -2055,6 +2414,25 @@ export const FloorPlan = memo(function FloorPlan({
           )}
         </div>
       </div>
+
+      {/* Move-mode prompt strip */}
+      {moveModeGuestId && guestsById[moveModeGuestId] && (
+        <div className="fp-move-banner" role="status" aria-live="polite">
+          <span>
+            Tap or click any table to move{" "}
+            <strong>{guestsById[moveModeGuestId].name}</strong> (or press Esc)
+          </span>
+          {onCancelMoveMode && (
+            <button
+              type="button"
+              className="fp-move-cancel"
+              onClick={onCancelMoveMode}
+            >
+              Cancel move
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Non-overlapping pre-solve status strip */}
       {assignedCount === 0 && (
@@ -2089,15 +2467,173 @@ export const FloorPlan = memo(function FloorPlan({
       )}
 
       {/* SVG Canvas */}
-      <div className="fp-canvas-wrap">
+      <div className="fp-canvas-wrap" data-tour="warmth">
         <svg
-          className="fp-svg"
-          viewBox={`0 0 ${vbW} ${vbH}`}
+          ref={svgRef}
+          className={`fp-svg${zoom > 1.001 ? " fp-svg--zoomed" : ""}${isPanning ? " fp-svg--panning" : ""}${dragGuest?.active ? " fp-svg--dragging" : ""}`}
+          style={{ touchAction: zoom > 1.001 ? "none" : "pan-y" }}
+          viewBox={`${viewBoxX} ${viewBoxY} ${viewBoxW} ${viewBoxH}`}
           role="group"
           aria-label={`${venue.name || "Winter Shaadi Pavilion"} seating floor plan (${widthM} by ${heightM} meters): ${tables.length} tables (${zoneCounts.warm} warm, ${zoneCounts.neutral} neutral, ${zoneCounts.draughty} draughty), ${assignedCount} of ${guests.length} guests seated, ${activeHeaterCount} active heaters, central accessible aisle${hasSearchFilter ? `, ${searchMatchCount} search matches highlighted` : ""}`}
           onMouseLeave={() => {
             setHoveredGuestId(null);
-            setHoveredTableId(null);
+            setHoveredTable(null);
+          }}
+          onPointerDown={(e: ReactPointerEvent<SVGSVGElement>) => {
+            pointersRef.current.set(e.pointerId, {
+              clientX: e.clientX,
+              clientY: e.clientY,
+            });
+            if (pointersRef.current.size === 2) {
+              const pts = Array.from(pointersRef.current.values());
+              const dist = Math.hypot(
+                pts[1].clientX - pts[0].clientX,
+                pts[1].clientY - pts[0].clientY
+              );
+              const mid = clientToSvg(
+                (pts[0].clientX + pts[1].clientX) / 2,
+                (pts[0].clientY + pts[1].clientY) / 2
+              );
+              pinchRef.current = {
+                startDist: Math.max(dist, 10),
+                startZoom: zoom,
+                anchorSvgX: mid.x,
+                anchorSvgY: mid.y,
+              };
+              panRef.current = null;
+              setIsPanning(false);
+              setDragGuest(null);
+              return;
+            }
+            if (
+              zoom > 1.001 &&
+              !dragRef.current &&
+              e.pointerType !== "mouse"
+            ) {
+              panRef.current = {
+                pointerId: e.pointerId,
+                startClientX: e.clientX,
+                startClientY: e.clientY,
+                startPanX: pan.x,
+                startPanY: pan.y,
+              };
+              setIsPanning(true);
+            } else if (
+              zoom > 1.001 &&
+              !dragRef.current &&
+              e.button === 0 &&
+              e.target === e.currentTarget
+            ) {
+              panRef.current = {
+                pointerId: e.pointerId,
+                startClientX: e.clientX,
+                startClientY: e.clientY,
+                startPanX: pan.x,
+                startPanY: pan.y,
+              };
+              setIsPanning(true);
+            }
+          }}
+          onPointerMove={(e: ReactPointerEvent<SVGSVGElement>) => {
+            if (pointersRef.current.has(e.pointerId)) {
+              pointersRef.current.set(e.pointerId, {
+                clientX: e.clientX,
+                clientY: e.clientY,
+              });
+            }
+            if (pointersRef.current.size === 2 && pinchRef.current) {
+              const pts = Array.from(pointersRef.current.values());
+              const dist = Math.hypot(
+                pts[1].clientX - pts[0].clientX,
+                pts[1].clientY - pts[0].clientY
+              );
+              const nextZoom =
+                pinchRef.current.startZoom *
+                (dist / pinchRef.current.startDist);
+              applyZoom(
+                nextZoom,
+                pinchRef.current.anchorSvgX,
+                pinchRef.current.anchorSvgY
+              );
+              return;
+            }
+            const activeDrag = dragRef.current;
+            if (activeDrag && activeDrag.pointerId === e.pointerId) {
+              const dist = Math.hypot(
+                e.clientX - activeDrag.startClientX,
+                e.clientY - activeDrag.startClientY
+              );
+              const isNowActive = activeDrag.active || dist > DRAG_THRESHOLD_PX;
+              if (isNowActive) {
+                if (!activeDrag.active) {
+                  try {
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                  } catch {
+                    // Ignore synthetic pointer events without active capture target
+                  }
+                }
+                const pt = clientToSvg(e.clientX, e.clientY);
+                const targetId = findNearestTableId(pt.x, pt.y);
+                setDragGuest({
+                  ...activeDrag,
+                  active: true,
+                  curX: pt.x,
+                  curY: pt.y,
+                  targetTableId: targetId,
+                });
+              }
+              return;
+            }
+            const pState = panRef.current;
+            if (pState && pState.pointerId === e.pointerId && svgRef.current) {
+              const rect = svgRef.current.getBoundingClientRect();
+              if (rect.width > 0 && rect.height > 0) {
+                const dxSvg =
+                  ((e.clientX - pState.startClientX) / rect.width) * viewBoxW;
+                const dySvg =
+                  ((e.clientY - pState.startClientY) / rect.height) * viewBoxH;
+                setPan(
+                  clampPan(
+                    pState.startPanX - dxSvg,
+                    pState.startPanY - dySvg,
+                    zoom
+                  )
+                );
+              }
+            }
+          }}
+          onPointerUp={(e: ReactPointerEvent<SVGSVGElement>) => {
+            pointersRef.current.delete(e.pointerId);
+            if (pointersRef.current.size < 2) {
+              pinchRef.current = null;
+            }
+            const activeDrag = dragRef.current;
+            if (activeDrag && activeDrag.pointerId === e.pointerId) {
+              if (activeDrag.active) {
+                suppressClickRef.current = true;
+                if (
+                  onMoveGuest &&
+                  activeDrag.targetTableId &&
+                  activeDrag.targetTableId !== activeDrag.fromTableId
+                ) {
+                  onMoveGuest(activeDrag.guestId, activeDrag.targetTableId);
+                }
+              }
+              setDragGuest(null);
+            }
+            if (panRef.current?.pointerId === e.pointerId) {
+              panRef.current = null;
+              setIsPanning(false);
+            }
+          }}
+          onPointerCancel={(e: ReactPointerEvent<SVGSVGElement>) => {
+            pointersRef.current.delete(e.pointerId);
+            if (pointersRef.current.size < 2) pinchRef.current = null;
+            if (dragRef.current?.pointerId === e.pointerId) setDragGuest(null);
+            if (panRef.current?.pointerId === e.pointerId) {
+              panRef.current = null;
+              setIsPanning(false);
+            }
           }}
         >
           <defs>
@@ -2443,6 +2979,37 @@ export const FloorPlan = memo(function FloorPlan({
 
           {/* Feud arcs overlay */}
           {visibleFeudArcs.map(renderFeudArc)}
+
+          {/* Floating drag ghost pill */}
+          {dragGuest?.active && (
+            <g
+              transform={`translate(${dragGuest.curX}, ${dragGuest.curY - 18})`}
+              pointerEvents="none"
+            >
+              <rect
+                x={-68}
+                y={-13}
+                width={136}
+                height={26}
+                rx={13}
+                fill="#5C1A2A"
+                stroke="#F5B841"
+                strokeWidth={2}
+                opacity={0.96}
+              />
+              <text
+                x={0}
+                y={4}
+                textAnchor="middle"
+                fontSize="10.5"
+                fontWeight="700"
+                fill="#FFFDF9"
+              >
+                {dragGuest.name.slice(0, 14)}
+                {dragGuest.targetTableId ? ` → ${dragGuest.targetTableId}` : ""}
+              </text>
+            </g>
+          )}
 
           {/* Bottom meter axis footnote */}
           <text

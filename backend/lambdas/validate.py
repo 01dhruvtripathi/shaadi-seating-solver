@@ -163,8 +163,44 @@ def handler(
         new_guests_full = [g.to_dict() for g in new_objs]
         new_guest_ids = [g.id for g in new_objs]
     else:
-        merged_guests, _ = merge_and_sort_guests(bundle["guests"])
-        validate_event_rules(venue, warmed_tables, merged_guests)
+        existing_ids = {str(g["id"]) for g in bundle["guests"]}
+        raw_frozen = event.get("frozen_ids")
+        raw_ca = event.get("current_assignment")
+
+        parsed_frozen: list[str] = []
+        if raw_frozen is not None:
+            if not isinstance(raw_frozen, list) or not all(
+                isinstance(x, str) and x.strip() for x in raw_frozen
+            ):
+                raise BadRequestError("Field 'frozen_ids' must be a list of non-empty guest ID strings")
+            for fid in raw_frozen:
+                clean_fid = fid.strip()
+                if clean_fid not in existing_ids:
+                    raise BadRequestError(f"Unknown guest ID '{clean_fid}' in frozen_ids")
+                if clean_fid not in parsed_frozen:
+                    parsed_frozen.append(clean_fid)
+
+        parsed_ca: dict[str, str] | None = None
+        if raw_ca is not None:
+            if not isinstance(raw_ca, dict) or not all(
+                isinstance(k, str) and isinstance(v, str) for k, v in raw_ca.items()
+            ):
+                raise BadRequestError("Field 'current_assignment' must map string guest IDs to string table IDs")
+            parsed_ca = dict(raw_ca)
+
+        if parsed_frozen and parsed_ca:
+            frozen_ids = parsed_frozen
+            current_assignment = parsed_ca
+            merged_guests, _ = merge_and_sort_guests(bundle["guests"], frozen_ids=frozen_ids)
+        else:
+            merged_guests, _ = merge_and_sort_guests(bundle["guests"])
+
+        validate_event_rules(
+            venue,
+            warmed_tables,
+            merged_guests,
+            current_assignment=parsed_ca,
+        )
 
     meta_payload: dict[str, Any] = {
         "event_id": event_id,

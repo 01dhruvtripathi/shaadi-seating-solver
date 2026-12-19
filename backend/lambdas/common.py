@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import re
+import secrets
 import sys
 import threading
 from decimal import Decimal
@@ -23,7 +24,8 @@ from pathlib import Path
 from typing import Any
 
 from solver.config import DEFAULT_CONFIG, SolverConfig
-from solver.models import FLAVORS, Guest, Table, Venue
+from solver.models import FLAVORS, Fixture, Guest, Table, Venue
+from solver.warmth import compute_table_warmth, warmth_at_point
 
 EVENT_META_SK = "event#meta"
 MAX_SOLVE_BUDGET_SEC = 9.0
@@ -489,6 +491,201 @@ def canonical_seed_hash(payload: dict[str, Any]) -> str:
     """Compute deterministic SHA-256 hash of demo seed payload for idempotency."""
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def generate_event_id() -> str:
+    """Generate an unguessable server-assigned event ID (shaadi-<16 hex chars>)."""
+    return f"shaadi-{secrets.token_hex(8)}"
+
+
+def build_default_venue(config: SolverConfig = DEFAULT_CONFIG) -> Venue:
+    """Build a sensible default 24m x 18m winter wedding hall with central aisle."""
+    w = config.warmth.default_width_m
+    h = config.warmth.default_height_m
+    aisle_min = round(w * 0.4375, 2)  # 10.5m on 24m hall
+    aisle_max = round(w * 0.5625, 2)  # 13.5m on 24m hall
+    mid_x = round((aisle_min + aisle_max) / 2.0, 2)
+    return Venue(
+        name="Winter Shaadi Pavilion",
+        width_m=w,
+        height_m=h,
+        aisle_x_min=aisle_min,
+        aisle_x_max=aisle_max,
+        fixtures=[
+            Fixture(
+                id="H1",
+                type="heater",
+                x=round(aisle_min - 1.5, 2),
+                y=round(h * 0.43, 2),
+                weight=8.0,
+                enabled=True,
+                label="West Aisle Patio Heater",
+            ),
+            Fixture(
+                id="H2",
+                type="heater",
+                x=round(aisle_max + 1.5, 2),
+                y=round(h * 0.56, 2),
+                weight=8.0,
+                enabled=True,
+                label="East Aisle Patio Heater",
+            ),
+            Fixture(
+                id="D1",
+                type="door",
+                x=mid_x,
+                y=0.0,
+                weight=10.0,
+                enabled=True,
+                label="Main Entrance Door",
+            ),
+            Fixture(
+                id="D2",
+                type="door",
+                x=mid_x,
+                y=h,
+                weight=10.0,
+                enabled=True,
+                label="Garden Courtyard Door",
+            ),
+            Fixture(
+                id="W1",
+                type="window",
+                x=0.0,
+                y=round(h * 0.28, 2),
+                weight=8.0,
+                enabled=True,
+                label="West North Window",
+            ),
+            Fixture(
+                id="W2",
+                type="window",
+                x=0.0,
+                y=round(h * 0.72, 2),
+                weight=8.0,
+                enabled=True,
+                label="West South Window",
+            ),
+            Fixture(
+                id="W3",
+                type="window",
+                x=w,
+                y=round(h * 0.5, 2),
+                weight=8.0,
+                enabled=True,
+                label="East Lawn Window",
+            ),
+        ],
+    )
+
+
+def _generate_table_slots(venue: Venue, min_slots: int) -> list[tuple[float, float, float]]:
+    """Return candidate (x, y, aisle_dist) table centers on both sides of the aisle."""
+    margin_x = min(2.0, venue.width_m * 0.1)
+    margin_y = min(2.0, venue.height_m * 0.1)
+    aisle_gap = min(1.5, max(0.5, venue.width_m * 0.06))
+
+    left_min = margin_x
+    left_max = max(left_min, venue.aisle_x_min - aisle_gap)
+    right_min = min(venue.width_m - margin_x, venue.aisle_x_max + aisle_gap)
+    right_max = max(right_min, venue.width_m - margin_x)
+
+    if abs(venue.width_m - 24.0) < 1e-6 and abs(venue.height_m - 18.0) < 1e-6 and min_slots <= 42:
+        xs = (2.0, 5.5, 9.0, 15.0, 18.5, 22.0)
+        ys = (2.0, 4.3, 6.6, 8.9, 11.2, 13.5, 15.8)
+    else:
+        n_cols_side = 3
+        n_rows = 7
+        while n_cols_side * 2 * n_rows < min_slots:
+            if n_rows <= n_cols_side * 2:
+                n_rows += 1
+            else:
+                n_cols_side += 1
+
+        def _linspace(lo: float, hi: float, count: int) -> list[float]:
+            if count <= 1 or hi <= lo:
+                return [round((lo + hi) / 2.0, 2)]
+            step = (hi - lo) / (count - 1)
+            return [round(lo + i * step, 2) for i in range(count)]
+
+        left_xs = _linspace(left_min, left_max, n_cols_side)
+        right_xs = _linspace(right_min, right_max, n_cols_side)
+        xs = tuple(left_xs + right_xs)
+        ys = tuple(_linspace(margin_y, max(margin_y, venue.height_m - margin_y), n_rows))
+
+    aisle_mid = (venue.aisle_x_min + venue.aisle_x_max) / 2.0
+    slots: list[tuple[float, float, float]] = []
+    for y in ys:
+        for x in xs:
+            slots.append((x, y, abs(x - aisle_mid)))
+    return slots
+
+
+def build_default_tables(
+    guests: list[Guest],
+    venue: Venue,
+    config: SolverConfig = DEFAULT_CONFIG,
+) -> list[Table]:
+    """Build enough 10-seat tables inside venue for guests + wheelchair extra seats.
+
+    Guarantees at least 2 accessible tables near the central aisle (and enough
+    to seat all wheelchair users at max_wheelchairs_per_table per table).
+    """
+    seats_per_table = 10
+    wc_count = sum(1 for g in guests if g.wheelchair)
+    min_capacity = max(seats_per_table, len(guests) + wc_count * config.wheelchair_extra_seats)
+    n_tables = max(2, math.ceil(min_capacity / seats_per_table))
+    min_accessible = min(
+        n_tables,
+        max(2, math.ceil(wc_count / max(1, config.max_wheelchairs_per_table))),
+    )
+
+    raw_slots = _generate_table_slots(venue, n_tables)
+    # Prefer warm spots near the aisle first so small events get ideal tables immediately.
+    ranked_slots = sorted(
+        raw_slots,
+        key=lambda s: (
+            -round(warmth_at_point(s[0], s[1], venue, config), 4),
+            round(s[2], 3),
+            s[1],
+            s[0],
+        ),
+    )
+    chosen = ranked_slots[:n_tables]
+
+    # Mark the closest-to-aisle (preferring warmest) tables as accessible & near aisle.
+    aisle_order = sorted(
+        range(n_tables),
+        key=lambda idx: (
+            round(chosen[idx][2], 3),
+            -round(warmth_at_point(chosen[idx][0], chosen[idx][1], venue, config), 4),
+            idx,
+        ),
+    )
+    accessible_idxs = set(aisle_order[:min_accessible])
+    aisle_thresh = min(s[2] for s in chosen) + 0.75 if chosen else 0.0
+
+    # Sort spatially (row then column) for readable T01..Tnn numbering.
+    spatial = sorted(
+        [(chosen[i][0], chosen[i][1], chosen[i][2], i in accessible_idxs) for i in range(n_tables)],
+        key=lambda s: (s[1], s[0]),
+    )
+    pad = max(2, len(str(n_tables)))
+    tables: list[Table] = []
+    for idx, (x, y, aisle_dist, is_acc) in enumerate(spatial, start=1):
+        tid = f"T{idx:0{pad}d}"
+        tables.append(
+            Table(
+                id=tid,
+                x=x,
+                y=y,
+                capacity=seats_per_table,
+                accessible=is_acc,
+                near_aisle=(is_acc or aisle_dist <= aisle_thresh),
+                label=tid,
+            )
+        )
+    return compute_table_warmth(tables, venue, config)
 
 
 def validate_event_rules(

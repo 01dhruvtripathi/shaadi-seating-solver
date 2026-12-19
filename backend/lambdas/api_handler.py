@@ -2,6 +2,7 @@
 
 Routes:
   - OPTIONS *               -> CORS preflight
+  - POST /events            -> Create a custom wedding event with unguessable event_id
   - POST /events/seed-demo  -> Seed baseline or heater_off demo into DynamoDB (idempotent)
   - POST /solve             -> Start Express Step Functions solve workflow
   - POST /repair            -> Start Express Step Functions repair workflow
@@ -31,10 +32,13 @@ from lambdas.common import (
     NotFoundError,
     ThrottledError,
     aws_error_code,
+    build_default_tables,
+    build_default_venue,
     canonical_seed_hash,
     cap_budget_sec,
     delete_prefix,
     extract_origin,
+    generate_event_id,
     get_data_dir,
     get_dynamodb_table,
     get_sfn_client,
@@ -149,6 +153,159 @@ def _extract_event_id_from_path(event: dict[str, Any], path: str) -> str | None:
     if m:
         return unquote(m.group(1)).strip()
     return None
+
+
+def _handle_create_event(
+    body: dict[str, Any],
+    ddb: Any,
+    request_id: str,
+) -> dict[str, Any]:
+    raw_name = body.get("name")
+    if not isinstance(raw_name, str) or not raw_name.strip():
+        raise BadRequestError("Field 'name' must be a non-empty string")
+    name = raw_name.strip()
+    if len(name) > 160:
+        raise BadRequestError("Field 'name' must be <= 160 characters")
+
+    if "guests" not in body or not isinstance(body["guests"], list):
+        raise BadRequestError("Field 'guests' must be a list of guest objects")
+    raw_guests = body["guests"]
+    if len(raw_guests) > MAX_GUESTS_PER_EVENT:
+        raise BadRequestError(
+            f"Guest count ({len(raw_guests)}) exceeds maximum allowed ({MAX_GUESTS_PER_EVENT})"
+        )
+
+    raw_late = body.get("late_rsvp_demo")
+    if raw_late is None:
+        raw_late_list: list[Any] = []
+    elif isinstance(raw_late, list):
+        if len(raw_late) > MAX_GUESTS_PER_EVENT:
+            raise BadRequestError(
+                f"late_rsvp_demo count ({len(raw_late)}) exceeds maximum allowed ({MAX_GUESTS_PER_EVENT})"
+            )
+        raw_late_list = raw_late
+    else:
+        raise BadRequestError("Field 'late_rsvp_demo' must be a list of guest objects")
+
+    config = SolverConfig()
+    try:
+        guests: list[Guest] = []
+        for g in raw_guests:
+            if not isinstance(g, dict):
+                raise ValueError("Each guest must be an object")
+            guests.append(Guest.from_dict(g))
+
+        late_rsvp_demo: list[dict[str, Any]] = []
+        for g in raw_late_list:
+            if not isinstance(g, dict):
+                raise ValueError("Each late_rsvp_demo entry must be an object")
+            late_rsvp_demo.append(Guest.from_dict(g).to_dict())
+
+        raw_venue = body.get("venue")
+        if raw_venue is None:
+            venue = build_default_venue(config)
+        elif isinstance(raw_venue, dict):
+            venue = Venue.from_dict(raw_venue)
+        else:
+            raise ValueError("Field 'venue' must be an object")
+
+        raw_tables = body.get("tables")
+        if raw_tables is None:
+            tables = build_default_tables(guests, venue, config)
+        elif isinstance(raw_tables, list):
+            if not raw_tables:
+                raise ValueError("Field 'tables' must be a non-empty list when provided")
+            tables = []
+            for t in raw_tables:
+                if not isinstance(t, dict):
+                    raise ValueError("Each table must be an object")
+                tables.append(Table.from_dict(t))
+        else:
+            raise ValueError("Field 'tables' must be a list of table objects")
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
+
+    tables.sort(key=lambda t: t.id)
+    warmed_tables = compute_table_warmth(tables, venue, config)
+    guests.sort(key=lambda g: g.id)
+    validate_event_rules(venue, warmed_tables, guests)
+
+    warmth_grid = compute_warmth_grid(venue, nx=24, ny=18, config=config)
+    tables_dicts = [t.to_dict() for t in warmed_tables]
+    guests_dicts = [g.to_dict() for g in guests]
+    now_iso = utc_now_iso()
+
+    # Server always assigns an unguessable event_id (ignore any client-supplied value).
+    event_id = ""
+    share_path = ""
+    for attempt in range(3):
+        candidate_id = generate_event_id()
+        candidate_share = f"/?event={candidate_id}"
+        meta_item: dict[str, Any] = {
+            "PK": candidate_id,
+            "SK": EVENT_META_SK,
+            "event_id": candidate_id,
+            "name": name,
+            "scenario": "custom",
+            "venue": venue.to_dict(),
+            "config": config.to_dict(),
+            "latest_version": None,
+            "updated_at": now_iso,
+            "late_rsvp_demo": late_rsvp_demo,
+            "warmth_grid": warmth_grid,
+            "conflict_latest": None,
+            "share_path": candidate_share,
+        }
+        try:
+            ddb.put_item(
+                Item=to_ddb(meta_item),
+                ConditionExpression="attribute_not_exists(PK) AND attribute_not_exists(SK)",
+            )
+            event_id = candidate_id
+            share_path = candidate_share
+            break
+        except Exception as exc:
+            if not is_conditional_check_failed(exc) or attempt == 2:
+                raise
+
+    with ddb.batch_writer() as writer:
+        for td in tables_dicts:
+            item = dict(td)
+            item["PK"] = event_id
+            item["SK"] = table_sk(td["id"])
+            writer.put_item(Item=to_ddb(item))
+        for gd in guests_dicts:
+            item = dict(gd)
+            item["PK"] = event_id
+            item["SK"] = guest_sk(gd["id"])
+            writer.put_item(Item=to_ddb(item))
+
+    log_json(
+        "INFO",
+        "Created custom event",
+        request_id=request_id,
+        event_id=event_id,
+        fn="api_handler",
+        extra={
+            "scenario": "custom",
+            "tables": len(tables_dicts),
+            "guests": len(guests_dicts),
+            "late_rsvp_demo": len(late_rsvp_demo),
+        },
+    )
+    return {
+        "event_id": event_id,
+        "name": name,
+        "scenario": "custom",
+        "venue": venue.to_dict(),
+        "tables": tables_dicts,
+        "guests": guests_dicts,
+        "warmth_grid": warmth_grid,
+        "late_rsvp_demo": late_rsvp_demo,
+        "latest_version": None,
+        "share_path": share_path,
+        "request_id": request_id,
+    }
 
 
 def _handle_seed_demo(
@@ -364,7 +521,32 @@ def _handle_solve(
     bundle = load_event_bundle(ddb, event_id)
     venue, tables, config = parse_venue_tables_config(bundle)
     guests = [Guest.from_dict(g) for g in bundle["guests"]]
-    validate_event_rules(venue, tables, guests)
+    known_guest_ids = {g.id for g in guests}
+
+    raw_frozen = body.get("frozen_ids")
+    frozen_ids: list[str] | None = None
+    if raw_frozen is not None:
+        if not isinstance(raw_frozen, list) or not all(isinstance(x, str) and x.strip() for x in raw_frozen):
+            raise BadRequestError("Field 'frozen_ids' must be a list of non-empty guest ID strings")
+        deduped: list[str] = []
+        for fid in raw_frozen:
+            clean_fid = fid.strip()
+            if clean_fid not in known_guest_ids:
+                raise BadRequestError(f"Unknown guest ID '{clean_fid}' in frozen_ids")
+            if clean_fid not in deduped:
+                deduped.append(clean_fid)
+        frozen_ids = deduped
+
+    raw_ca = body.get("current_assignment")
+    current_assignment: dict[str, str] | None = None
+    if raw_ca is not None:
+        if not isinstance(raw_ca, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in raw_ca.items()
+        ):
+            raise BadRequestError("Field 'current_assignment' must map string guest IDs to string table IDs")
+        current_assignment = dict(raw_ca)
+
+    validate_event_rules(venue, tables, guests, current_assignment=current_assignment)
     budget_sec = cap_budget_sec(body.get("solve_budget_sec"), config)
 
     seed = body.get("seed")
@@ -379,6 +561,10 @@ def _handle_solve(
     }
     if seed is not None:
         sfn_input["seed"] = seed
+    if frozen_ids is not None:
+        sfn_input["frozen_ids"] = frozen_ids
+    if current_assignment is not None:
+        sfn_input["current_assignment"] = current_assignment
 
     sfn_out, exec_arn = _invoke_state_machine(
         sfn, state_machine_arn, "solve", event_id, sfn_input, request_id
@@ -635,6 +821,11 @@ def handler(
 
     try:
         ddb = table if table is not None else get_dynamodb_table()
+
+        if method == "POST" and path == "/events":
+            body = _parse_json_body(event)
+            data = _handle_create_event(body, ddb, request_id)
+            return http_response(200, data, request_origin=origin, request_id=request_id)
 
         if method == "POST" and path == "/events/seed-demo":
             body = _parse_json_body(event, allow_empty=True)

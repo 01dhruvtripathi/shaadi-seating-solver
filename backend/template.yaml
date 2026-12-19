@@ -187,6 +187,12 @@ Resources:
                 - states:StartSyncExecution
               Resource: !Ref SeatingStateMachine
       Events:
+        CreateEvent:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /events
+            Method: POST
         SeedDemo:
           Type: HttpApi
           Properties:

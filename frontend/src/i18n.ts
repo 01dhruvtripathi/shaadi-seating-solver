@@ -1,0 +1,642 @@
+export type Lang = "en" | "hi";
+
+export const LANG_STORAGE_KEY = "shaadi-lang";
+
+const en = {
+  // Brand & global
+  "brand.title": "Winter Shaadi Seating Solver",
+  "brand.subtitle": "Warm seats for elders, space for wheelchairs, peace at every table.",
+  "brand.awsBadges": "Amplify · Step Functions · Lambda",
+  "brand.langToggle": "हिंदी",
+  "brand.langToggleAria": "Switch language to हिंदी (Hindi)",
+
+  // Welcome screen
+  "welcome.eyebrow": "Winter wedding seating made simple",
+  "welcome.title": "Seat every guest comfortably in minutes",
+  "welcome.subtitle":
+    "Keep elders near the heaters, give wheelchairs aisle room, keep feuding uncles apart, and handle late RSVPs without reprinting cards.",
+  "welcome.bullet1": "400-guest winter hall with live warmth map",
+  "welcome.bullet2": "Elders warm, wheelchairs by the aisle, kids with adults",
+  "welcome.bullet3": "Uncles kept apart and late RSVPs solved with few moves",
+  "welcome.tryDemo": "Try the demo wedding",
+  "welcome.startCustom": "Start with my guests",
+  "welcome.dismiss": "Close welcome",
+
+  // 3-step setup wizard
+  "wizard.title": "Set up your wedding hall",
+  "wizard.step1Title": "Hall and tables",
+  "wizard.step2Title": "Guests",
+  "wizard.step3Title": "Seat them",
+  "wizard.stepOf": "Step {current} of {total}",
+  "wizard.hallHint": "We pre-filled a 24m × 18m winter hall with 40 round tables and an accessible aisle.",
+  "wizard.widthLabel": "Hall width (m)",
+  "wizard.heightLabel": "Hall length (m)",
+  "wizard.tableCountLabel": "Number of tables",
+  "wizard.seatsPerTableLabel": "Seats per table",
+  "wizard.reserveToggle": "Include 2 reserve tables (+20 seats for late RSVPs)",
+  "wizard.aisleNote": "Center aisle tables are marked wheelchair-accessible (max 2 wheelchairs per table).",
+  "wizard.guestsHint": "Add guests manually or import a CSV spreadsheet. You can fix or skip bad rows right away.",
+  "wizard.loadedCount": "{count} guests loaded",
+  "wizard.capacitySummary": "{seats} seats available for ~{needed} seat spaces",
+  "wizard.rulesReady": "No rule problems found. Ready to seat!",
+  "wizard.rulesWarning": "{count} rule checks need attention before seating.",
+  "wizard.openImport": "Import CSV",
+  "wizard.openGuestManager": "Add or edit guests",
+  "wizard.finishHint": "We'll check every rule, try 5 layouts, and pick the best seating plan for you.",
+  "wizard.finishBtn": "Finish & seat guests",
+  "wizard.back": "Back",
+  "wizard.next": "Next",
+  "wizard.close": "Close",
+
+  // 5-step guided tour
+  "tour.stepOf": "Step {current} of {total}",
+  "tour.step1Title": "Warmth colors",
+  "tour.step1Body": "Amber glows warm near heaters; cool slate marks draughty areas by doors. Icons help without relying on color alone.",
+  "tour.step2Title": "Click a guest for Why here?",
+  "tour.step2Body": "Tap any guest dot to see why they were placed at that table and lock their seat once cards are printed.",
+  "tour.step3Title": "Plan options",
+  "tour.step3Body": "Switch between Comfort first, Family first, or Fewest changes — every option keeps hard rules safe.",
+  "tour.step4Title": "Late RSVP",
+  "tour.step4Body": "Add surprise guests anytime. Locked elders stay put while we move as few other guests as possible.",
+  "tour.step5Title": "Export & print",
+  "tour.step5Body": "Copy a WhatsApp-ready summary, share your private link, or print clean table cards for the hall.",
+  "tour.skip": "Skip",
+  "tour.back": "Back",
+  "tour.next": "Next",
+  "tour.done": "Done",
+
+  // Core actions & labels
+  "actions.addGuests": "Add guests",
+  "actions.importCsv": "Import CSV",
+  "actions.keepApart": "Keep apart",
+  "actions.undo": "Undo",
+  "actions.redo": "Redo",
+  "actions.reSolveLocked": "Re-solve around locked guests",
+  "actions.copySummary": "Copy summary",
+  "actions.printCards": "Print cards",
+  "actions.playDemoStory": "Play demo story",
+  "actions.pause": "Pause",
+  "actions.resume": "Resume",
+  "actions.skip": "Skip",
+  "actions.reset": "Reset",
+  "actions.clearGuests": "Clear guests",
+  "actions.solve": "Seat guests",
+  "actions.lateRsvp": "Late RSVP",
+  "actions.help": "Help",
+  "actions.takeTour": "Quick tour",
+  "actions.save": "Save",
+  "actions.cancel": "Cancel",
+  "actions.confirm": "Confirm",
+  "actions.delete": "Delete",
+  "actions.edit": "Edit",
+  "actions.close": "Close",
+  "actions.apply": "Apply",
+  "actions.downloadTemplate": "Download CSV template",
+  "actions.trySampleBadCsv": "Try CSV with 3 bad rows",
+  "actions.shareLink": "Copy share link",
+  "actions.retry": "Try again",
+
+  // Plan flavors (plain language)
+  "flavors.comfort": "Comfort first: elders in the warmest spots",
+  "flavors.comfortShort": "Comfort first",
+  "flavors.family": "Family first: families stay together",
+  "flavors.familyShort": "Family first",
+  "flavors.fewestChanges": "Fewest changes: stays closest to the current plan",
+  "flavors.fewestChangesShort": "Fewest changes",
+
+  // Summary card & counts
+  "summary.line":
+    "All {total} guests seated. {broken} rules broken. {warmElders} elders at warm tables. {wcOk} wheelchair seats at accessible tables.",
+  "summary.rulesBroken": "rules broken",
+  "summary.rulesBrokenCount": "{count} rules broken",
+  "summary.zeroRulesBroken": "0 rules broken",
+  "summary.warmElders": "Elders at warm tables",
+  "summary.wcSeats": "Wheelchair seats OK",
+  "summary.tablesUsed": "Tables used",
+  "summary.lockedCount": "{count} locked (cards already printed)",
+  "summary.shareHeader": "{eventName} — Seating Summary",
+  "summary.shareMetrics":
+    "All {total} guests seated. {broken} rules broken. {warmElders}/{totalElders} elders at warm tables. {wcOk}/{totalWc} wheelchair seats at accessible tables. {tablesUsed} tables used.",
+  "summary.shareLinkLine": "View or update the plan: {url}",
+
+  // Solving progress steps
+  "progress.checkingRules": "Checking rules",
+  "progress.tryingLayouts": "Trying 5 layouts",
+  "progress.pickingBest": "Picking the best",
+  "progress.loadingDemo": "Setting up the demo wedding...",
+  "progress.saving": "Saving plan...",
+
+  // Friendly error messages
+  "errors.serverUnreachable": "Couldn't reach the server. Try again.",
+  "errors.generic": "Something went wrong. Please try again.",
+  "errors.emptyCsv": "That file looks empty. Add a header row and at least one guest.",
+  "errors.invalidFile": "Please choose a .csv spreadsheet file.",
+  "errors.createEventFailed": "Couldn't save your guest list. Check the highlighted rows and try again.",
+  "errors.solveFailed": "Couldn't build a seating plan right now. Try again.",
+  "errors.repairFailed": "Couldn't place the late guests right now. Try again.",
+
+  // Confirmations
+  "confirm.resetTitle": "Reset this wedding plan?",
+  "confirm.resetMsg": "This clears unsaved changes and reloads the starting layout.",
+  "confirm.resetConfirm": "Reset plan",
+  "confirm.clearGuestsTitle": "Clear all guests?",
+  "confirm.clearGuestsMsg": "This removes every guest from your current draft list. You can import a CSV again anytime.",
+  "confirm.clearGuestsConfirm": "Clear guests",
+  "confirm.deleteGuest": "Remove {name}?",
+
+  // Guest fields & panels
+  "guest.name": "Name",
+  "guest.age": "Age",
+  "guest.family": "Family / Group",
+  "guest.side": "Side",
+  "guest.sideBride": "Bride",
+  "guest.sideGroom": "Groom",
+  "guest.sideBoth": "Both",
+  "guest.diet": "Meal preference",
+  "guest.dietVeg": "Veg",
+  "guest.dietJain": "Jain",
+  "guest.dietNonVeg": "Non-veg",
+  "guest.wheelchair": "Wheelchair space needed",
+  "guest.elder": "Elder (priority warm seat)",
+  "guest.minor": "Child / minor (under 18)",
+  "guest.guardianNote": "Under 18 guests must sit with an adult guardian from their table.",
+  "guest.notes": "Notes / Relation",
+  "guest.keepApartTitle": "Keep apart rules",
+  "guest.keepApartHint": "Pick two guests who should sit at separate tables.",
+  "guest.keepApartA": "First guest",
+  "guest.keepApartB": "Second guest",
+  "guest.keepApartAdd": "Keep them apart",
+  "guest.keepApartEmpty": "No keep-apart pairs yet.",
+  "guest.addTitle": "Add a guest",
+  "guest.editTitle": "Edit guest",
+  "guest.searchPlaceholder": "Search guest or family...",
+  "guest.noResults": "No matching guests found.",
+  "guest.count": "{count} guests",
+  "guest.locked": "locked (cards already printed)",
+  "guest.lockSeat": "Lock seat (cards printed)",
+  "guest.unlockSeat": "Unlock seat",
+  "guest.whyHere": "Why here?",
+  "guest.moved": "Moved",
+  "guest.new": "New",
+
+  // Table details
+  "table.details": "Table details",
+  "table.seatsUsed": "{used}/{cap} seats used",
+  "table.zoneWarm": "Warm",
+  "table.zoneNeutral": "Mild",
+  "table.zoneDraughty": "Draughty (near door)",
+  "table.accessible": "Wheelchair accessible (aisle)",
+  "table.nonAccessible": "Not wheelchair accessible",
+  "table.nearAisle": "Near aisle",
+  "table.reserve": "Reserve",
+  "table.empty": "No guests seated here yet.",
+
+  // CSV Import modal
+  "import.title": "Import guests from CSV",
+  "import.subtitle": "Upload a spreadsheet or drop it below. Valid rows are imported right away; bad rows are listed with fixes.",
+  "import.dropHint": "Drag & drop your CSV file here, or browse",
+  "import.browseBtn": "Choose CSV file",
+  "import.detectedColumns": "Detected columns",
+  "import.validCount": "{count} valid rows ready",
+  "import.badCount": "{count} rows skipped — fix to include",
+  "import.importValid": "Import {count} valid rows",
+  "import.noValidRows": "No valid rows found yet. Check the issues below.",
+  "import.previewTitle": "Preview (first valid rows)",
+  "import.issuesTitle": "Rows to fix",
+  "import.warningsTitle": "Heads-up notes",
+  "import.sampleLoaded": "Loaded sample CSV with 3 bad rows so you can see error hints in action.",
+  "import.rowPrefix": "Row {row}:",
+  "import.errMissingName": "Name is missing.",
+  "import.fixMissingName": "Fix: add the guest's name, e.g. Asha Verma.",
+  "import.errAgeInvalid": "Age must be a number between 0 and 120 (got '{val}').",
+  "import.fixAgeInvalid": "Fix: enter a whole number like 35.",
+  "import.errAgeMissing": "Age is missing.",
+  "import.fixAgeMissing": "Fix: enter a whole number between 0 and 120, e.g. 35.",
+  "import.errSideInvalid": "Side '{val}' is not recognized.",
+  "import.fixSideInvalid": "Fix: use bride, groom, or both.",
+  "import.errDietInvalid": "Meal preference '{val}' is not recognized.",
+  "import.fixDietInvalid": "Fix: use veg, jain, or non_veg.",
+  "import.errWheelchairInvalid": "Wheelchair value '{val}' is unclear.",
+  "import.fixWheelchairInvalid": "Fix: use yes or no.",
+  "import.errDupId": "Duplicate guest ID '{val}'.",
+  "import.fixDupId": "Fix: use a unique ID or leave the ID column blank.",
+  "import.warnUnknownKeepApart": "Could not find '{val}' for keep-apart rule.",
+  "import.fixUnknownKeepApart": "Fix: match an existing guest name or ID exactly.",
+  "import.warnMinorOnlyFamily": "Family '{family}' has children under 18 without an adult guardian (18+).",
+  "import.fixMinorOnlyFamily": "Fix: add an adult to this family or check the ages.",
+
+  // Demo story (5 concise captions)
+  "story.step1": "1/5 · Seating all 400 winter guests: elders warm, wheelchairs by the aisle, uncles apart.",
+  "story.step2": "2/5 · Click an elder to see why they sit near the heater and lock their printed card.",
+  "story.step3": "3/5 · Turn off a heater: we spot the cold-seat problem right away and suggest a fix.",
+  "story.step4": "4/5 · Restore warmth and add a late family of 5 — locked elders stay put with only 4 moves.",
+  "story.step5": "5/5 · Copy a WhatsApp summary or print table cards. Ready for the shaadi!",
+  "story.playing": "Demo story",
+  "story.paused": "Paused",
+
+  // Rule check messages
+  "rules.elderDraughty": "{table} is near the door, {name} can't sit here (too cold/draughty).",
+  "rules.feud": "{nameA} and {nameB} must sit at separate tables.",
+  "rules.wcInaccessible": "{table} has no wheelchair space (pick an aisle table).",
+  "rules.wcOverLimit": "{table} already has {count} wheelchair users (max {max} per table).",
+  "rules.capacityFull": "{table} is full ({used}/{cap} seats used).",
+  "rules.capacityNeedsMore": "{table} is full ({used}/{cap} seats used; needs {need} seats).",
+  "rules.minorWithoutGuardian": "A child at {table} would be left without an adult guardian.",
+  "rules.frozenMoved": "{name} is locked (cards already printed). Unlock first to move.",
+  "rules.guestNotFound": "That guest couldn't be found in the current list.",
+  "rules.tableNotFound": "That table couldn't be found in the hall.",
+  "rules.repairPreviewTitle": "Quick preview before applying",
+  "rules.repairPreviewNone": "Looks easy — incoming guests fit without shifting seated guests.",
+  "rules.repairPreviewShift": "Around {count} guests may shift to make room:",
+  "rules.repairPreviewShortage": "Not enough seats in the hall ({short} more seat spaces needed). Turn on reserve tables first.",
+  "rules.reasonWarmRoom": "Making room at warm {table} for an elder guest",
+  "rules.reasonWcRoom": "Making wheelchair room at aisle {table}",
+  "rules.reasonCapRoom": "Making space at {table} for the late group",
+
+  // Toasts
+  "toast.summaryCopied": "Summary copied — ready to paste in WhatsApp.",
+  "toast.linkCopied": "Share link copied.",
+  "toast.copyFailed": "Couldn't copy automatically. Select the text and copy.",
+  "toast.planReset": "Plan reset to the starting layout.",
+  "toast.guestsCleared": "All guests cleared from the draft.",
+  "toast.imported": "Imported {valid} guests ({skipped} skipped).",
+  "toast.undone": "Undid last change.",
+  "toast.redone": "Redid change.",
+  "toast.guestSaved": "Saved {name}.",
+  "toast.guestDeleted": "Removed {name}.",
+  "toast.ruleUpdated": "Updated keep-apart rule.",
+  "toast.demoComplete": "Demo story finished.",
+  "toast.moveBlocked": "Move blocked — see reason.",
+
+  // Toolbar
+  "toolbar.baseline": "Main hall",
+  "toolbar.heaterOff": "Heater off",
+  "toolbar.seedLoad": "Reset demo",
+  "toolbar.solve": "Seat guests",
+  "toolbar.lateRsvp": "Late RSVP",
+  "toolbar.exportCsv": "Export CSV",
+  "toolbar.print": "Print",
+  "toolbar.copyWhatsApp": "Copy for WhatsApp",
+  "toolbar.placeCards": "Place cards",
+
+  // KPI cards
+  "kpi.totalGuests": "Total guests",
+  "kpi.rulesBroken": "Rules broken",
+  "kpi.warmElders": "Elders at warm tables",
+  "kpi.lockedCards": "Locked (cards printed)",
+  "kpi.solveTime": "Solve time",
+  "kpi.movedGuests": "Guests moved",
+  "kpi.seatsUsed": "Seats used",
+  "kpi.clickToLock": "Click a guest to lock their card",
+  "kpi.ready": "Ready",
+
+  // Why Here panel
+  "why.title": "Why here?",
+  "why.freeze": "Lock seat (cards printed)",
+  "why.unfreeze": "Unlock seat",
+  "why.moveBtn": "Move guest to another table",
+  "why.manualMoveNote": "Moved manually. Click Undo or re-solve anytime.",
+  "why.disruptionCost": "Changes from prior plan",
+
+  // Table inspector aliases
+  "table.title": "Table details",
+  "table.guestsAt": "Guests at {table}",
+} as const;
+
+export type TranslationKey = keyof typeof en;
+
+const hi: Record<TranslationKey, string> = {
+  // Brand & global
+  "brand.title": "विंटर शादी सीटिंग सॉल्वर",
+  "brand.subtitle": "बुज़ुर्गों को गर्म सीटें, व्हीलचेयर के लिए जगह और हर मेज़ पर शांति।",
+  "brand.awsBadges": "Amplify · Step Functions · Lambda",
+  "brand.langToggle": "English",
+  "brand.langToggleAria": "भाषा English में बदलें",
+
+  // Welcome screen
+  "welcome.eyebrow": "सर्दियों की शादी की सीटिंग, आसान और शांत",
+  "welcome.title": "हर मेहमान को मिनटों में आराम से बैठाएँ",
+  "welcome.subtitle":
+    "बुज़ुर्गों को हीटर के पास रखें, व्हीलचेयर को गलियारे के पास जगह दें, नाराज़ चाचाओं को अलग बैठाएँ और देर से आए RSVP भी बिना कार्ड दोबारा छपवाए जोड़ें।",
+  "welcome.bullet1": "400 मेहमानों का विंटर हॉल और लाइव गर्माहट मैप",
+  "welcome.bullet2": "बुज़ुर्ग गर्म जगह पर, व्हीलचेयर गलियारे में, बच्चे बड़ों के साथ",
+  "welcome.bullet3": "अनबन वाले मेहमान अलग और देर से आए मेहमान कम बदलाव में फिट",
+  "welcome.tryDemo": "डेमो शादी देखें",
+  "welcome.startCustom": "मेरे मेहमानों से शुरू करें",
+  "welcome.dismiss": "स्वागत बंद करें",
+
+  // 3-step setup wizard
+  "wizard.title": "अपना शादी हॉल सेट करें",
+  "wizard.step1Title": "हॉल और मेज़ें",
+  "wizard.step2Title": "मेहमान",
+  "wizard.step3Title": "उन्हें बैठाएँ",
+  "wizard.stepOf": "चरण {current} / {total}",
+  "wizard.hallHint": "हमने पहले से 24मी × 18मी विंटर हॉल, 40 गोल मेज़ें और व्हीलचेयर गलियारा सेट कर दिया है।",
+  "wizard.widthLabel": "हॉल की चौड़ाई (मी)",
+  "wizard.heightLabel": "हॉल की लंबाई (मी)",
+  "wizard.tableCountLabel": "मेज़ों की संख्या",
+  "wizard.seatsPerTableLabel": "हर मेज़ पर सीटें",
+  "wizard.reserveToggle": "2 रिज़र्व मेज़ें जोड़ें (देर से आए RSVP के लिए +20 सीटें)",
+  "wizard.aisleNote": "बीच के गलियारे की मेज़ें व्हीलचेयर-अनुकूल हैं (प्रति मेज़ अधिकतम 2 व्हीलचेयर)।",
+  "wizard.guestsHint": "मेहमान हाथ से जोड़ें या CSV फ़ाइल इम्पोर्ट करें। ग़लत पंक्तियाँ तुरंत सुझाव के साथ दिखती हैं।",
+  "wizard.loadedCount": "{count} मेहमान जोड़े गए",
+  "wizard.capacitySummary": "{seats} सीटें उपलब्ध (~{needed} सीट जगह चाहिए)",
+  "wizard.rulesReady": "कोई नियम समस्या नहीं मिली। बैठाने के लिए तैयार!",
+  "wizard.rulesWarning": "बैठाने से पहले {count} नियम जाँचों पर ध्यान दें।",
+  "wizard.openImport": "CSV इम्पोर्ट करें",
+  "wizard.openGuestManager": "मेहमान जोड़ें या बदलें",
+  "wizard.finishHint": "हम हर नियम जाँचेंगे, 5 लेआउट आज़माएँगे और सबसे अच्छा सीटिंग प्लान चुनेंगे।",
+  "wizard.finishBtn": "पूरा करें और बैठाएँ",
+  "wizard.back": "पीछे",
+  "wizard.next": "आगे",
+  "wizard.close": "बंद करें",
+
+  // 5-step guided tour
+  "tour.stepOf": "चरण {current} / {total}",
+  "tour.step1Title": "गर्माहट के रंग",
+  "tour.step1Body": "अंबर रंग हीटर के पास गर्म जगह दिखाता है; ठंडा नीला रंग दरवाज़े के पास की हवा। चिह्न रंग के बिना भी पहचान देते हैं।",
+  "tour.step2Title": "यहाँ क्यों? देखने के लिए मेहमान पर क्लिक करें",
+  "tour.step2Body": "किसी भी मेहमान पर टैप करके जानें कि उन्हें वह मेज़ क्यों मिली और कार्ड छपने के बाद सीट लॉक करें।",
+  "tour.step3Title": "प्लान विकल्प",
+  "tour.step3Body": "पहले आराम, पहले परिवार या कम से कम बदलाव चुनें — हर विकल्प सभी ज़रूरी नियम सुरक्षित रखता है।",
+  "tour.step4Title": "देर से आया RSVP",
+  "tour.step4Body": "कभी भी नए मेहमान जोड़ें। लॉक बुज़ुर्ग अपनी जगह बने रहेंगे और बाक़ी बदलाव कम से कम होंगे।",
+  "tour.step5Title": "एक्सपोर्ट और प्रिंट",
+  "tour.step5Body": "व्हाट्सएप सारांश कॉपी करें, निजी लिंक शेयर करें या हॉल के लिए टेबल कार्ड प्रिंट करें।",
+  "tour.skip": "छोड़ें",
+  "tour.back": "पीछे",
+  "tour.next": "आगे",
+  "tour.done": "हो गया",
+
+  // Core actions & labels
+  "actions.addGuests": "मेहमान जोड़ें",
+  "actions.importCsv": "CSV इम्पोर्ट करें",
+  "actions.keepApart": "अलग बैठाएँ",
+  "actions.undo": "पूर्ववत करें",
+  "actions.redo": "फिर से करें",
+  "actions.reSolveLocked": "लॉक मेहमानों को छोड़कर दोबारा बैठाएँ",
+  "actions.copySummary": "सारांश कॉपी करें",
+  "actions.printCards": "कार्ड प्रिंट करें",
+  "actions.playDemoStory": "डेमो कहानी चलाएँ",
+  "actions.pause": "रोकें",
+  "actions.resume": "जारी रखें",
+  "actions.skip": "छोड़ें",
+  "actions.reset": "रीसेट",
+  "actions.clearGuests": "मेहमान साफ़ करें",
+  "actions.solve": "मेहमान बैठाएँ",
+  "actions.lateRsvp": "देर से RSVP",
+  "actions.help": "मदद",
+  "actions.takeTour": "छोटा टूर",
+  "actions.save": "सेव करें",
+  "actions.cancel": "रद्द करें",
+  "actions.confirm": "पुष्टि करें",
+  "actions.delete": "हटाएँ",
+  "actions.edit": "बदलें",
+  "actions.close": "बंद करें",
+  "actions.apply": "लागू करें",
+  "actions.downloadTemplate": "CSV टेम्पलेट डाउनलोड करें",
+  "actions.trySampleBadCsv": "3 ग़लत पंक्तियों वाली CSV आज़माएँ",
+  "actions.shareLink": "शेयर लिंक कॉपी करें",
+  "actions.retry": "फिर से कोशिश करें",
+
+  // Plan flavors (plain language)
+  "flavors.comfort": "पहले आराम: बुज़ुर्ग सबसे गर्म जगहों पर",
+  "flavors.comfortShort": "पहले आराम",
+  "flavors.family": "पहले परिवार: पूरा परिवार एक साथ",
+  "flavors.familyShort": "पहले परिवार",
+  "flavors.fewestChanges": "कम से कम बदलाव: मौजूदा प्लान के सबसे क़रीब",
+  "flavors.fewestChangesShort": "कम बदलाव",
+
+  // Summary card & counts
+  "summary.line":
+    "सभी {total} मेहमान बैठ गए। {broken} नियम टूटे। {warmElders} बुज़ुर्ग गर्म मेज़ों पर। {wcOk} व्हीलचेयर सीटें अनुकूल मेज़ों पर।",
+  "summary.rulesBroken": "नियम टूटे",
+  "summary.rulesBrokenCount": "{count} नियम टूटे",
+  "summary.zeroRulesBroken": "0 नियम टूटे",
+  "summary.warmElders": "गर्म मेज़ पर बुज़ुर्ग",
+  "summary.wcSeats": "व्हीलचेयर सीटें सही",
+  "summary.tablesUsed": "उपयोग की गई मेज़ें",
+  "summary.lockedCount": "{count} लॉक (कार्ड छप चुके हैं)",
+  "summary.shareHeader": "{eventName} — सीटिंग सारांश",
+  "summary.shareMetrics":
+    "सभी {total} मेहमान बैठ गए। {broken} नियम टूटे। {warmElders}/{totalElders} बुज़ुर्ग गर्म मेज़ों पर। {wcOk}/{totalWc} व्हीलचेयर सीटें अनुकूल मेज़ों पर। {tablesUsed} मेज़ें उपयोग हुईं।",
+  "summary.shareLinkLine": "प्लान देखें या अपडेट करें: {url}",
+
+  // Solving progress steps
+  "progress.checkingRules": "नियम जाँचे जा रहे हैं",
+  "progress.tryingLayouts": "5 लेआउट आज़माए जा रहे हैं",
+  "progress.pickingBest": "सबसे अच्छा प्लान चुना जा रहा है",
+  "progress.loadingDemo": "डेमो शादी तैयार हो रही है...",
+  "progress.saving": "प्लान सेव हो रहा है...",
+
+  // Friendly error messages
+  "errors.serverUnreachable": "सर्वर से संपर्क नहीं हो पाया। कृपया फिर से कोशिश करें।",
+  "errors.generic": "कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।",
+  "errors.emptyCsv": "यह फ़ाइल ख़ाली लग रही है। हेडर और कम से कम एक मेहमान जोड़ें।",
+  "errors.invalidFile": "कृपया एक .csv फ़ाइल चुनें।",
+  "errors.createEventFailed": "मेहमान सूची सेव नहीं हो सकी। लाल पंक्तियाँ देखें और फिर से कोशिश करें।",
+  "errors.solveFailed": "अभी सीटिंग प्लान नहीं बन सका। कृपया फिर से कोशिश करें।",
+  "errors.repairFailed": "अभी नए मेहमानों को जगह नहीं मिल सकी। कृपया फिर से कोशिश करें।",
+
+  // Confirmations
+  "confirm.resetTitle": "यह शादी प्लान रीसेट करें?",
+  "confirm.resetMsg": "इससे बिना सेव किए बदलाव हट जाएँगे और शुरुआती लेआउट खुल जाएगा।",
+  "confirm.resetConfirm": "प्लान रीसेट करें",
+  "confirm.clearGuestsTitle": "सभी मेहमान हटाएँ?",
+  "confirm.clearGuestsMsg": "इससे आपकी मौजूदा ड्राफ्ट सूची के सभी मेहमान हट जाएँगे। आप बाद में कभी भी CSV इम्पोर्ट कर सकते हैं।",
+  "confirm.clearGuestsConfirm": "मेहमान साफ़ करें",
+  "confirm.deleteGuest": "{name} को हटाएँ?",
+
+  // Guest fields & panels
+  "guest.name": "नाम",
+  "guest.age": "उम्र",
+  "guest.family": "परिवार / समूह",
+  "guest.side": "पक्ष",
+  "guest.sideBride": "वधू पक्ष",
+  "guest.sideGroom": "वर पक्ष",
+  "guest.sideBoth": "दोनों",
+  "guest.diet": "भोजन पसंद",
+  "guest.dietVeg": "शाकाहारी",
+  "guest.dietJain": "जैन",
+  "guest.dietNonVeg": "मांसाहारी",
+  "guest.wheelchair": "व्हीलचेयर की जगह चाहिए",
+  "guest.elder": "बुज़ुर्ग (गर्म सीट प्राथमिकता)",
+  "guest.minor": "बच्चा / नाबालिग (18 से कम)",
+  "guest.guardianNote": "18 वर्ष से कम उम्र के बच्चों के साथ मेज़ पर एक वयस्क अभिभावक होना ज़रूरी है।",
+  "guest.notes": "नोट / रिश्ता",
+  "guest.keepApartTitle": "अलग बैठाने के नियम",
+  "guest.keepApartHint": "ऐसे दो मेहमान चुनें जिन्हें अलग मेज़ों पर बैठाना है।",
+  "guest.keepApartA": "पहला मेहमान",
+  "guest.keepApartB": "दूसरा मेहमान",
+  "guest.keepApartAdd": "अलग बैठाएँ",
+  "guest.keepApartEmpty": "अभी कोई अलग-बैठाने का नियम नहीं है।",
+  "guest.addTitle": "नया मेहमान जोड़ें",
+  "guest.editTitle": "मेहमान जानकारी बदलें",
+  "guest.searchPlaceholder": "मेहमान या परिवार खोजें...",
+  "guest.noResults": "कोई मेहमान नहीं मिला।",
+  "guest.count": "{count} मेहमान",
+  "guest.locked": "लॉक (कार्ड छप चुके हैं)",
+  "guest.lockSeat": "सीट लॉक करें (कार्ड छप चुके)",
+  "guest.unlockSeat": "सीट अनलॉक करें",
+  "guest.whyHere": "यहाँ क्यों?",
+  "guest.moved": "बदला गया",
+  "guest.new": "नया",
+
+  // Table details
+  "table.details": "मेज़ विवरण",
+  "table.seatsUsed": "{used}/{cap} सीटें भरी हैं",
+  "table.zoneWarm": "गर्म",
+  "table.zoneNeutral": "सामान्य",
+  "table.zoneDraughty": "हवादार (दरवाज़े के पास)",
+  "table.accessible": "व्हीलचेयर अनुकूल (गलियारा)",
+  "table.nonAccessible": "व्हीलचेयर के लिए नहीं",
+  "table.nearAisle": "गलियारे के पास",
+  "table.reserve": "रिज़र्व",
+  "table.empty": "यहाँ अभी कोई मेहमान नहीं बैठा है।",
+
+  // CSV Import modal
+  "import.title": "CSV से मेहमान इम्पोर्ट करें",
+  "import.subtitle": "फ़ाइल अपलोड करें या नीचे छोड़ें। सही पंक्तियाँ तुरंत जुड़ेंगी और ग़लत पंक्तियों के सुधार सुझाव दिखेंगे।",
+  "import.dropHint": "अपनी CSV फ़ाइल यहाँ खींच कर छोड़ें या चुनें",
+  "import.browseBtn": "CSV फ़ाइल चुनें",
+  "import.detectedColumns": "पहचाने गए कॉलम",
+  "import.validCount": "{count} सही पंक्तियाँ तैयार",
+  "import.badCount": "{count} पंक्तियाँ छोड़ी गईं — शामिल करने के लिए सुधारें",
+  "import.importValid": "{count} सही पंक्तियाँ इम्पोर्ट करें",
+  "import.noValidRows": "अभी कोई सही पंक्ति नहीं मिली। नीचे की ग़लतियाँ देखें।",
+  "import.previewTitle": "पूर्वावलोकन (पहली सही पंक्तियाँ)",
+  "import.issuesTitle": "सुधारने वाली पंक्तियाँ",
+  "import.warningsTitle": "ज़रा ध्यान दें",
+  "import.sampleLoaded": "3 ग़लत पंक्तियों वाली सैंपल CSV लोड हुई ताकि आप सुधार सुझाव देख सकें।",
+  "import.rowPrefix": "पंक्ति {row}:",
+  "import.errMissingName": "नाम ख़ाली है।",
+  "import.fixMissingName": "सुधार: मेहमान का नाम लिखें, जैसे आशा वर्मा।",
+  "import.errAgeInvalid": "उम्र 0 से 120 के बीच एक संख्या होनी चाहिए ('{val}' मिला)।",
+  "import.fixAgeInvalid": "सुधार: 35 जैसी पूरी संख्या लिखें।",
+  "import.errAgeMissing": "उम्र ख़ाली है।",
+  "import.fixAgeMissing": "सुधार: 0 से 120 के बीच संख्या लिखें, जैसे 35।",
+  "import.errSideInvalid": "पक्ष '{val}' समझ नहीं आया।",
+  "import.fixSideInvalid": "सुधार: bride, groom या both लिखें।",
+  "import.errDietInvalid": "भोजन पसंद '{val}' समझ नहीं आई।",
+  "import.fixDietInvalid": "सुधार: veg, jain या non_veg लिखें।",
+  "import.errWheelchairInvalid": "व्हीलचेयर मान '{val}' स्पष्ट नहीं है।",
+  "import.fixWheelchairInvalid": "सुधार: yes या no लिखें।",
+  "import.errDupId": "मेहमान ID '{val}' दो बार आ गई।",
+  "import.fixDupId": "सुधार: अलग ID दें या ID कॉलम ख़ाली छोड़ दें।",
+  "import.warnUnknownKeepApart": "अलग बैठाने के नियम में '{val}' नहीं मिला।",
+  "import.fixUnknownKeepApart": "सुधार: सूची में मौजूद मेहमान का सही नाम या ID लिखें।",
+  "import.warnMinorOnlyFamily": "परिवार '{family}' में 18 से कम उम्र के बच्चे बिना किसी वयस्क अभिभावक (18+) के हैं।",
+  "import.fixMinorOnlyFamily": "सुधार: इस परिवार में किसी वयस्क को जोड़ें या उम्र जाँचें।",
+
+  // Demo story (5 concise captions)
+  "story.step1": "1/5 · 400 मेहमानों की सीटिंग: बुज़ुर्ग गर्म जगह पर, व्हीलचेयर गलियारे में, अनबन वाले अलग।",
+  "story.step2": "2/5 · किसी बुज़ुर्ग पर क्लिक करके जानें उन्हें हीटर की सीट क्यों मिली और कार्ड लॉक करें।",
+  "story.step3": "3/5 · हीटर बंद करें: ठंडी सीट की दिक्कत तुरंत दिखती है और सुधार सुझाव मिलता है।",
+  "story.step4": "4/5 · गर्माहट लौटाएँ और 5 नए मेहमान जोड़ें — लॉक बुज़ुर्ग नहीं हिलते, केवल 4 बदलाव।",
+  "story.step5": "5/5 · व्हाट्सएप सारांश कॉपी करें या टेबल कार्ड प्रिंट करें। शादी के लिए तैयार!",
+  "story.playing": "डेमो कहानी",
+  "story.paused": "रुका हुआ",
+
+  // Rule check messages
+  "rules.elderDraughty": "{table} दरवाज़े के पास है, {name} यहाँ नहीं बैठ सकते (बहुत ठंडी/हवादार जगह)।",
+  "rules.feud": "{nameA} और {nameB} को अलग मेज़ों पर बैठाना ज़रूरी है।",
+  "rules.wcInaccessible": "{table} पर व्हीलचेयर की जगह नहीं है (गलियारे वाली मेज़ चुनें)।",
+  "rules.wcOverLimit": "{table} पर पहले से {count} व्हीलचेयर मेहमान हैं (अधिकतम {max} प्रति मेज़)।",
+  "rules.capacityFull": "{table} भरी हुई है ({used}/{cap} सीटें उपयोग में)।",
+  "rules.capacityNeedsMore": "{table} भरी हुई है ({used}/{cap} सीटें उपयोग में; {need} सीटें चाहिए)।",
+  "rules.minorWithoutGuardian": "{table} पर एक बच्चा बिना वयस्क अभिभावक के रह जाएगा।",
+  "rules.frozenMoved": "{name} लॉक हैं (कार्ड छप चुके हैं)। बदलने के लिए पहले अनलॉक करें।",
+  "rules.guestNotFound": "यह मेहमान मौजूदा सूची में नहीं मिला।",
+  "rules.tableNotFound": "यह मेज़ हॉल में नहीं मिली।",
+  "rules.repairPreviewTitle": "लागू करने से पहले त्वरित पूर्वावलोकन",
+  "rules.repairPreviewNone": "आसान है — नए मेहमान किसी को हटाए बिना बैठ सकते हैं।",
+  "rules.repairPreviewShift": "जगह बनाने के लिए लगभग {count} मेहमान इधर-उधर हो सकते हैं:",
+  "rules.repairPreviewShortage": "हॉल में सीटें कम पड़ रही हैं ({short} और सीट जगह चाहिए)। पहले रिज़र्व मेज़ें चालू करें।",
+  "rules.reasonWarmRoom": "बुज़ुर्ग मेहमान के लिए गर्म {table} पर जगह बनाने हेतु",
+  "rules.reasonWcRoom": "व्हीलचेयर के लिए गलियारा {table} पर जगह बनाने हेतु",
+  "rules.reasonCapRoom": "देर से आए समूह के लिए {table} पर जगह बनाने हेतु",
+
+  // Toasts
+  "toast.summaryCopied": "सारांश कॉपी हो गया — व्हाट्सएप में पेस्ट करें।",
+  "toast.linkCopied": "शेयर लिंक कॉपी हो गया।",
+  "toast.copyFailed": "अपने-आप कॉपी नहीं हो पाया। टेक्स्ट चुनकर कॉपी करें।",
+  "toast.planReset": "प्लान शुरुआती लेआउट पर रीसेट हो गया।",
+  "toast.guestsCleared": "ड्राफ्ट से सभी मेहमान हटा दिए गए।",
+  "toast.imported": "{valid} मेहमान इम्पोर्ट हुए ({skipped} छोड़े गए)।",
+  "toast.undone": "आख़िरी बदलाव वापस लिया गया।",
+  "toast.redone": "बदलाव फिर से लागू किया गया।",
+  "toast.guestSaved": "{name} को सेव किया गया।",
+  "toast.guestDeleted": "{name} को हटा दिया गया।",
+  "toast.ruleUpdated": "अलग बैठाने का नियम अपडेट हुआ।",
+  "toast.demoComplete": "डेमो कहानी पूरी हुई।",
+  "toast.moveBlocked": "बदलाव रोका गया — कारण देखें।",
+
+  // Toolbar
+  "toolbar.baseline": "मुख्य हॉल",
+  "toolbar.heaterOff": "हीटर बंद",
+  "toolbar.seedLoad": "डेमो रीसेट करें",
+  "toolbar.solve": "मेहमान बैठाएँ",
+  "toolbar.lateRsvp": "देर से RSVP",
+  "toolbar.exportCsv": "CSV एक्सपोर्ट करें",
+  "toolbar.print": "प्रिंट करें",
+  "toolbar.copyWhatsApp": "WhatsApp के लिए कॉपी करें",
+  "toolbar.placeCards": "टेबल कार्ड",
+
+  // KPI cards
+  "kpi.totalGuests": "कुल मेहमान",
+  "kpi.rulesBroken": "नियम टूटे",
+  "kpi.warmElders": "गर्म मेज़ पर बुज़ुर्ग",
+  "kpi.lockedCards": "लॉक (कार्ड छप चुके)",
+  "kpi.solveTime": "समय लगा",
+  "kpi.movedGuests": "बदले गए मेहमान",
+  "kpi.seatsUsed": "सीटें उपयोग में",
+  "kpi.clickToLock": "कार्ड लॉक करने के लिए मेहमान पर क्लिक करें",
+  "kpi.ready": "तैयार",
+
+  // Why Here panel
+  "why.title": "यहाँ क्यों?",
+  "why.freeze": "सीट लॉक करें (कार्ड छप चुके)",
+  "why.unfreeze": "सीट अनलॉक करें",
+  "why.moveBtn": "मेहमान को दूसरी मेज़ पर भेजें",
+  "why.manualMoveNote": "हाथ से बदला गया। कभी भी पूर्ववत करें या दोबारा बैठाएँ।",
+  "why.disruptionCost": "पिछले प्लान से बदलाव",
+
+  // Table inspector aliases
+  "table.title": "मेज़ विवरण",
+  "table.guestsAt": "{table} पर मेहमान",
+};
+
+export const DICTS: Record<Lang, Record<TranslationKey, string>> = { en, hi };
+
+export function loadSavedLang(): Lang {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return "en";
+    const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+    return saved === "hi" ? "hi" : "en";
+  } catch {
+    return "en";
+  }
+}
+
+export function saveLang(lang: Lang): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+  } catch {
+    // Ignore storage quota or privacy-mode restrictions
+  }
+}
+
+export function t(
+  lang: Lang,
+  key: TranslationKey,
+  vars?: Record<string, string | number>,
+): string {
+  const dict = DICTS[lang] ?? DICTS.en;
+  let template: string = dict[key] ?? DICTS.en[key] ?? String(key);
+  if (!vars) return template;
+  for (const [k, v] of Object.entries(vars)) {
+    template = template.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+  }
+  return template;
+}

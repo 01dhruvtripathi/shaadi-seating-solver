@@ -1,4 +1,6 @@
 import type {
+  CreateCustomEventPayload,
+  CreateCustomEventResponse,
   EventResponse,
   PlanStateResponse,
   RepairPayload,
@@ -99,10 +101,30 @@ export function seedDemo(scenario: Scenario, eventId?: string): Promise<EventRes
   });
 }
 
-export function solveEvent(eventId: string, seed?: number): Promise<SolveResponse> {
-  const body: { event_id: string; seed?: number } = { event_id: eventId };
-  if (typeof seed === "number") {
-    body.seed = seed;
+export interface SolveEventOptions {
+  seed?: number;
+  frozenIds?: string[];
+  currentAssignment?: Record<string, string>;
+}
+
+export function solveEvent(
+  eventId: string,
+  seedOrOptions?: number | SolveEventOptions,
+): Promise<SolveResponse> {
+  const opts: SolveEventOptions =
+    typeof seedOrOptions === "number" ? { seed: seedOrOptions } : (seedOrOptions ?? {});
+  const body: {
+    event_id: string;
+    seed?: number;
+    frozen_ids?: string[];
+    current_assignment?: Record<string, string>;
+  } = { event_id: eventId };
+  if (typeof opts.seed === "number") {
+    body.seed = opts.seed;
+  }
+  if (opts.frozenIds && opts.frozenIds.length > 0 && opts.currentAssignment) {
+    body.frozen_ids = opts.frozenIds;
+    body.current_assignment = opts.currentAssignment;
   }
   return requestJson<SolveResponse>("/solve", {
     method: "POST",
@@ -121,5 +143,14 @@ export function getPlan(eventId: string, version?: number): Promise<PlanStateRes
   const qs = typeof version === "number" ? `?version=${encodeURIComponent(String(version))}` : "";
   return requestJson<PlanStateResponse>(`/plan/${encodeURIComponent(eventId)}${qs}`, {
     method: "GET",
+  });
+}
+
+export function createCustomEvent(
+  payload: CreateCustomEventPayload,
+): Promise<CreateCustomEventResponse> {
+  return requestJson<CreateCustomEventResponse>("/events", {
+    method: "POST",
+    body: JSON.stringify(payload),
   });
 }
