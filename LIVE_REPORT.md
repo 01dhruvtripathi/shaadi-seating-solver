@@ -56,7 +56,7 @@ Executed on `2026-12-19` (`exit 0`, duration `6m11s`, Python `3.12.10`, Node `v2
 - **Recording guide:** [RECORDING_GUIDE.md](RECORDING_GUIDE.md) covers Clipchamp / OBS voiceover recording and the manual ~20s AWS Step Functions console clip.
 - **Writeup word counts:** [WRITEUP.md](WRITEUP.md) main body `570` words (`599` incl. headings, `< 600`), short bullet summary `109` words (`< 120`).
 - **Release helpers created offline:** [scripts/teardown.sh](scripts/teardown.sh) (interactive `DELETE` prompt, **not executed**), [frontend/customHttp.yml](frontend/customHttp.yml) (Amplify security headers).
-- **Fresh clone test & secret scan:** Recorded below in `LIVE_LOG.md` during final gate.
+- **Fresh clone test & secret scan:** **PASS** — fresh `git clone --branch live` (temp dir deleted): `py -3.12 -m backend.lambdas.local_api --port 8791` → `GET /health` `200 ok`, `POST /events/seed-demo` (`demo-baseline`), `POST /solve` (`feasible=True, comfort_hv=0, 2023 ms`); `npm install` (`159` pkgs, `8s`), `npm run build` (`2.51s`), `vitest` `44/44` (`4.21s`), `python -m pytest` smoke `7/7` (`4.39s`). Doc links `112/112` valid across 11 docs; secret scan `0` hits (`184` text files + `3,353,295` chars `git log -p --all`).
 
 ## 4. Estimated Worst-Case Cost at Configured Throttle (`ap-south-1`, Estimate Only)
 
