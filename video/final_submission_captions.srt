@@ -1,0 +1,142 @@
+1
+00:00:03,346 --> 00:00:07,423
+Winter weddings make seating 400 guests brutal:
+
+2
+00:00:07,423 --> 00:00:12,368
+cold elders, wheelchairs, feuding uncles,
+and late RSVPs.
+
+3
+00:00:13,146 --> 00:00:16,781
+Forty-two tables, two heaters,
+doors, and windows.
+
+4
+00:00:16,781 --> 00:00:23,976
+Click Try the demo wedding and five parallel runs
+return three valid plans with zero rules broken —
+
+5
+00:00:23,976 --> 00:00:25,648
+plus English and Hindi.
+
+6
+00:00:26,430 --> 00:00:28,772
+Search Chacha to open Why here?
+
+7
+00:00:28,772 --> 00:00:34,211
+See the exact feud arc separating both uncles,
+all fourteen elders warm,
+
+8
+00:00:34,211 --> 00:00:38,592
+and six wheelchair guests
+on the central accessible aisle.
+
+9
+00:00:39,426 --> 00:00:44,897
+Compare against naive list-order seating:
+simple seating breaks sixteen hard rules
+
+10
+00:00:44,897 --> 00:00:47,099
+and splits twenty-seven families.
+
+11
+00:00:47,099 --> 00:00:50,968
+Our solver breaks zero
+and keeps all fourteen elders warm.
+
+12
+00:00:51,747 --> 00:00:55,040
+Turn both heaters off
+to stress-test reality.
+
+13
+00:00:55,040 --> 00:01:01,334
+Instead of a broken chart, the solver shows
+the exact shortfall — fourteen elders need
+
+14
+00:01:01,334 --> 00:01:05,653
+non-draughty seats, zero available —
+then ranks four fixes.
+
+15
+00:01:05,653 --> 00:01:09,312
+One click restores heaters
+and clears every break.
+
+16
+00:01:10,270 --> 00:01:15,400
+Lock printed cards, then add
+the late five-guest Kulkarni family.
+
+17
+00:01:15,400 --> 00:01:17,294
+Preview who moves first.
+
+18
+00:01:17,294 --> 00:01:24,712
+Repair keeps them together at warm table T28
+by moving only four guests and zero locked cards.
+
+19
+00:01:29,186 --> 00:01:33,846
+Open How this runs on AWS
+to trace the ap-south-1 pipeline:
+
+20
+00:01:33,846 --> 00:01:38,663
+Amplify, throttled HTTP API,
+pure-stdlib Python 3.12 Lambdas,
+
+21
+00:01:38,663 --> 00:01:45,455
+Step Functions Express fanning out five parallel seeds,
+DynamoDB single-table storage,
+
+22
+00:01:45,455 --> 00:01:52,326
+EventBridge warmer, and CloudWatch alarms —
+plus real stage timings and estimated cost.
+
+23
+00:01:52,326 --> 00:01:57,696
+Then open the judge page
+to verify all six live proofs in one click.
+
+24
+00:01:58,466 --> 00:02:04,892
+Here is the real Express Step Functions workflow replay
+in ap-south-1, driven by CloudWatch Logs.
+
+25
+00:02:04,892 --> 00:02:10,192
+Validate checks every rule, SolveMap fans out
+five parallel pure-Python Lambdas,
+
+26
+00:02:10,192 --> 00:02:13,902
+and PickBest selects the winning layout for each flavor.
+
+27
+00:02:13,902 --> 00:02:20,328
+The Choice state routes feasible plans to DynamoDB
+or infeasible halls to our conflict explainer.
+
+28
+00:02:21,107 --> 00:02:27,916
+Over ninety automated tests, exact rule parity,
+and zero serious accessibility issues.
+
+29
+00:02:27,916 --> 00:02:31,717
+Try Shaadi Seating Solver live at
+https://main.d2q3i7xzaymsbe.amplifyapp.com
+
+30
+00:02:31,717 --> 00:02:33,776
+keeping every family warm.

@@ -3,9 +3,9 @@
 Seat 400 winter-wedding guests safely — grandparents warm, wheelchairs accessible, feuding uncles apart, late RSVPs handled in seconds — built on AWS Amplify, Step Functions, Lambda & DynamoDB.
 
 > **Live Demo:** https://main.d2q3i7xzaymsbe.amplifyapp.com (Judge Fast-Path: https://main.d2q3i7xzaymsbe.amplifyapp.com#judge)  
-> **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(human voiceover + upload pending; silent live master `video/master_silent.mp4` `2:05.36` ready)*  
+> **Demo Video (`≤ 3:00`):** `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(upload-ready [`video/final_submission.mp4`](video/final_submission.mp4) `2:37.20` — narrated via `edge-tts 7.4.2` neural TTS `en-IN-NeerjaExpressiveNeural` + real CloudWatch Logs SFN trace replay [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4); optional human voice/Console swap before upload)*  
 > **Release:** **`v5-live`** *(live deployed & verified in `ap-south-1`; see [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`HUMAN_TODO.md`](HUMAN_TODO.md); rollback tags: **`v4-audited`**, **`v4-win`**, **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**)* · **Region:** `ap-south-1` (Mumbai) · **License:** [MIT](LICENSE)  
-> **GitHub Repository:** https://github.com/01dhruvtripathi/shaadi-seating-solver *(configured for push + Public visibility with topics from [`github-topics.txt`](github-topics.txt))*  
+> **GitHub Repository:** https://github.com/01dhruvtripathi/shaadi-seating-solver *(**Public**, `master` + all 7 tags pushed, all 16 topics from [`github-topics.txt`](github-topics.txt))*  
 > *No fabricated URLs or ARNs — account IDs are redacted (`<ACCOUNT_ID>`). If the API is unreachable, the app offers an honest, lazy-loaded `Offline sample, not live` fallback.*
 
 ---
@@ -179,7 +179,7 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 - **Cost figures are estimates:** Calculated from verified `ap-south-1` unit pricing (`WIN_LOG.md`, queried 2026-12-19) with formulas shown transparently in the UI and above.
 - **Unauthenticated `?event=<id>` share links:** Events use unguessable `shaadi-<16-hex>` IDs (`secrets.token_hex(8)`) — use demo or non-sensitive planning data.
 - **Offline fallback is strictly labeled:** [`frontend/src/data/offline_sample.json`](frontend/src/data/offline_sample.json) (`143,554` bytes of real solver output) lazy-loads only when the API is unreachable and shows an amber **`Offline sample, not live`** banner.
-- **Tooling notes:** `Gyan.FFmpeg 9.1` is installed (`video/master_silent.mp4` built at `125.36s`, `0` audio streams; voiceover + 20s SFN console clip pending human recording). `Lighthouse` CLI is not installed on this machine; accessibility/budget checks run via `@axe-core/playwright` and `frontend/scripts/check_bundle.mjs`.
+- **Tooling notes:** `Gyan.FFmpeg 9.1` is installed (`video/master_silent.mp4` `125.36s` silent master untouched; [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) `20.00s` real CloudWatch Logs trace replay, not an AWS Console capture; [`video/final_submission.mp4`](video/final_submission.mp4) `157.20s` / `2:37.20` narrated via `edge-tts 7.4.2` `en-IN-NeerjaExpressiveNeural` + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) `30` cues). `Lighthouse` CLI is not installed on this machine; accessibility/budget checks run via `@axe-core/playwright` and `frontend/scripts/check_bundle.mjs`.
 
 ---
 
@@ -192,7 +192,7 @@ sam delete --stack-name shaadi-seating-solver --region ap-south-1
 | [`IMPACT.md`](IMPACT.md) | 3 real-world personas and pain-to-solution mapping (zero invented stats) |
 | [`WRITEUP.md`](WRITEUP.md) | Submission-ready writeup (`< 600` words main, `< 120` words bullets) |
 | [`VOICEOVER.md`](VOICEOVER.md) | 8-scene **2:05.36 (`125.36s`)** narration script (`242` words, `115.8 wpm`) |
-| [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) | Free-tools voiceover & manual 20s Step Functions console clip guide |
+| [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) | Upload-ready `final_submission.mp4` disclosure + optional human voiceover / AWS Console clip guide |
 | [`SHOTLIST.md`](SHOTLIST.md) | Manual 1920×1080 click-by-click recording guide |
 | [`DEMO.md`](DEMO.md) | Demo recording workflow, live clip kit & live judging tips |
 | [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md) | Every Winter Hacks form field, attachment, and remaining human step |

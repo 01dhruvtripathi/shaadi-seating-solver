@@ -14,8 +14,8 @@
 | **Full Project Description (`< 600` words)** | Paste the **Main Writeup** from [`WRITEUP.md`](WRITEUP.md) |
 | **Live Demo URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com` |
 | **Judge Fast-Path URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com#judge` |
-| **Demo Video URL (`≤ 3:00`)** | `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(slot — record voiceover over `video/master_silent.mp4` (`2:05.36`) + 20s SFN console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md), upload Public/Unlisted, test in incognito)* |
-| **GitHub Repository URL** | `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(currently Private — push `master --tags`, set Public, and apply topics from [`github-topics.txt`](github-topics.txt) after verification)* |
+| **Demo Video URL (`≤ 3:00`)** | `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(slot — upload [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`, `16.14 MiB`) + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) Public/Unlisted, test in incognito. Disclosure: narrated via `edge-tts 7.4.2` neural TTS `en-IN-NeerjaExpressiveNeural` + real CloudWatch Logs replay `video/sfn_workflow_20s.mp4`, not an AWS Console recording; optionally swap in your own voice/Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md))* |
+| **GitHub Repository URL** | `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(**Public**, pushed `master` `90b5db1` + all 7 tags, homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), HTTP 200 verified)* |
 | **GitHub Topics** | Paste all 16 lines from [`github-topics.txt`](github-topics.txt) |
 | **License** | `MIT` ([`LICENSE`](LICENSE)) |
 | **AWS Region** | `ap-south-1` (Mumbai) |
@@ -44,11 +44,14 @@
   - [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*: **5/5** Express executions `SUCCEEDED` (`216,032 B`, `0` unredacted 12-digit IDs).
   - EventBridge warmer (`≥ 10 min` check): **3** fires, `0` errors; idle `ApiFunction` `2.42 ms`. CloudWatch alarms **3/3 `OK`**.
   - Live Playwright E2E + axe: **`11/11`**, **`22/22`** axe (`0` crit/ser/mod), mobile `375/375`, `#judge` `6/6 passed`, `API online`.
-- [x] **Live silent video & captions:** `video/master_silent.mp4` (`125.36s`, `7,631,623 B`, `1920×1080`, `25 fps`, `0` audio streams), [`VOICEOVER.md`](VOICEOVER.md) (`242` words, `115.8 wpm`), [`assets/video/captions.srt`](assets/video/captions.srt) (`8` cues, `1,914 B`).
+- [x] **Live silent video, SFN trace replay & upload-ready narrated video (`< 3:00`):**
+  - [`video/master_silent.mp4`](video/master_silent.mp4) (`125.36s`, `7,631,623 B`, `1920×1080`, `25 fps`, `0` audio streams, untouched), [`VOICEOVER.md`](VOICEOVER.md) (`242` words, `115.8 wpm`), [`assets/video/captions.srt`](assets/video/captions.srt) (`8` cues, `1,914 B`).
+  - [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`20.00s`, `1,147,328 B`, `0` audio) — real CloudWatch Logs trace replay from `seating_workflow.asl.json` + redacted `docs/step-functions-run.txt` *(not an AWS Console recording)*.
+  - [`video/final_submission.mp4`](video/final_submission.mp4) (**`157.20s` / `2:37.20`**, `16,927,140 B`, `1920×1080`, `25 fps`, `AAC 48 kHz stereo`, `-16.0 LUFS` / `-2.2 dBFS`, `mov_text` subs) + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) (`30` cues, `3,102 B`). *Disclosed: `edge-tts 7.4.2` neural TTS (`en-IN-NeerjaExpressiveNeural`).*
+- [x] **Make GitHub repo Public & verify clean:** Pushed `master` (`90b5db1`) + all 7 tags to `https://github.com/01dhruvtripathi/shaadi-seating-solver`, set **Public**, applied homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), unauthenticated HTTP 200 verified (`0` secrets / `0` full account IDs).
 - [ ] **AWS Builder Center student check:** Log in to AWS Builder Center, add profile pic + bio, and verify your **student status badge** is active for Winter Hacks eligibility.
-- [ ] **Make GitHub repo Public & verify clean:** Push `master --tags` to `https://github.com/01dhruvtripathi/shaadi-seating-solver`, switch visibility from Private to **Public**, add topics from [`github-topics.txt`](github-topics.txt), and verify no `.env`, `samconfig.toml`, `dist_src/`, or keys are tracked.
-- [ ] **Record 20s SFN console clip, record voiceover & upload (`~2:25`, `≤ 3:00`):** Follow [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md) + [`VOICEOVER.md`](VOICEOVER.md); test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an **incognito** window.
-- [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill Section 1, replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` (and verify GitHub repo is Public), attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.
+- [ ] **Upload [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`, `≤ 3:00`):** *(Optional: swap in your own voice / manual AWS Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md).)* Upload Public/Unlisted to YouTube/Loom with `assets/cover-1280x720.png` + `video/final_submission_captions.srt`, and test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an **incognito** window.
+- [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill Section 1, replace `<DEMO_VIDEO_URL_AFTER_RECORDING>`, attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.
 - [ ] **Post-judging teardown (ONLY after judging ends!):** Run `bash scripts/teardown.sh` (deletes stack `shaadi-seating-solver` + Amplify App `d2q3i7xzaymsbe` after `DELETE` prompt), empty/delete SAM bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo` if desired, and confirm zero active billable resources in Billing Console.
 
 ---

@@ -1,21 +1,28 @@
-# Recording Guide — Voiceover & AWS Step Functions Clip
+# Recording Guide — Upload-Ready Video, Disclosures & Optional Human Voiceover
 
-This guide takes you from the live-recorded silent assembled video (`video/master_silent.mp4`, **`2:05.36`**) to a finished **`~2:25`** Winter Hacks submission video (**strictly under `3:00`**) using **free tools only** (zero paid software, zero fake AI narration).
+An upload-ready **`2:37.20` (`157.20s`, strictly `< 3:00`)** video is already built at [`video/final_submission.mp4`](video/final_submission.mp4). This guide documents exactly how it was produced (**full disclosure**) and how to **optionally** swap in your own recorded voice or a live AWS Console capture before uploading.
+
+> **Honest Disclosure:**
+> - **Narration:** [`video/final_submission.mp4`](video/final_submission.mp4) uses **`edge-tts 7.4.2` neural TTS** with voice **`en-IN-NeerjaExpressiveNeural`** (`rate +0%` on S3/S6, `+7%` on S5/S8, `+8%` on S1/S2/S4/S7/S7b), mastered to `-16.0 LUFS` / `-2.2 dBFS`.
+> - **Step Functions segment (`s7b`):** embeds [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) — a **real CloudWatch Logs execution-trace replay** generated from `backend/statemachine/seating_workflow.asl.json` + redacted `docs/step-functions-run.txt` (**not** an AWS Console screen recording; zero fake Console chrome, `<ACCOUNT_ID>` / `****3818` only).
 
 ---
 
 ## What You Already Have
 
-- **`video/master_silent.mp4`** — all 8 live `1920×1080` scenes concatenated in order (**`2:05.36` / `125.36s`**, `7,631,623 B`, silent H.264/MP4, `yuv420p`, `25 fps`, `0` audio streams, `moov` faststart).
-- **`assets/video/captions.srt`** — synced SRT subtitles matching `VOICEOVER.md` verbatim (`8` cues, `0` overlaps, `00:00:00,000 → 00:02:05,360`, `1,914 B`).
+- **`video/final_submission.mp4`** — complete upload-ready **`2:37.20` (`157.20s`)** narrated video (`16,927,140 B` / `16.14 MiB`, `861.4 kbps`, `1920×1080`, `25 fps`, H.264 `yuv420p`, `AAC 48 kHz stereo`, **`-16.0 LUFS` / `-2.2 dBFS`**, `moov` faststart, embedded `mov_text` English subs). Includes `3.0s` intro card, live Scenes 1–7, `20s` SFN trace replay (+ `2.64s` hold), Scene 8, and `3.0s` outro card with live Amplify + GitHub URLs.
+- **`video/final_submission_captions.srt`** — standalone WordBoundary-aligned SRT (`30` cues, `<= 2` lines/cue, `0` overlaps, `00:00:03,346 → 00:02:33,776`, **`3,102 B`**).
+- **`video/sfn_workflow_20s.mp4`** — standalone `20.00s` real CloudWatch Logs Step Functions Express trace replay (`1,147,328 B`, `1920×1080`, `25 fps`, H.264 `yuv420p`, `0` audio streams, `5/5 SUCCEEDED`).
+- **`video/master_silent.mp4`** — untouched silent master of the 8 live `1920×1080` app captures (**`2:05.36` / `125.36s`**, `7,631,623 B`, `yuv420p`, `25 fps`, `0` audio streams, `moov` faststart).
+- **`assets/video/captions.srt`** — synced SRT for `master_silent.mp4` matching `VOICEOVER.md` verbatim (`8` cues, `0` overlaps, `00:00:00,000 → 00:02:05,360`, `1,914 B`).
 - **`VOICEOVER.md`** — crisp **242-word** spoken script (**`115.8 wpm`**, max scene `128.8 wpm`, safely under `140 wpm` on every scene; Scene 8 already uses live URL `https://main.d2q3i7xzaymsbe.amplifyapp.com`).
 - **`assets/cover-1280x720.png`** — live-captured video thumbnail / cover image (`605,144 B`).
 
-> **Already live:** The 8 clips in `assets/video/` and `video/master_silent.mp4` were captured directly against the live Amplify deployment (`https://main.d2q3i7xzaymsbe.amplifyapp.com`, green `API online` chip, zero offline banners). No re-record is needed unless you want extra scenes!
+> **Already live:** The 8 clips in `assets/video/` and `video/master_silent.mp4` were captured directly against the live Amplify deployment (`https://main.d2q3i7xzaymsbe.amplifyapp.com`, green `API online` chip, zero offline banners). No app re-record is needed unless you want extra scenes!
 
 ---
 
-## Part 1 — Record the 20-Second AWS Step Functions Console Clip (Manual)
+## Part 1 — Optional: Record a 20-Second AWS Step Functions Console Clip (Manual)
 
 AWS Console login cannot be automated, so record this short **20-second** real cloud clip yourself in **OBS Studio** or **Windows Snipping Tool / Game Bar (`Win + G`)**:
 
