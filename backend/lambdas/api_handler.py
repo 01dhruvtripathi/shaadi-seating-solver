@@ -1,0 +1,569 @@
+"""API Gateway HTTP API v2 Lambda handler for Shaadi Seating Solver.
+
+Routes:
+  - OPTIONS *               -> CORS preflight
+  - POST /events/seed-demo  -> Seed baseline or heater_off demo into DynamoDB
+  - POST /solve             -> Start Express Step Functions solve workflow
+  - POST /repair            -> Start Express Step Functions repair workflow
+  - GET  /plan/{eventId}    -> Read event metadata, warmth grid, guests, tables, and plan
+
+Supports table and sfn_client dependency injection for local_api.py and tests.
+Pure Python stdlib at import time; boto3 imported lazily only in AWS runtime.
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import os
+import re
+import uuid
+from typing import Any
+from urllib.parse import unquote
+
+from lambdas.common import (
+    ApiError,
+    BadRequestError,
+    EVENT_META_SK,
+    NotFoundError,
+    cap_budget_sec,
+    delete_prefix,
+    get_data_dir,
+    get_dynamodb_table,
+    get_sfn_client,
+    guest_sk,
+    http_response,
+    json_byte_size,
+    load_event_bundle,
+    load_plan_version,
+    log_json,
+    parse_venue_tables_config,
+    table_sk,
+    to_ddb,
+    utc_now_iso,
+)
+from solver.config import SolverConfig
+from solver.models import Guest, RepairRequest, Table, Venue
+from solver.warmth import compute_table_warmth, compute_warmth_grid
+
+_PLAN_PATH_RE = re.compile(r"^/plan/([^/]+)$")
+_EXEC_NAME_BAD_RE = re.compile(r"[^A-Za-z0-9_-]+")
+_SCENARIO_FILES = {
+    "baseline": "demo_baseline.json",
+    "heater_off": "demo_heater_off.json",
+}
+
+
+def _extract_method_and_path(event: dict[str, Any]) -> tuple[str, str]:
+    req_ctx = event.get("requestContext") or {}
+    http_ctx = req_ctx.get("http") or {}
+    method = str(http_ctx.get("method") or event.get("httpMethod") or "GET").upper()
+    raw_path = str(event.get("rawPath") or event.get("path") or "/")
+    if len(raw_path) > 1 and raw_path.endswith("/"):
+        raw_path = raw_path.rstrip("/")
+    return method, raw_path
+
+
+def _extract_request_id(event: dict[str, Any], context: Any) -> str:
+    req_ctx = event.get("requestContext") or {}
+    return str(
+        getattr(context, "aws_request_id", None)
+        or req_ctx.get("requestId")
+        or uuid.uuid4().hex[:12]
+    )
+
+
+def _parse_json_body(event: dict[str, Any], *, allow_empty: bool = False) -> dict[str, Any]:
+    raw = event.get("body")
+    if raw is None or (isinstance(raw, str) and not raw.strip()):
+        if allow_empty:
+            return {}
+        raise BadRequestError("Request body must be non-empty JSON")
+    if isinstance(raw, dict):
+        return raw
+    if not isinstance(raw, str):
+        raise BadRequestError("Request body must be a JSON string")
+    if event.get("isBase64Encoded"):
+        try:
+            raw = base64.b64decode(raw).decode("utf-8")
+        except Exception as exc:
+            raise BadRequestError("Invalid base64 request body") from exc
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise BadRequestError(f"Invalid JSON body: {exc.msg}") from exc
+    if not isinstance(parsed, dict):
+        raise BadRequestError("JSON body must be an object")
+    return parsed
+
+
+def _make_execution_name(mode: str, event_id: str) -> str:
+    clean = _EXEC_NAME_BAD_RE.sub("-", event_id).strip("-") or "event"
+    prefix = f"{mode}-{clean[:40]}-{uuid.uuid4().hex[:12]}"
+    return prefix[:80]
+
+
+def _extract_event_id_from_path(event: dict[str, Any], path: str) -> str | None:
+    path_params = event.get("pathParameters") or {}
+    if isinstance(path_params, dict) and path_params.get("eventId"):
+        return unquote(str(path_params["eventId"])).strip()
+    m = _PLAN_PATH_RE.match(path)
+    if m:
+        return unquote(m.group(1)).strip()
+    return None
+
+
+def _handle_seed_demo(
+    body: dict[str, Any],
+    ddb: Any,
+    request_id: str,
+) -> dict[str, Any]:
+    scenario = str(body.get("scenario", "baseline")).strip().lower()
+    if scenario not in _SCENARIO_FILES:
+        raise BadRequestError(
+            f"Invalid scenario '{scenario}'; expected 'baseline' or 'heater_off'"
+        )
+
+    data_path = get_data_dir() / _SCENARIO_FILES[scenario]
+    with data_path.open("r", encoding="utf-8") as fh:
+        raw_demo = json.load(fh)
+
+    raw_event_id = body.get("event_id")
+    if raw_event_id is None:
+        event_id = str(raw_demo["event_id"])
+    else:
+        if not isinstance(raw_event_id, str) or not raw_event_id.strip():
+            raise BadRequestError("Field 'event_id' must be a non-empty string")
+        event_id = raw_event_id.strip()
+
+    venue = Venue.from_dict(raw_demo["venue"])
+    config = SolverConfig.from_dict(raw_demo.get("config") or {})
+    tables = [Table.from_dict(t) for t in raw_demo["tables"]]
+    tables.sort(key=lambda t: t.id)
+    warmed_tables = compute_table_warmth(tables, venue, config)
+    guests = [Guest.from_dict(g) for g in raw_demo["guests"]]
+    guests.sort(key=lambda g: g.id)
+    late_rsvp_demo = [Guest.from_dict(g).to_dict() for g in raw_demo.get("late_rsvp_demo", [])]
+    warmth_grid = compute_warmth_grid(venue, nx=24, ny=18, config=config)
+
+    name = str(raw_demo.get("name", f"Shaadi Seating ({scenario})"))
+    now_iso = utc_now_iso()
+
+    # Clear prior state for this event_id so re-seeding resets cleanly.
+    delete_prefix(ddb, event_id, "table#")
+    delete_prefix(ddb, event_id, "guest#")
+    delete_prefix(ddb, event_id, "plan#")
+
+    meta_item: dict[str, Any] = {
+        "PK": event_id,
+        "SK": EVENT_META_SK,
+        "event_id": event_id,
+        "name": name,
+        "scenario": scenario,
+        "venue": venue.to_dict(),
+        "config": config.to_dict(),
+        "latest_version": None,
+        "updated_at": now_iso,
+        "late_rsvp_demo": late_rsvp_demo,
+        "warmth_grid": warmth_grid,
+        "conflict_latest": None,
+    }
+    ddb.put_item(Item=to_ddb(meta_item))
+
+    tables_dicts = [t.to_dict() for t in warmed_tables]
+    guests_dicts = [g.to_dict() for g in guests]
+    with ddb.batch_writer() as writer:
+        for td in tables_dicts:
+            item = dict(td)
+            item["PK"] = event_id
+            item["SK"] = table_sk(td["id"])
+            writer.put_item(Item=to_ddb(item))
+        for gd in guests_dicts:
+            item = dict(gd)
+            item["PK"] = event_id
+            item["SK"] = guest_sk(gd["id"])
+            writer.put_item(Item=to_ddb(item))
+
+    log_json(
+        "INFO",
+        "Seeded demo event",
+        request_id=request_id,
+        event_id=event_id,
+        fn="api_handler",
+        extra={
+            "scenario": scenario,
+            "tables": len(tables_dicts),
+            "guests": len(guests_dicts),
+            "late_rsvp_demo": len(late_rsvp_demo),
+        },
+    )
+    return {
+        "event_id": event_id,
+        "name": name,
+        "scenario": scenario,
+        "venue": venue.to_dict(),
+        "tables": tables_dicts,
+        "guests": guests_dicts,
+        "warmth_grid": warmth_grid,
+        "late_rsvp_demo": late_rsvp_demo,
+        "latest_version": None,
+    }
+
+
+def _invoke_state_machine(
+    sfn: Any,
+    state_machine_arn: str,
+    mode: str,
+    event_id: str,
+    payload: dict[str, Any],
+    request_id: str,
+) -> tuple[dict[str, Any], str | None]:
+    input_str = json.dumps(payload, separators=(",", ":"))
+    if len(input_str.encode("utf-8")) > 250_000:
+        raise BadRequestError("Workflow input payload exceeds Express Step Functions limit")
+
+    exec_name = _make_execution_name(mode, event_id)
+    resp = sfn.start_sync_execution(
+        stateMachineArn=state_machine_arn,
+        name=exec_name,
+        input=input_str,
+    )
+    exec_arn = resp.get("executionArn")
+    status = resp.get("status")
+    if status != "SUCCEEDED":
+        err_code = str(resp.get("error") or "WORKFLOW_FAILED")
+        cause = str(resp.get("cause") or "Step Functions execution did not succeed")
+        log_json(
+            "ERROR",
+            "Step Functions execution failed",
+            request_id=request_id,
+            event_id=event_id,
+            fn="api_handler",
+            extra={"mode": mode, "status": status, "error": err_code, "cause": cause[:400]},
+        )
+        raise ApiError(500, err_code, cause[:500])
+
+    raw_output = resp.get("output") or "{}"
+    try:
+        output = json.loads(raw_output) if isinstance(raw_output, str) else dict(raw_output)
+    except json.JSONDecodeError as exc:
+        raise ApiError(500, "INVALID_WORKFLOW_OUTPUT", "Malformed Step Functions output") from exc
+    return output, exec_arn
+
+
+def _handle_solve(
+    body: dict[str, Any],
+    ddb: Any,
+    sfn: Any,
+    state_machine_arn: str,
+    request_id: str,
+) -> dict[str, Any]:
+    event_id = body.get("event_id")
+    if not isinstance(event_id, str) or not event_id.strip():
+        raise BadRequestError("Field 'event_id' must be a non-empty string")
+    event_id = event_id.strip()
+
+    bundle = load_event_bundle(ddb, event_id)
+    _, _, config = parse_venue_tables_config(bundle)
+    budget_sec = cap_budget_sec(body.get("solve_budget_sec"), config)
+
+    seed = body.get("seed")
+    if seed is not None and (isinstance(seed, bool) or not isinstance(seed, int)):
+        raise BadRequestError("Field 'seed' must be an integer or null")
+
+    sfn_input: dict[str, Any] = {
+        "mode": "solve",
+        "event_id": event_id,
+        "request_id": request_id,
+        "solve_budget_sec": budget_sec,
+    }
+    if seed is not None:
+        sfn_input["seed"] = seed
+
+    sfn_out, exec_arn = _invoke_state_machine(
+        sfn, state_machine_arn, "solve", event_id, sfn_input, request_id
+    )
+
+    feasible = bool(sfn_out.get("feasible", False))
+    elapsed_sec = float(sfn_out.get("elapsed_sec", 0.0))
+    best_flavor = sfn_out.get("best_flavor")
+
+    if feasible and sfn_out.get("version") is not None:
+        version = int(sfn_out["version"])
+        plan_bundle = load_plan_version(ddb, event_id, version)
+        return {
+            "event_id": event_id,
+            "version": version,
+            "mode": "solve",
+            "feasible": True,
+            "best_flavor": best_flavor or plan_bundle["meta"].get("best_flavor"),
+            "plans": plan_bundle["plans"],
+            "diff": None,
+            "conflict": None,
+            "elapsed_sec": elapsed_sec,
+            "execution_arn": exec_arn,
+        }
+
+    return {
+        "event_id": event_id,
+        "version": None,
+        "mode": "solve",
+        "feasible": False,
+        "best_flavor": best_flavor,
+        "plans": {},
+        "diff": None,
+        "conflict": sfn_out.get("conflict"),
+        "elapsed_sec": elapsed_sec,
+        "execution_arn": exec_arn,
+    }
+
+
+def _handle_repair(
+    body: dict[str, Any],
+    ddb: Any,
+    sfn: Any,
+    state_machine_arn: str,
+    request_id: str,
+) -> dict[str, Any]:
+    try:
+        req = RepairRequest.from_dict(body)
+    except ValueError as exc:
+        raise BadRequestError(str(exc)) from exc
+
+    event_id = req.event_id.strip()
+    if not event_id:
+        raise BadRequestError("Field 'event_id' must be a non-empty string")
+
+    bundle = load_event_bundle(ddb, event_id)
+    meta = bundle["meta"]
+    _, _, config = parse_venue_tables_config(bundle)
+    budget_sec = cap_budget_sec(req.solve_budget_sec, config)
+
+    # Fail fast with 400/404 before invoking Step Functions.
+    if not req.current_assignment or req.base_version is not None:
+        target_version = req.base_version if req.base_version is not None else meta.get("latest_version")
+        if target_version is None:
+            raise BadRequestError(
+                f"Event '{event_id}' has no solved base plan yet; run POST /solve first"
+            )
+        base_bundle = load_plan_version(ddb, event_id, int(target_version))
+        if req.base_flavor not in base_bundle["plans"]:
+            raise NotFoundError(
+                f"Base flavor '{req.base_flavor}' not found in version {target_version}"
+            )
+        resolved_base_version: int | None = int(target_version)
+    else:
+        resolved_base_version = None
+
+    existing_ids = {str(g["id"]) for g in bundle["guests"]}
+    seen_new: set[str] = set()
+    for ng in req.new_guests:
+        if ng.id in seen_new:
+            raise BadRequestError(f"Duplicate guest ID in new_guests: '{ng.id}'")
+        if ng.id in existing_ids:
+            raise BadRequestError(f"New guest ID '{ng.id}' already exists in event '{event_id}'")
+        seen_new.add(ng.id)
+
+    sfn_input: dict[str, Any] = {
+        "mode": "repair",
+        "event_id": event_id,
+        "request_id": request_id,
+        "base_version": resolved_base_version,
+        "base_flavor": req.base_flavor,
+        "current_assignment": req.current_assignment,
+        "new_guests": [g.to_dict() for g in req.new_guests],
+        "frozen_ids": list(req.frozen_ids),
+        "move_penalty": req.move_penalty,
+        "solve_budget_sec": budget_sec,
+    }
+    if req.seed is not None:
+        sfn_input["seed"] = req.seed
+
+    if json_byte_size(sfn_input) > 250_000:
+        raise BadRequestError("Repair payload too large for Express Step Functions")
+
+    sfn_out, exec_arn = _invoke_state_machine(
+        sfn, state_machine_arn, "repair", event_id, sfn_input, request_id
+    )
+
+    feasible = bool(sfn_out.get("feasible", False))
+    elapsed_sec = float(sfn_out.get("elapsed_sec", 0.0))
+    best_flavor = sfn_out.get("best_flavor")
+
+    if feasible and sfn_out.get("version") is not None:
+        version = int(sfn_out["version"])
+        plan_bundle = load_plan_version(ddb, event_id, version)
+        return {
+            "event_id": event_id,
+            "version": version,
+            "mode": "repair",
+            "feasible": True,
+            "best_flavor": best_flavor or plan_bundle["meta"].get("best_flavor"),
+            "plans": plan_bundle["plans"],
+            "diff": plan_bundle["meta"].get("diff"),
+            "conflict": None,
+            "elapsed_sec": elapsed_sec,
+            "execution_arn": exec_arn,
+        }
+
+    return {
+        "event_id": event_id,
+        "version": None,
+        "mode": "repair",
+        "feasible": False,
+        "best_flavor": best_flavor,
+        "plans": {},
+        "diff": None,
+        "conflict": sfn_out.get("conflict"),
+        "elapsed_sec": elapsed_sec,
+        "execution_arn": exec_arn,
+    }
+
+
+def _handle_get_plan(
+    event_id: str,
+    query_params: dict[str, Any],
+    ddb: Any,
+    request_id: str,
+) -> dict[str, Any]:
+    if not event_id:
+        raise BadRequestError("Missing eventId path parameter")
+    bundle = load_event_bundle(ddb, event_id)
+    meta = bundle["meta"]
+    latest_version = meta.get("latest_version")
+
+    raw_version = query_params.get("version")
+    requested_version: int | None = None
+    if raw_version is not None and str(raw_version).strip() != "":
+        try:
+            requested_version = int(str(raw_version).strip())
+        except ValueError as exc:
+            raise BadRequestError("Query parameter 'version' must be a positive integer") from exc
+        if requested_version < 1:
+            raise BadRequestError("Query parameter 'version' must be >= 1")
+
+    version_out: int | None = None
+    feasible: bool | None = None
+    best_flavor: str | None = None
+    plans: dict[str, Any] = {}
+    diff: dict[str, Any] | None = None
+    conflict: dict[str, Any] | None = meta.get("conflict_latest")
+
+    target_v = requested_version if requested_version is not None else (
+        int(latest_version) if latest_version is not None else None
+    )
+    if target_v is not None:
+        plan_bundle = load_plan_version(ddb, event_id, target_v)
+        pmeta = plan_bundle["meta"]
+        version_out = int(pmeta.get("version", target_v))
+        feasible = bool(pmeta.get("feasible", False))
+        best_flavor = pmeta.get("best_flavor")
+        plans = plan_bundle["plans"]
+        diff = pmeta.get("diff")
+        conflict = pmeta.get("conflict")
+    elif conflict is not None:
+        feasible = False
+
+    log_json(
+        "INFO",
+        "Loaded event plan",
+        request_id=request_id,
+        event_id=event_id,
+        fn="api_handler",
+        extra={"version": version_out, "latest_version": latest_version, "feasible": feasible},
+    )
+    return {
+        "event_id": event_id,
+        "name": meta.get("name"),
+        "scenario": meta.get("scenario"),
+        "venue": meta.get("venue"),
+        "tables": bundle["tables"],
+        "guests": bundle["guests"],
+        "warmth_grid": meta.get("warmth_grid"),
+        "late_rsvp_demo": meta.get("late_rsvp_demo", []),
+        "version": version_out,
+        "latest_version": latest_version,
+        "feasible": feasible,
+        "best_flavor": best_flavor,
+        "plans": plans,
+        "diff": diff,
+        "conflict": conflict,
+        "updated_at": meta.get("updated_at"),
+    }
+
+
+def handler(
+    event: dict[str, Any],
+    context: Any = None,
+    *,
+    table: Any = None,
+    sfn_client: Any = None,
+    state_machine_arn: str | None = None,
+) -> dict[str, Any]:
+    """HTTP API v2 Lambda entrypoint with CORS headers and error normalization."""
+    request_id = _extract_request_id(event, context)
+    method, path = _extract_method_and_path(event)
+
+    if method == "OPTIONS":
+        return http_response(200, {})
+
+    try:
+        ddb = table if table is not None else get_dynamodb_table()
+
+        if method == "POST" and path == "/events/seed-demo":
+            body = _parse_json_body(event, allow_empty=True)
+            data = _handle_seed_demo(body, ddb, request_id)
+            return http_response(200, data)
+
+        if method == "POST" and path == "/solve":
+            body = _parse_json_body(event)
+            sfn = sfn_client if sfn_client is not None else get_sfn_client()
+            arn = state_machine_arn or os.environ.get("STATE_MACHINE_ARN", "")
+            if not arn:
+                raise ApiError(500, "MISSING_CONFIG", "STATE_MACHINE_ARN is not configured")
+            data = _handle_solve(body, ddb, sfn, arn, request_id)
+            return http_response(200, data)
+
+        if method == "POST" and path == "/repair":
+            body = _parse_json_body(event)
+            sfn = sfn_client if sfn_client is not None else get_sfn_client()
+            arn = state_machine_arn or os.environ.get("STATE_MACHINE_ARN", "")
+            if not arn:
+                raise ApiError(500, "MISSING_CONFIG", "STATE_MACHINE_ARN is not configured")
+            data = _handle_repair(body, ddb, sfn, arn, request_id)
+            return http_response(200, data)
+
+        if method == "GET" and path.startswith("/plan/"):
+            event_id = _extract_event_id_from_path(event, path)
+            if not event_id:
+                raise BadRequestError("Missing eventId path parameter")
+            query_params = event.get("queryStringParameters") or {}
+            data = _handle_get_plan(event_id, query_params, ddb, request_id)
+            return http_response(200, data)
+
+        raise NotFoundError(f"Route not found: {method} {path}")
+
+    except ApiError as exc:
+        log_json(
+            "WARNING",
+            "API request rejected",
+            request_id=request_id,
+            fn="api_handler",
+            extra={"method": method, "path": path, "status": exc.status_code, "code": exc.code},
+        )
+        return http_response(
+            exc.status_code,
+            {"error": exc.code, "message": exc.message},
+        )
+    except Exception as exc:
+        log_json(
+            "ERROR",
+            "Unhandled API error",
+            request_id=request_id,
+            fn="api_handler",
+            extra={"method": method, "path": path, "exc_type": type(exc).__name__, "detail": str(exc)[:300]},
+        )
+        return http_response(
+            500,
+            {"error": "INTERNAL_ERROR", "message": "Internal server error"},
+        )

@@ -1,0 +1,235 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Shaadi Seating Solver - serverless winter wedding seating planner (ap-south-1)
+
+Parameters:
+  SolveReservedConcurrency:
+    Type: Number
+    Default: 5
+    MinValue: 1
+    MaxValue: 20
+    Description: Reserved concurrency cap for SolveWorkerFunction to bound cost while allowing 5 parallel Map seeds.
+  AllowedOrigin:
+    Type: String
+    Default: "*"
+    Description: Allowed CORS origin for the HTTP API (set to the Amplify app URL in production).
+  StageName:
+    Type: String
+    Default: "$default"
+    Description: HTTP API stage name ($default recommended for clean root URL).
+
+Conditions:
+  IsDefaultStage: !Equals [!Ref StageName, "$default"]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures:
+      - x86_64
+    CodeUri: dist_src/
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref SeatingTable
+        LOG_LEVEL: INFO
+
+Resources:
+  SeatingTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: PK
+          AttributeType: S
+        - AttributeName: SK
+          AttributeType: S
+      KeySchema:
+        - AttributeName: PK
+          KeyType: HASH
+        - AttributeName: SK
+          KeyType: RANGE
+      SSESpecification:
+        SSEEnabled: true
+
+  StateMachineLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/vendedlogs/states/${AWS::StackName}-seating-workflow
+      RetentionInDays: 7
+
+  SeatingHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref StageName
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - GET
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 10
+        ThrottlingRateLimit: 5
+
+  ValidateFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.validate.handler
+      MemorySize: 512
+      Timeout: 20
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SeatingTable
+
+  SolveWorkerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.solve_worker.handler
+      MemorySize: 1769
+      Timeout: 25
+      ReservedConcurrentExecutions: !Ref SolveReservedConcurrency
+
+  PickBestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.pick_best.handler
+      MemorySize: 512
+      Timeout: 20
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref SeatingTable
+
+  SavePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.save_plan.handler
+      MemorySize: 512
+      Timeout: 25
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+
+  ExplainConflictFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.explain_conflict.handler
+      MemorySize: 512
+      Timeout: 20
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+
+  SeatingStateMachine:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: EXPRESS
+      DefinitionUri: statemachine/seating_workflow.asl.json
+      DefinitionSubstitutions:
+        ValidateFunctionArn: !GetAtt ValidateFunction.Arn
+        SolveWorkerFunctionArn: !GetAtt SolveWorkerFunction.Arn
+        PickBestFunctionArn: !GetAtt PickBestFunction.Arn
+        SavePlanFunctionArn: !GetAtt SavePlanFunction.Arn
+        ExplainConflictFunctionArn: !GetAtt ExplainConflictFunction.Arn
+      Logging:
+        Level: ALL
+        IncludeExecutionData: false
+        Destinations:
+          - CloudWatchLogsLogGroup:
+              LogGroupArn: !GetAtt StateMachineLogGroup.Arn
+      Policies:
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ValidateFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SolveWorkerFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref PickBestFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref SavePlanFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref ExplainConflictFunction
+        - Statement:
+            # AWS Step Functions vended log delivery requires Resource "*" for LogDelivery
+            # and resource-policy actions; log group itself is StateMachineLogGroup above.
+            - Sid: StepFunctionsVendedLogsDelivery
+              Effect: Allow
+              Action:
+                - logs:CreateLogDelivery
+                - logs:GetLogDelivery
+                - logs:UpdateLogDelivery
+                - logs:DeleteLogDelivery
+                - logs:ListLogDeliveries
+                - logs:PutResourcePolicy
+                - logs:DescribeResourcePolicies
+                - logs:DescribeLogGroups
+              Resource: "*"
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: lambdas.api_handler.handler
+      MemorySize: 512
+      Timeout: 29
+      Environment:
+        Variables:
+          STATE_MACHINE_ARN: !Ref SeatingStateMachine
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref SeatingTable
+        - Statement:
+            # Express workflows require states:StartSyncExecution scoped to this state machine.
+            - Sid: StartSyncSeatingWorkflow
+              Effect: Allow
+              Action:
+                - states:StartSyncExecution
+              Resource: !Ref SeatingStateMachine
+      Events:
+        SeedDemo:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /events/seed-demo
+            Method: POST
+        Solve:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /solve
+            Method: POST
+        Repair:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /repair
+            Method: POST
+        GetPlan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /plan/{eventId}
+            Method: GET
+        OptionsProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /{proxy+}
+            Method: OPTIONS
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for the Shaadi Seating Solver HTTP API.
+    Value: !If
+      - IsDefaultStage
+      - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com
+      - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}
+  StateMachineArn:
+    Description: ARN of the Express Step Functions seating workflow.
+    Value: !Ref SeatingStateMachine
+  TableName:
+    Description: Name of the DynamoDB single-table store.
+    Value: !Ref SeatingTable
+  StateMachineLogGroupName:
+    Description: CloudWatch Logs group name for Express workflow execution logs.
+    Value: !Ref StateMachineLogGroup

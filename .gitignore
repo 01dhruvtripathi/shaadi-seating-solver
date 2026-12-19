@@ -11,6 +11,7 @@ build/
 
 # AWS / SAM
 .aws-sam/
+backend/dist_src/
 samconfig.toml.local
 *.pem
 *.key

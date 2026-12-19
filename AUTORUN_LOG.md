@@ -34,4 +34,12 @@ Started: 2026-12-19 20:50 IST (target: Sunday Dec 20, 22:00 IST real deadline).
   - Repair (40 frozen + `F_LATE_DEMO` 5): `hv=0`, `frozen_moved=0`, `fewest_changes` `moved_count=0` (`0.537s`), `comfort`/`family` `moved_count=4` (keeps late family together).
   - Conflict explainer (`heater_off`): `hv=14`, `feasible=False`, 2 conflicts, 4 ranked concrete fixes (incl. enable H1+H2, enable H2, portable heater near T22, relax elder_draughty).
   - Payload sizes: SFN Express Map + compact meta `59,403 B / 262,144 B` (22.7%); DynamoDB largest item `86,941 B / 409,600 B` (21.2%).
-- **P2 (AWS SAM Backend)**: in progress...
+- **P2 (AWS SAM Backend)**: CODE & LOCAL VERIFICATION PASS; **LIVE AWS DEPLOY BLOCKED** (no `~/.aws` directory and no `AWS*` env vars on this machine; `sam` CLI install `Amazon.SAM-CLI 1.175.0` running via winget in background).
+  - Full pytest suite (`python -m pytest -v tests/`, Py 3.10.11): **30/30 passed in 69.56s** (`test_backend_handlers.py` 7/7 + 23 P1 tests).
+  - Staging (`py -3.12 scripts/stage_backend.py`): 20 files (659.4 KB, 675,185 B) into `backend/dist_src/`, 0-byte `requirements.txt`.
+  - ASL JSONPaths verified against real `dist_src` handlers on Python 3.12: solve (`hv=0`, `comfort`, `v=1`), heater-off (`hv=14`, `fixes=4`), repair (`mode=repair`, `frozen_ids` intact).
+  - Measured Express SFN intermediate payloads (< 262,144 B): solve `validate_out=25,368 B` (9.7%), `seed_results=22,410 B` (8.5%), `pick_best_out=5,034 B` (1.9%); repair `validate_out=38,516 B` (14.7%), `pick_best_out=12,189 B` (4.6%).
+  - Measured DynamoDB items (< 409,600 B): `comfort=76,195 B`, `family=76,273 B`, `fewest_changes=76,193 B` (18.6%).
+  - Live `local_api.py` runs identical `api_handler` -> `validate` -> 5-seed `solve_worker` -> `pick_best` -> `save_plan` | `explain_conflict` pipeline over `InMemoryTable` (8.944s solve, 8.019s repair, 2.511s heater-off).
+  - Blocked items moved to `HUMAN_TODO.md`: configure AWS profile (`ap-south-1`), run `scripts/deploy.sh`, verify live `curl` + `aws stepfunctions start-sync-execution`.
+- **P3 (Frontend Local Build & Browser QA)**: build PASS (`npx tsc --noEmit && npm run build`, 2.23s, `dist/assets/index-CzPxfg21.js` 255.86 kB / 76.10 kB gzip); Amplify deploy blocked pending AWS/GitHub OAuth (`HUMAN_TODO.md`). Local browser QA starting now...

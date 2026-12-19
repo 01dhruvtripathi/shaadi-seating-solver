@@ -1,0 +1,27 @@
+# Example AWS SAM CLI configuration for Shaadi Seating Solver.
+# Copy to backend/samconfig.toml (never commit secrets or account IDs).
+# Region is locked to ap-south-1 per project config.
+
+version = 0.1
+
+[default.global.parameters]
+stack_name = "shaadi-seating-solver"
+region = "ap-south-1"
+
+[default.validate.parameters]
+region = "ap-south-1"
+
+[default.build.parameters]
+cached = true
+parallel = true
+
+[default.deploy.parameters]
+stack_name = "shaadi-seating-solver"
+region = "ap-south-1"
+resolve_s3 = true
+s3_prefix = "shaadi-seating-solver"
+capabilities = "CAPABILITY_IAM"
+confirm_changeset = false
+fail_on_empty_changeset = false
+# Replace AllowedOrigin with your Amplify app URL once deployed (e.g. https://main.xxxx.amplifyapp.com)
+parameter_overrides = "SolveReservedConcurrency=5 AllowedOrigin=\"*\" StageName=\"$default\""

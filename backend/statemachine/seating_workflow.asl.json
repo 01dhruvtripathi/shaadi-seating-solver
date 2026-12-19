@@ -1,0 +1,275 @@
+{
+  "Comment": "Shaadi Seating Solver Express workflow: validates solve/repair input, runs 5 deterministic seeds in parallel, picks best candidate per flavor, and either saves the feasible plan or explains conflicts.",
+  "StartAt": "CheckMode",
+  "States": {
+    "CheckMode": {
+      "Type": "Choice",
+      "Comment": "Same Express state machine handles solve and repair modes.",
+      "Choices": [
+        {
+          "And": [
+            {
+              "Variable": "$.mode",
+              "IsPresent": true
+            },
+            {
+              "Variable": "$.mode",
+              "StringEquals": "repair"
+            }
+          ],
+          "Next": "ValidateRepair"
+        }
+      ],
+      "Default": "ValidateSolve"
+    },
+    "ValidateSolve": {
+      "Type": "Task",
+      "Comment": "Loads event/venue/tables/guests from DynamoDB, computes warmth, and emits compact validated problem for solve mode.",
+      "Resource": "${ValidateFunctionArn}",
+      "ResultSelector": {
+        "validated.$": "$"
+      },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "Next": "SolveMap"
+    },
+    "ValidateRepair": {
+      "Type": "Task",
+      "Comment": "Loads base plan/event/tables/guests, merges late RSVP guests, preserves frozen_ids, and emits compact validated problem for repair mode.",
+      "Resource": "${ValidateFunctionArn}",
+      "ResultSelector": {
+        "validated.$": "$"
+      },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "Next": "SolveMap"
+    },
+    "SolveMap": {
+      "Type": "Map",
+      "Comment": "Runs 5 deterministic seeds in parallel (each computing comfort, family, and fewest_changes within 9.0s total budget).",
+      "ItemsPath": "$.validated.seeds",
+      "MaxConcurrency": 5,
+      "ItemSelector": {
+        "mode.$": "$.validated.mode",
+        "event_id.$": "$.validated.event_id",
+        "seed.$": "$$.Map.Item.Value",
+        "solve_budget_sec.$": "$.validated.solve_budget_sec",
+        "venue.$": "$.validated.venue",
+        "tables.$": "$.validated.tables",
+        "guests.$": "$.validated.guests",
+        "config.$": "$.validated.config",
+        "current_assignment.$": "$.validated.current_assignment",
+        "frozen_ids.$": "$.validated.frozen_ids",
+        "move_penalty.$": "$.validated.move_penalty"
+      },
+      "ItemProcessor": {
+        "ProcessorConfig": {
+          "Mode": "INLINE"
+        },
+        "StartAt": "SolveWorker",
+        "States": {
+          "SolveWorker": {
+            "Type": "Task",
+            "Resource": "${SolveWorkerFunctionArn}",
+            "Retry": [
+              {
+                "ErrorEquals": [
+                  "Lambda.ServiceException",
+                  "Lambda.AWSLambdaException",
+                  "Lambda.SdkClientException",
+                  "Lambda.TooManyRequestsException"
+                ],
+                "IntervalSeconds": 1,
+                "MaxAttempts": 3,
+                "BackoffRate": 2.0
+              }
+            ],
+            "Catch": [
+              {
+                "ErrorEquals": [
+                  "States.ALL"
+                ],
+                "ResultPath": "$.error",
+                "Next": "SolveWorkerFailed"
+              }
+            ],
+            "End": true
+          },
+          "SolveWorkerFailed": {
+            "Type": "Fail",
+            "ErrorPath": "$.error.Error",
+            "CausePath": "$.error.Cause"
+          }
+        }
+      },
+      "ResultPath": "$.seed_results",
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "Next": "PickBest"
+    },
+    "PickBest": {
+      "Type": "Task",
+      "Comment": "Selects lowest (hard_violations, total_cost) per flavor across all seeds and drops large problem payload from state.",
+      "Resource": "${PickBestFunctionArn}",
+      "Parameters": {
+        "event_id.$": "$.validated.event_id",
+        "mode.$": "$.validated.mode",
+        "seeds.$": "$.validated.seeds",
+        "meta.$": "$.validated.meta",
+        "seed_results.$": "$.seed_results"
+      },
+      "ResultSelector": {
+        "picked.$": "$"
+      },
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "Next": "IsFeasible"
+    },
+    "IsFeasible": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$.picked.hard_violations",
+          "NumericEquals": 0,
+          "Next": "SavePlan"
+        }
+      ],
+      "Default": "ExplainConflict"
+    },
+    "SavePlan": {
+      "Type": "Task",
+      "Comment": "Materializes winning compact plans with reasons/diff from DynamoDB context and persists plan#<v>#meta and plan#<v>#<flavor>.",
+      "Resource": "${SavePlanFunctionArn}",
+      "InputPath": "$.picked",
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "End": true
+    },
+    "ExplainConflict": {
+      "Type": "Task",
+      "Comment": "Computes numeric constraint shortages and ranked concrete fixes for infeasible requests and stores conflict_latest.",
+      "Resource": "${ExplainConflictFunctionArn}",
+      "InputPath": "$.picked",
+      "ResultPath": "$",
+      "Retry": [
+        {
+          "ErrorEquals": [
+            "Lambda.ServiceException",
+            "Lambda.AWSLambdaException",
+            "Lambda.SdkClientException",
+            "Lambda.TooManyRequestsException"
+          ],
+          "IntervalSeconds": 1,
+          "MaxAttempts": 2,
+          "BackoffRate": 2.0
+        }
+      ],
+      "Catch": [
+        {
+          "ErrorEquals": [
+            "States.ALL"
+          ],
+          "ResultPath": "$.error",
+          "Next": "HandleError"
+        }
+      ],
+      "End": true
+    },
+    "HandleError": {
+      "Type": "Fail",
+      "ErrorPath": "$.error.Error",
+      "CausePath": "$.error.Cause"
+    }
+  }
+}

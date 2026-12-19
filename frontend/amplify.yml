@@ -1,0 +1,21 @@
+# AWS Amplify Hosting build specification for Shaadi Seating Solver.
+# Configure environment variable VITE_API_URL in the Amplify Console
+# pointing to the deployed HTTP API Gateway URL (e.g. https://xxxx.execute-api.ap-south-1.amazonaws.com).
+version: 1
+applications:
+  - appRoot: frontend
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: dist
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
