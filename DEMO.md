@@ -1,116 +1,59 @@
-# Demo Video Script — Shaadi Seating Solver (3:00 / 180s)
+# Demo Video Guide — Shaadi Seating Solver (`2:50` / `170s`)
 
-Timed script for the **Winter Hacks: WeMakeDevs x AWS Builder Center** submission video (`v3-ux`).
+Everything needed to record or present the **`v4-win`** demo for **Winter Hacks: WeMakeDevs × AWS Builder Center** — either manually at **1920×1080** or interactively live during judging.
 
-> **Tip:** You can either click through live using the cues below **or** hit **`Play demo story`** in the top bar to drive the built-in 5-step pausable narration bar (`Pause` / `Next` / `Skip`) automatically!
-
----
-
-## Pre-Recording Checklist
-
-- [ ] **Decide recording target:** Live AWS Amplify + `ap-south-1` stack (preferred once [HUMAN_TODO.md](HUMAN_TODO.md) is done) **or** local (`py -3.12 -m backend.lambdas.local_api --port 8787` + `npm run dev`) as backup.
-- [ ] **Clean starting state:** Freshly seeded `demo-baseline` showing the Welcome ribbon (`Try the demo wedding` / `Start with my guests`) and **EN** selected.
-- [ ] **Screen resolution & zoom:** 1920×1080 (or 1280×720), browser at 100% zoom, bookmarks bar hidden, OS notifications silenced (Do Not Disturb ON).
-- [ ] **Browser tabs pre-opened in order:**
-  1. Shaadi Seating Solver app (`Baseline · 2 Heaters` view)
-  2. AWS Step Functions Console → `SeatingStateMachine` graph definition *(Express workflows show the state graph + CloudWatch Logs rather than Standard per-execution history)*
-  3. CloudWatch Log Group `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` (recent execution stream with `request_id`)
-  4. DynamoDB Console → `SeatingTable` → Explore table items (`PK = demo-baseline`, showing `plan#0001#meta`, `plan#0001#comfort`, etc.)
-  5. Code tab ready with `backend/template.yaml` (`ap-south-1`)
-- [ ] **Privacy & secret check:** Zero AWS keys, session tokens, `.env` secrets, or personal emails on screen.
-- [ ] **Audio check:** Quick 5-second mic test at ~135–145 words/min.
+> **Target runtime:** **`2:50` (`170s`)** — strictly under the `3:00` limit.
 
 ---
 
-## Timed Segment Breakdown
+## Canonical Demo Script & Recording Kit
 
-| Timestamp | Duration | Segment | Core Proof |
-| --- | ---: | --- | --- |
-| `0:00–0:20` | 20s | The Problem | 400-guest Indian winter shaadi constraints & card-reprint pain |
-| `0:20–1:00` | 40s | Load & Solve | Warmth heatmap, 3 flavors, `<20s` solve, EN/हिंदी toggle, `Play demo story` |
-| `1:00–1:40` | 40s | Rules Held | Search `Chacha`, "Why here?", elders warm, wheelchairs, heater-off explainer |
-| `1:40–2:20` | 40s | Late RSVP Ripple | Lock card, **`+5 Added / 4 Moved / 0 Frozen Moved`** at `T28`, **`Place cards`** preview |
-| `2:20–2:50` | 30s | AWS Step Functions Graph | Express `StartSyncExecution`, Map ×5 parallel, CloudWatch Logs, DynamoDB, SAM `ap-south-1` |
-| `2:50–3:00` | 10s | Close & Impact | Deterministic math, 86 tests, 1,000/1,000 rule parity & takeaway |
+| Asset | Purpose |
+| --- | --- |
+| [`VOICEOVER.md`](VOICEOVER.md) | **8-scene voiceover script** timed to **`2:50` (`170s`)**, **`372` words** (~131 wpm) — plain language, zero filler. |
+| [`SHOTLIST.md`](SHOTLIST.md) | **Manual 1920×1080 click-by-click guide** covering every scene (1–8), OBS/Loom/Game Bar setup, and post-record checks. |
+| [`frontend/scripts/record_demo.mjs`](frontend/scripts/record_demo.mjs) | Automated Playwright recorder producing **8 × 1920×1080 `.webm` scene clips** (`assets/video/`), **`assets/video/captions.srt`**, plus `assets/cover-1280x720.png`, `assets/desktop.png`, and `assets/mobile.png`. |
+| [`assets/video/captions.srt`](assets/video/captions.srt) | SRT captions synced to `VOICEOVER.md` (`00:00:00,000` → `00:02:50,000`). |
 
----
+### Running the Automated Clip Recorder
 
-### 0:00–0:20 (20s) — The Problem
+```bash
+# Against local backend/preview (auto-spawns isolated servers; zero rebuild needed)
+node frontend/scripts/record_demo.mjs
 
-**On-Screen / Camera Cue:**
-- Start on the Shaadi Seating Solver Welcome ribbon above the 24m × 18m pavilion (`Baseline · 2 Heaters`), hovering briefly over the patio heaters, central accessible aisle, entrance doors, and `T41 (Reserve)` / `T42 (Reserve)`.
+# Against live deployed Amplify URL
+BASE_URL="<AMPLIFY_URL_AFTER_DEPLOY>" API_URL="<ApiUrl>" node frontend/scripts/record_demo.mjs
+```
 
-**Spoken Narration:**
-> "Every winter Indian wedding turns seating 400 guests into family diplomacy. Grandparents need warmth away from draughty doors, wheelchair guests need wide aisle tables, and feuding uncles can't share a table. Worse, one late RSVP family ruins printed place cards. Meet **Shaadi Seating Solver** — built for planners, not just engineers."
-
----
-
-### 0:20–1:00 (40s) — Load & Solve
-
-**On-Screen / Camera Cue:**
-- Click **`Try the demo wedding`** (or **`Solve Seating`**); point briefly to the 3-step live progress (`Checking rules` → `Trying 5 layouts` → `Picking the best`).
-- Show the plain-language Summary Card (`All 400 guests seated. 0 rules broken...`), warmth heatmap (`4` warm with flame glyphs, `19` neutral, `19` draughty with hatch/snowflake glyphs), and the 3 flavors (**`Comfort-first`**, **`Family-together`**, **`Fewest-changes`**).
-- Flash the **`हिंदी`** toggle for 2 seconds (pointing out guest names never translate!), flip back to **EN**, and note **`Play demo story`** in the bar.
-
-**Spoken Narration:**
-> "Here's a 400-guest winter pavilion — two patio heaters, cold doors, a central wheelchair aisle, plus two labeled Reserve tables for 420 seats total.
-> Hit **Try the demo wedding** and five parallel simulated-annealing seeds solve three plans in seconds with **zero rules broken**: **Comfort-first**, **Family-together**, and **Fewest-changes**. Families can even switch to **Hindi** with guest names untouched, or click **Play demo story** for a guided walkthrough."
+*(Note: `ffmpeg` is not installed on this machine, so `record_demo.mjs` writes individual `.webm` clips + `captions.srt` using Playwright's bundled encoder rather than concatenating audio/video. Record voiceover over the clips or record one continuous take using [`SHOTLIST.md`](SHOTLIST.md) and [`VOICEOVER.md`](VOICEOVER.md).)*
 
 ---
 
-### 1:00–1:40 (40s) — Rules Held & Conflict Explainer
+## Live Judging & Interactive Walkthrough
 
-**On-Screen / Camera Cue:**
-- Type `Chacha` into **guest search**, click the match to jump straight to **`Why here?`** and display the dashed maroon feud arc separating **Ramesh Sharma (Chacha)** and **Suresh Verma (Mama)**.
-- Briefly tap **`Warm-zone elder`** and **`Wheelchair aisle seat`**.
-- Switch to **`Heater Off · Infeasible`**, click **`Solve Seating`**.
-- Pause 2 seconds on **`Conflict`** (`14` elders need non-draughty seats, `0` available, deficit `14`, `4` ranked fixes), then click **`Apply Fix: Turn Heaters On`**.
-
-**Spoken Narration:**
-> "Every seat is explainable — zero LLM guesswork. Search **Chacha** to open **Why here?** and see the feud arc keeping him apart from **Mama**. Quick checks confirm elders sit warm and wheelchairs sit by the aisle.
-> Now turn both heaters off: our conflict explainer reports the exact math — **14 elders need non-draughty seats, zero available** — and ranks four fixes. One click on **Apply Fix: Turn Heaters On** recovers."
+- **`#judge` (60-second proof view):** Click **`For judges`** in the header (or navigate directly to `<AMPLIFY_URL_AFTER_DEPLOY>#judge` / `http://127.0.0.1:4173/#judge`) and hit **`Run all 6 proofs`** to demonstrate baseline feasibility, `Compare with simple seating`, `Heater Off` conflict math, `Late RSVP` repair (`+5 / 4 moved / 0 frozen` at warm `T28`), and `How this runs on AWS`.
+- **`Play demo story`:** Click **`Play demo story`** in the top bar for the built-in 5-step pausable narration bar (`Pause` / `Next` / `Skip`) during live judging or single-take recordings.
 
 ---
 
-### 1:40–2:20 (40s) — Late RSVP Ripple & Place Cards Preview
+## 8-Scene Summary (`VOICEOVER.md` Mirror)
 
-**On-Screen / Camera Cue:**
-- Click a seated guest → click **`Freeze / Printed Card`** (lock badge appears).
-- Click **`+ Late RSVP`** → keep **`Freeze current elders before repairing?`** checked → click **`Use Demo Family of 5 (Kulkarni)`** → briefly glance at **`Preview who moves`** → submit repair.
-- Highlight **Ripple Diff**: **`+5 Added`**, **`4 Moved`** (cohesive at warm **`T28`** with causal reasons), **`0 Frozen Moved`**.
-- Click **`Place cards`** for 2 seconds to flash the printable **`Table Place Cards (42 tables)`** preview modal (noting **`Copy summary (WhatsApp)`** and **`Export CSV`**), then close.
-
-**Spoken Narration:**
-> "Lock a printed card, then click **+ Late RSVP** to add a family of five — including a 74-year-old elder and two kids. Planners can preview who shifts before applying.
-> Our 3-stage repair seats the whole Kulkarni family together at warm table **T28**: **+5 added, just 4 moved** with exact reasons, and **zero frozen cards touched**. Preview all 42 **Place cards** right on screen, copy a **WhatsApp** summary, or export a **CSV**."
-
----
-
-### 2:20–2:50 (30s) — AWS Step Functions Graph & Serverless Stack
-
-**On-Screen / Camera Cue:**
-- Tab 2 (**AWS Step Functions Console** → `SeatingStateMachine`): trace `CheckMode` → `ValidateSolve`/`ValidateRepair` → `SolveMap` (`MaxConcurrency: 5`) → `PickBest` → `IsFeasible` (`hv == 0`) → `SavePlan`/`ExplainConflict` (and `FormatError` catch path).
-- Tab 3 (**CloudWatch Logs**: `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow`) showing structured logs with `request_id`.
-- Tab 4 (**DynamoDB `SeatingTable`**): single-table keys (`event#meta`, `plan#0001#meta`, `plan#0001#comfort`, etc.).
-- Flash `backend/template.yaml` (`ap-south-1`, `POST /events`, strict `AllowedOrigins`, `PAY_PER_REQUEST`, reserved concurrency `5`).
-
-**Spoken Narration:**
-> "Everything runs serverless in **`ap-south-1`** via AWS SAM. **Amplify Hosting** serves the React app to a throttled **HTTP API Gateway** with strict CORS, calling a **Step Functions Express** workflow via `StartSyncExecution`. Five parallel seeds run on 1769 MB Python 3.12 Lambdas, `PickBest` trims payloads, and **DynamoDB** stores conditional versioned plans — plus `POST /events` for shareable custom weddings — all traced with `request_id` in **CloudWatch**."
-
----
-
-### 2:50–3:00 (10s) — Close & Impact
-
-**On-Screen / Camera Cue:**
-- Cut back to the solved pavilion floor plan (`0` rules broken, warm glow around heaters). End on the title/hero view.
-
-**Spoken Narration:**
-> "Deterministic math, 86 passing tests, 1,000-for-1,000 live rule parity, zero serious accessibility issues, and free-tier-friendly AWS scale. That's **Shaadi Seating Solver** — keeping the whole family warm, close, and happily seated."
+| Scene | Time | Duration | Focus |
+| ---: | --- | ---: | --- |
+| 1 | `0:00–0:15` | 15s | Hook — winter wedding seating pain |
+| 2 | `0:15–0:40` | 25s | Load + Solve 400 guests (`3` flavors, EN/हिंदी toggle) |
+| 3 | `0:40–1:05` | 25s | Rules held & `Why here?` (`Chacha`/`Mama` feud arc, elders warm, wheelchairs) |
+| 4 | `1:05–1:25` | 20s | `Compare with simple seating` (`16` vs `0` hard violations) |
+| 5 | `1:25–1:50` | 25s | `Heater Off` conflict (`14` vs `0`, `4` ranked fixes) & `Apply Fix` |
+| 6 | `1:50–2:15` | 25s | `Late RSVP` ripple (`+5 / 4 moved / 0 frozen` at `T28`) & `Place cards` preview |
+| 7 | `2:15–2:40` | 25s | `How this runs on AWS` panel + Step Functions Express graph (`ap-south-1`) |
+| 8 | `2:40–2:50` | 10s | Close + live URL (`<AMPLIFY_URL_AFTER_DEPLOY>`) |
 
 ---
 
 ## Quick Post-Record Verification
 
-- [ ] Total runtime is **<= 3:00 (180s)** (trim any dead loading pauses).
-- [ ] All spoken numbers match the screen (`400` guests, `420` seats, `14` elders, `0` available with heaters off, `+5` added, `4` moved at warm `T28`, `0` frozen moved, `86` tests, `1,000/1,000` parity, `ap-south-1`).
-- [ ] Video link opens cleanly in an incognito browser (Public / Unlisted) and is added to [HUMAN_TODO.md](HUMAN_TODO.md).
+- [ ] Runtime is **`<= 3:00`** (target **`2:50`**).
+- [ ] All spoken numbers match the screen (`400` guests, `420` seats, `16` vs `0` hard violations, `14` elders vs `0` with heaters off, `+5` added / `4` moved / `0` frozen moved at warm `T28`, `86` tests, `1,000/1,000` parity, `ap-south-1`).
+- [ ] Zero AWS keys, tokens, emails, or personal data appear on screen.
+- [ ] Uploaded video link (`<DEMO_VIDEO_URL_AFTER_RECORDING>`) opens cleanly in an **incognito** window (Public or Unlisted) and is recorded in [HUMAN_TODO.md](HUMAN_TODO.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).

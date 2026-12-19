@@ -642,9 +642,9 @@ def test_matrix_6_jsonschema_contract_all_endpoints_and_lambdas() -> None:
         _assert_valid_schema(repaired["plans"][flavor], "plan.schema.json")
     _assert_valid_schema(repaired["diff"], "plan.schema.json", "RippleDiff")
 
-    # RepairResponse schema has additionalProperties: false; HTTP envelope adds mode/execution_arn/request_id.
+    # RepairResponse schema has additionalProperties: false; HTTP envelope adds mode/execution_arn/request_id/timings/aws_meta.
     extra_keys = set(repaired.keys()) - set(SCHEMAS["repair_io.schema.json"]["$defs"]["RepairResponse"]["properties"].keys())
-    assert extra_keys == {"mode", "execution_arn", "request_id"}
+    assert extra_keys == {"mode", "execution_arn", "request_id", "timings", "aws_meta"}
     canonical_repair_resp = {k: v for k, v in repaired.items() if k not in extra_keys}
     _assert_valid_schema(canonical_repair_resp, "repair_io.schema.json", "RepairResponse")
 

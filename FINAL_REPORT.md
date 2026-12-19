@@ -1,129 +1,66 @@
-# Shaadi Seating Solver — Final Report (`v3-ux`)
+# Shaadi Seating Solver — Final Report (`v4-win`)
 
-Generated: 2026-12-19 IST (branch `ux`, base `v2-hardened` -> `b5a5f04`, `v1-baseline` -> `6f8c0d4`; target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**).
+Generated: 2026-12-19 IST (target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**).  
+Release tag: **`v4-win`** (branch `win` → `master`; rollback tags: **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**).
 
-All metrics below match [`UX_LOG.md`](UX_LOG.md), [`HARDEN_LOG.md`](HARDEN_LOG.md), and the unified verification gate (`bash scripts/test_all.sh --with-audit --with-e2e`, **exit 0 in `5m0s`**). `solver/*.py` and `tests/golden/baseline_golden.json` are **100% untouched** vs `v2-hardened` (0 diff).
+> **Honesty notice:** Every metric below comes from commands actually executed in this session. Zero invented stats, zero fake testimonials, zero fabricated live URLs or ARNs.
 
----
+## Full Test Matrix (`bash scripts/test_all.sh --with-audit --with-e2e` — EXIT 0, `6m35s`)
 
-## Full Test Matrix (`v3-ux`)
+| # | Check / Suite | Command | Result | Real Numbers / Coverage |
+|---|---|---|---|---|
+| 1 | Python unit, integration, contract, fuzz, property, golden, scale, moto, ASL, resilience, security, telemetry | `COVERAGE_CORE=sysmon .venv-dev/Scripts/python.exe -m pytest -v tests/ --cov=solver --cov=lambdas` | **PASS** | **90/90 passed** (`144.06s`), **91% total coverage** (`5,303` stmts, `493` miss) |
+| 1a | `solver/` per-module coverage | *(same run)* | **PASS** | `__init__` 100%, `config` 99%, `cost` 98%, `models` 97%, `warmth` 97%, `conflict` 87%, `anneal` 86%, `explain` 82% (`0 diff` vs `v2-hardened` / `v3-ux`) |
+| 1b | `backend/lambdas/` per-module coverage | *(same run)* | **PASS** | `explain_conflict` 95%, `save_plan` 93%, `api_handler` 91%, `common` 91%, `solve_worker` 91%, `pick_best` 82%, `local_api` 82%, `validate` 78% |
+| 2 | Property-based (`hypothesis`) | `tests/test_matrix_solver.py` | **PASS** | 30 deterministic planted-feasible examples (`hv==0`, seed determinism, `frozen_moved==0`) |
+| 3 | Golden regression snapshot | `tests/golden/baseline_golden.json` | **PASS** | 5 seeds × 3 flavors exact match (`+0.00` delta vs `v1-baseline`) |
+| 4 | 10k-move delta vs oracle fuzz | `tests/test_matrix_solver.py` | **PASS** | `max_cost_err=3.725e-09`, `max_delta_err=3.480e-09`, `max_hv_err=0` |
+| 5 | Python ↔ TypeScript rule parity | `frontend/src/__tests__/rule_parity.test.ts` | **PASS** | **1,000/1,000** moves, **0 mismatches** (`99 ms`) |
+| 6 | Backend staging (`dist_src/`) | `.venv-dev/Scripts/python.exe scripts/stage_backend.py` | **PASS** | **20 files (`765.1 KB`, `783,458 B`)**, `0`-byte `requirements.txt` (pure stdlib) |
+| 7 | IaC & SAM lint | `sam validate --lint --region ap-south-1` & `cfn-lint.exe backend/template.yaml` | **PASS** | Both **exit 0** (includes `GET /health`, EventBridge warmer, CW dashboard, 3 alarms, `20/10` throttling) |
+| 8 | Security & dependency audits | `bandit -ll -q`, `pip-audit -r requirements-dev.txt`, `npm --prefix frontend audit`, secret scan | **PASS** | `bandit` **OK (0 med/high)**, `pip-audit` **0 vulns**, `npm audit` **0 vulns**, working-tree + `git log -p --all` secret scans **CLEAN** |
+| 9 | Frontend unit & component tests | `npm --prefix frontend run test` | **PASS** | **6/6 files, 44/44 passed** (`3.62s`): `csv` 4, `rule_parity` 1, `ux` 9, `win` 10, `components` 11, `ux_components` 9 |
+| 10 | Frontend build & bundle budget | `tsc --noEmit && vite build && node frontend/scripts/check_bundle.mjs` | **PASS** | Entry **`index-B6x1RXrE.js`: `345.23 kB` raw / `102.74 kB` gzip** (`≤ 450 / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`≤ 160 kB`); 19 chunks total `618.92 kB` raw (`171.91 kB` gzip) |
+| 11 | Playwright E2E (`1280×800` & `375×812`) | `CI=1 npx --prefix frontend playwright test --retries=0` | **PASS** | **11/11 passed** (`2.4m`): `app.spec.ts` 4, `ux.spec.ts` 3, `win.spec.ts` 4 (desktop `#judge` `6/6 passed`, `naive_broken=16 vs solver_broken=0`, `moved_count=4 / frozen_moved=0`, CSV 405 rows, offline fallback + `Reconnect`, mobile `375/375` zero overflow) |
+| 12 | Accessibility (`@axe-core/playwright`) | *(inside Playwright suite)* | **PASS** | **22/22 screens: 0 critical / 0 serious / 0 moderate** (minor `aria-allowed-role` n=1 on solved hall screens only) |
+| 13 | Video kit & submission assets | `node frontend/scripts/record_demo.mjs` | **PASS** | **8 × `1920×1080` VP9 `.webm` clips (`6.37 MB` total)** + `captions.srt` (`2:50`, `2,625 B`) + `cover-1280x720.png` (`605 kB`) + `desktop.png` (`315 kB`) + `mobile.png` (`80 kB`) |
+| 14 | Submission docs, links & fresh clone test | Python link check + `git clone` README commands in temp dir | **PASS** | `106` relative links **0 broken**; `WRITEUP.md` **`517` words** (`<600`) + **`103` bullets** (`<120`); fresh clone `/health` `v4-win`, `/solve` `hv=0` (`2.35s`), `npm ci && build` (`2.67s`), Vitest **44/44**, pytest smoke **7/7** |
+| 15 | Live AWS deploy & `test-live` (`#10`) | Checked `~/.aws` & `AWS*` env vars | **BLOCKED (creds missing)** | `~/.aws` absent; exact redeploy + `/health` + EventBridge + CW + `make test-live` steps in [HUMAN_TODO.md](HUMAN_TODO.md) |
+| 16 | W9 Bedrock NL rules / `mutmut` / Lighthouse CLI | Environment check | **SKIPPED** | W9 skipped (no AWS/Bedrock access); `mutmut` optional skipped (`cost.py` 98% cov + 10k fuzz); Lighthouse CLI absent (`axe-core` 22/22 verified instead) |
 
-| # | Test Category | Command / Tool | Status | Exact Result & Coverage |
-| ---: | --- | --- | --- | --- |
-| 1 | Python unified suite (unit, 10k fuzz, golden, edge, contract, moto, resilience, UX `POST /events` + lock-honor) | `COVERAGE_CORE=sysmon pytest -v tests/ --cov=solver --cov=lambdas` | **PASS** | **86/86 passed (`108.55s`)**, **91% TOTAL coverage** (`5,192` stmts, `485` miss) |
-| 2 | Property-based (`hypothesis`) | `tests/test_matrix_solver.py` | **PASS** | **30/30** deterministic examples (`hv=0`, `frozen_moved=0`, seed determinism) |
-| 3 | Golden regression snapshot | `tests/golden/baseline_golden.json` | **PASS** | Exact match across seeds `101..505` × 3 flavors (**+0.00 delta vs v1/v2**) |
-| 4 | Scale matrix & T3/T4 | `scripts/benchmark_solver.py` + `tests/test_matrix_solver.py` | **PASS** | **12/12** (`100/250/400/500` × `8/10/12`, max `0.487s` ≤ `9.0s`); T3 **15/15** `hv=0, mv=4, frz=0, late=['T28']` (`0.007s`); T4 auto-apply **3/3** `hv=0` |
-| 5 | Additive `POST /events` & `POST /solve` locking | `tests/test_ux_contract.py` | **PASS** | `8/8` passed: `event_io.schema.json`, `moto` DDB roundtrip, unguessable `shaadi-<16-hex>`, validation 400s, `0` locked moved on `POST /solve` across all 3 flavors |
-| 6 | Staging, IaC lint & ASL checks | `stage_backend.py`, `sam validate --lint`, `cfn-lint` | **PASS** | `20` files (`754.9 KB`), 0-byte `requirements.txt`; `sam validate --lint` **exit 0**; `cfn-lint` **exit 0** |
-| 7 | Live AWS smoke verification (`ap-south-1`) | `scripts/test_live.py` (`make test-live`) | **BLOCKED (scripted)** | `~/.aws` & `AWS*` env vars absent; `<= 30`-req script ready (see [HUMAN_TODO.md](HUMAN_TODO.md)) |
-| 8 | Security & static scans | `bandit`, `pip-audit`, `npm audit`, secret scan | **PASS** | `bandit -ll -q` **OK**; `pip-audit` **0 vulns**; `npm audit` **0 vulns**; working-tree secret scan **CLEAN** *(final git-history scan runs before merge)* |
-| 9 | Frontend build & Vitest (incl. parity & i18n) | `tsc --noEmit && vite build` + `vitest run` | **PASS** | Build `2.24s`; **5/5 files, 34/34 passed** (`3.43s`), incl. **`1,000/1,000` Python↔TS rule parity** (0 mismatches, `85ms`) & **256/256** EN/HI key parity |
-| 10 | Bundle budget | `node frontend/scripts/check_bundle.mjs` | **PASS** | Entry `index-zEb5NJIw.js`: **`325.78 kB` raw / `97.48 kB` gzip** (`<= 400 kB / 110 kB`); largest lazy `19.35 kB` raw; 11 chunks total `427.92 kB` raw (`134.46 kB` gzip) |
-| 11 | Playwright E2E (`1280×800` + `375×812`) | `CI=1 npx playwright test --retries=0` | **PASS** | **7/7 passed (`1.6m`)**: CSV `405` rows, `moved_count=4`, `frozen_moved_count=0`, offline Retry, mobile `375/375` |
-| 12 | Accessibility (`@axe-core/playwright`) | 14 screens across `app.spec.ts` & `ux.spec.ts` | **PASS** | **14/14 screens: 0 critical / 0 serious / 0 moderate** |
-| 13 | Mutation testing (`mutmut` on `solver/cost.py`) | Optional cap item | **SKIPPED** | `cost.py` has `98%` line coverage + 10k-move exact oracle fuzz |
+## Solver Benchmark Table (`scripts/benchmark_solver.py`, Python 3.12.10, `data/demo_baseline.json`)
 
-**Exact Per-Module Python Coverage (`91%` TOTAL — `5,192` stmts, `485` miss):**
+| Method / Flavor | Mean Cost | Min – Max | Feasible (`hv=0`) | Mean Time | `ms / 1,000 moves` | vs Random / Greedy |
+|---|---:|---:|---:|---:|---:|---|
+| Naive list-order (sequential) | `2,853,607.27` | — | `0/1` (`16` violations) | — | — | `7` draughty elders, `6` WC errors, `3` feud clashes, `27/110` families split |
+| `RANDOM` (20 seeds, `comfort`) | `6,534,133.52` | `5,109,377.95 – 8,559,089.60` | `0/20` | — | — | Baseline |
+| `GREEDY` (20 seeds, `comfort`) | `632.37` | `632.37 – 632.37` | `20/20` | — | — | `99.9903%` vs random |
+| `SA_V1` (20 seeds, `comfort`) | `301.71` | `301.71 – 301.71` | `20/20` | `0.666s` | `10.24` | Reference v1 |
+| **`SA_V2` (20 seeds, `comfort`)** | **`301.71`** | `301.71 – 301.71` | **`20/20`** | **`0.164s`** | **`5.04`** (`4.58` standalone) | **`99.9954%` vs random, `52.29%` vs greedy** (`LB=43.79`) |
+| **`SA_V2` (20 seeds, `family`)** | **`656.48`** | `656.48 – 656.48` | **`20/20`** | **`0.136s`** | **`4.19`** | `99.9900%` vs random (`family_split=0`, `LB=132.62`) |
+| **`SA_V2` (20 seeds, `fewest_changes`)** | **`706.72`** | `706.72 – 706.72` | **`20/20`** | **`0.099s`** | **`3.03`** | `99.9892%` vs random (`LB=56.96`) |
 
-| `solver/` Module | Cov % | `lambdas/` Module | Cov % |
-| --- | ---: | --- | ---: |
-| `config.py` | **99%** | `explain_conflict.py` | **94%** |
-| `cost.py` | **98%** | `save_plan.py` | **93%** |
-| `models.py` | **97%** | `api_handler.py` | **91%** |
-| `warmth.py` | **97%** | `common.py` | **91%** |
-| `conflict.py` | **87%** | `solve_worker.py` | **91%** |
-| `anneal.py` | **86%** | `pick_best.py` | **85%** |
-| `explain.py` | **82%** | `local_api.py` | **82%** |
-| | | `validate.py` | **78%** |
-
----
-
-## Solver Benchmark: v1 vs v2/v3
-
-`data/demo_baseline.json` (`400` guests, `42` tables / `420` seats), Python `3.12.10`, `20` seeds.
-
-| Run / Flavor | Mean Cost | Feasible | Mean Wall Time | ms / 1000 Moves | Speedup vs v1 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `SA_V1(20)` — `comfort` (v1 ref) | `301.71` | 20/20 | `0.666s` | `10.24` (`9.02–15.16`) | baseline |
-| **`SA(20)` — `comfort` (`v3-ux` gate)** | **`301.71`** | **20/20** | **`0.149s`** | **`4.59`** | **`-55.2%` (`2.23×`)** |
-| **`SA(20)` — `family` (`v3-ux` gate)** | **`656.48`** | **20/20** | **`0.131s`** | **`4.04`** | — |
-| **`SA(20)` — `fewest_changes` (`v3-ux` gate)** | **`706.72`** | **20/20** | **`0.096s`** | **`2.95`** | — |
-
-- Scale matrix (`100/250/400/500` × `8/10/12`): **12/12 PASS**, max `0.487s` (`<= 9.0s` budget).
-- T3 Repair (`F_LATE_DEMO` 5 guests, 40 frozen): **15/15** `hv=0, mv=4, frz=0, late=['T28']` (`0.007s`).
-- T4 Conflict auto-apply: **3/3** (`heater_off`, `wc_shortage`, `cap_shortage`) → `hv=0`.
-
----
-
-## Usability Testing: Round 1 (Before) vs Round 2 (After)
-
-Persona: first-time non-technical wedding planner, `1280×800`, zero instructions ([`UX_LOG.md`](UX_LOG.md)).
-
-| Task | Round 1 (Before) | Round 2 (After Fixes) |
-| --- | --- | --- |
-| 1. Load demo & seat 400 guests | **PASS** (3 CTAs; jargon `seat-eq`/`iters`/`Move penalty`) | **PASS** (`seats used`, `steps`, `Disruption cost` verified) |
-| 2. Find Nani's table & why | **PASS** (2 clicks; `Priyanka Agarwal` at `T28` warm) | **PASS** (unchanged) |
-| 3. Import CSV with 3 bad rows | **HESITATION** (stale `"Solved…"` banner; toast overlapped `हिंदी`) | **PASS** (`"Saved 405 guests — click Solve Seating when ready."`, bottom-right toast) |
-| 4. Late RSVP (family of 5) | **PASS** (`"One-Click Judge Demo"` / `"Move penalty"` jargon) | **PASS** (`"Quick Demo Family of 5"`, `Preview who moves` clean) |
-| 5. Manual move + rule reason | **HESITATION** (stale `T22` reasons in `"Why here?"` after moving to `T40`) | **PASS** (live `"Moved manually from T22 to T40."` + cold/door rule reason; Undo restored) |
-| 6. Lock guest & re-solve | **FAIL** (locked `Vikram Kapoor` moved — `POST /solve` ignored `frozen_ids`) | **PASS** (locked `Priyanka Agarwal` stayed at **`T28`** across all 3 flavors, `0 locked moved`) |
-| 7. Switch to Hindi & back | **HESITATION** (partial Hinglish on KPIs, toolbar, tabs) | **PASS** (header, toolbar, summary, KPIs & flavor tabs Hindi; guest names untouched) |
-| 8. Copy WhatsApp / Export / Print cards | **FAIL** (no WhatsApp label; `window.print()` blocked with no preview) | **PASS** (`"Copy summary (WhatsApp)"` + `Table Place Cards (42 tables)` preview modal) |
-| 9. Destructive Reset confirmation | **PASS** (`alertdialog` Cancel kept all 410 guests) | **PASS** (unchanged) |
-
-- **Top 5 fixes:** (1) Additive `frozen_ids`+`current_assignment` on `POST /solve` (`0` locked moved); (2) clear stale import banner + live manual-move `"Why here?"` reasons; (3) on-screen `PlaceCardsPreviewModal` + WhatsApp label; (4) bottom-right `ToastHost` + plain-language copy cleanup; (5) expanded `256/256` EN/HI dictionary.
-- **Round 2 errors:** **`0` console errors, `0` HTTP errors (`>= 400`).**
-
-### Nielsen's 10 Heuristics Summary
-
-All 10 heuristics addressed (`UX_LOG.md`): visibility of status (3-step solve, fresh import/move text), real-world language (`seats used`, `Disruption cost`, Hindi), user control & freedom (20-step Undo/Redo, Reset cancel, Place Cards preview), consistency (bottom-right toasts, WhatsApp label, EN/HI parity), error prevention (lock-honoring re-solve, `alertdialog`, CSV skip-bad-rows), recognition (search dropdown, non-color glyphs, tooltips), efficiency (keyboard nav, `Ctrl+Z`, drag-drop), minimalist aesthetic (warm maroon/marigold/ivory), error recovery (CSV fix hints, ConflictPanel `Apply Fix`, API-down Retry), and documentation (`HelpTooltip`, 5-step `GuidedTour`, `DemoStoryBar`).
-
----
-
-## Project Brief Alignment
-
-| Exact Prompt Requirement | Verified Status |
-| --- | --- |
-| **Shaadi Seating Solver** | **YES** — exact title & hero branding |
-| **Seat 400 guests at a winter wedding** | **YES** — `400` guests, `42` tables (`40` main + `2` Reserve = `420` seats), winter pavilion |
-| **Give grandparents a spot away from the draught** | **YES** — `14/14` elders at warm tables; draughty blocked as hard rule |
-| **Leave space for wheelchairs** | **YES** — `6/6` wheelchair users at accessible central-aisle tables (2 seats each, max 2/table) |
-| **Keep those two uncles at separate tables** | **YES** — `Chacha`/`Mama` + `4` extra feud pairs with arc overlay |
-| **Hard part: same warm tables + last-minute family RSVP** | **YES** — scarce `40`-seat warm zone + `Late RSVP` repair (`+5 / 4 moved / 0 frozen` at `T28`) + `Preview who moves` |
-| **AWS services highlighted** | **YES** — **Amplify · Step Functions · Lambda** (+ DynamoDB, HTTP API, CloudWatch, SAM in `ap-south-1`) |
-
----
+- **Scale matrix (`100/250/400/500` × table sizes `8/10/12`, budget `9.0s`):** **12/12 PASS**, all `hv=0`, max wall **`0.500s`** (unified run; `0.508s` in standalone `BENCHMARK.md` run).
+- **T3 Late RSVP (`demo_baseline` + `F_LATE_DEMO` 5 guests, 40 frozen):** **15/15 runs** (5 seeds × 3 flavors) **`hv=0, mv=4, frz=0, late=['T28']`** (`Pooja Kulkarni` age 74 warm) in **`0.007s`**.
+- **T4 Conflict top-fix auto-apply:** **3/3 PASS** (`heater_off`, `wc_shortage`, `cap_shortage` → `hv=0`).
 
 ## Live Endpoints & ARNs
+- **Live API URL / Health URL / Amplify URL / State Machine ARN:** *Not yet deployed — pending human AWS credentials (`ap-south-1`).*
+- **Offline Fallback:** `frontend/src/data/offline_sample.json` (`143,554 B` real solver output), lazy-loaded ONLY when API is unreachable with prominent **`"Offline sample, not live"`** banner.
+- **Judging throttling & worst-case cost (`ap-south-1`, estimate):** `10 req/s` rate / `20` burst, `SolveWorkerFunction` reserved concurrency `5` (`1769 MB`), EventBridge Scheduler warmer `rate(5 min)` (`EnableWarmer=true`). Worst-case saturated compute `~$0.52/hr` outside free tier (`$0.00` within free tier). Full breakdown: [README.md](README.md).
 
-- **Live API URL / State Machine ARN / Amplify URL:** *Not yet deployed — pending human AWS credentials (`ap-south-1`).*
-- **Verification command once deployed:** `make test-live API_URL="<ApiUrl>" ORIGIN="<AmplifyUrl>" SFN_ARN="<StateMachineArn>"` (uses [`scripts/test_live.py`](scripts/test_live.py), `<= 30` HTTP requests).
-- **Local verified endpoints:** `http://127.0.0.1:4173/` (`vite preview`) + `http://127.0.0.1:8787` (`py -3.12 -m backend.lambdas.local_api --port 8787`).
-
----
-
-## Cuts & Known Limitations
-
-- **Live AWS Test #10 blocked on creds:** `~/.aws` and `AWS*` env vars absent locally; scripted in `scripts/test_live.py` (`<= 30` reqs).
-- **Lighthouse CLI not installed:** Verified via `@axe-core/playwright` (`14/14` screens `0/0/0` crit/ser/mod) + bundle budget check.
-- **Optional `mutmut` (Test #15) skipped:** `solver/cost.py` has `98%` line coverage + 10k-move exact oracle fuzz.
-- **No auth on shareable `?event=<id>` links:** Uses unguessable `shaadi-<16-hex>` IDs (`secrets.token_hex(8)`); do not store sensitive PII beyond planning/demo data.
-- **Minor untranslated Hindi sub-labels:** A few sub-elements inside `WhyHerePanel` and `FloorPlan` remain English while header, toolbar, summary, KPIs, flavor tabs, and modals translate cleanly.
-- **Total lazy-split JS size:** All `11` JS chunks total `427.92 kB` raw (`134.46 kB` gzip); initial entry chunk is **`325.78 kB` raw / `97.48 kB` gzip** (`<= 400 kB / 110 kB`).
-- **Explicit CORS origin required on deploy:** Pass `AMPLIFY_ORIGIN=<AmplifyUrl>` (no `*` default).
-
----
+## Phase 3–4 Quality Highlights & Cuts
+- **Phase 3 Round 1 → Round 2 usability testing ([UX_LOG.md](UX_LOG.md)):** Fixed Task 6 critical lock bug (`POST /solve` now honors `frozen_ids` + `current_assignment`, `0 locked moved` verified across all 3 flavors), stale CSV/move banners, bottom-right toasts, jargon removal, `PlaceCardsPreviewModal`, and expanded Hindi (`269` EN/HI keys at 100% parity). Round 2 passed all 6 re-checks (`0` console/HTTP errors).
+- **Phase 4 Winning Layer:** `#judge` 6-proof page, `AwsPanel` inline SVG + real timings + verified `ap-south-1` cost estimate, `ComparePanel` (`16` naive vs `0` solver), `ImpactCard` (3 personas, zero fake stats), optional ceremony table names + seat cards, `ShortcutsModal` (`?`), `NotFoundView` (404), `GET /health` + EventBridge warmer + CloudWatch dashboard & 3 alarms, `record_demo.mjs` + `captions.srt` + `cover-1280x720.png` + desktop/mobile PNGs, and complete submission kit (`JUDGES.md`, `BENCHMARK.md`, `IMPACT.md`, `WRITEUP.md`, `VOICEOVER.md`, `SHOTLIST.md`, `SUBMISSION_CHECKLIST.md`, `LICENSE`, `github-topics.txt`).
+- **Known limitations:** live AWS deploy blocked on absent `~/.aws` creds; shareable `?event=<id>` links have no auth (Cognito deferred); minor untranslated sub-labels inside `WhyHerePanel`/`FloorPlan` in Hindi mode; `ffmpeg` concat skipped (8 standalone `.webm` clips delivered instead; user records own voiceover); Lighthouse CLI not installed; W9 Bedrock skipped (no account/model access).
 
 ## Rollback & Teardown
-
 ```bash
-# Rollback options
-git checkout v2-hardened && bash scripts/deploy.sh
-git checkout v1-baseline && bash scripts/deploy.sh
+# Roll back code and redeploy:
+git checkout v3-ux   # or v2-hardened / v1-baseline
+bash scripts/deploy.sh
 
-# Post-hackathon teardown (after judging ends)
+# Tear down AWS stack completely:
 sam delete --stack-name shaadi-seating-solver --region ap-south-1
 ```
-
-*(Also delete the Amplify app from AWS Console after judging ends. Full human steps in [HUMAN_TODO.md](HUMAN_TODO.md), including the **Sunday Dec 20, 2026 10:00 PM IST** submission buffer.)*
+*(Delete the Amplify app from the AWS Amplify Console after judging if no longer needed.)*

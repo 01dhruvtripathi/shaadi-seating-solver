@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef } from "react";
 import { Accessibility, Flame, Printer, Snowflake, Thermometer, X } from "lucide-react";
 import type { Guest, Table } from "../types";
+import { formatTableDisplay } from "../utils/ceremonyNames";
 
 export interface PlaceCardsPreviewModalProps {
   open: boolean;
@@ -9,6 +10,7 @@ export interface PlaceCardsPreviewModalProps {
   guests: Guest[];
   assignment: Record<string, string>;
   eventName: string;
+  useCeremonyNames?: boolean;
   onClose: () => void;
   onPrint: () => void;
 }
@@ -48,6 +50,7 @@ export function PlaceCardsPreviewModal({
   guests,
   assignment,
   eventName,
+  useCeremonyNames = false,
   onClose,
   onPrint,
 }: PlaceCardsPreviewModalProps) {
@@ -211,7 +214,12 @@ export function PlaceCardsPreviewModal({
           </button>
         </div>
 
-        <div style={{ flex: 1, overflowY: "auto", padding: "18px 20px", background: "var(--ivory, #FBF6EE)" }}>
+        <div
+          tabIndex={0}
+          role="region"
+          aria-label={isHi ? "प्लेस कार्ड सूची" : "Place cards list"}
+          style={{ flex: 1, overflowY: "auto", padding: "18px 20px", background: "var(--ivory, #FBF6EE)" }}
+        >
           {cards.length === 0 ? (
             <p style={{ margin: 0, fontSize: "0.92rem", color: "var(--ink-secondary, #4E353A)" }}>
               {isHi
@@ -253,11 +261,12 @@ export function PlaceCardsPreviewModal({
                             color: "#3E0F1B",
                           }}
                         >
-                          {table.label || table.id}
+                          {formatTableDisplay(table, useCeremonyNames)}
                         </div>
                         <div style={{ fontSize: "0.74rem", color: "#5F474B" }}>
                           {seated.length} {isHi ? "मेहमान" : seated.length === 1 ? "guest" : "guests"} · {table.capacity}{" "}
                           {isHi ? "सीटें" : "seats"}
+                          {table.near_aisle ? (isHi ? " · गलियारे के पास" : " · Near aisle") : ""}
                         </div>
                       </div>
                       <span
@@ -313,13 +322,30 @@ export function PlaceCardsPreviewModal({
                         lineHeight: 1.4,
                       }}
                     >
-                      {seated.map((g) => (
-                        <li key={g.id}>
-                          <span>{g.name}</span>
-                          {g.wheelchair ? " (WC)" : ""}
-                          {g.is_elder || g.age >= 70 ? " ★" : ""}
-                        </li>
-                      ))}
+                      {seated.map((g) => {
+                        const notes: string[] = [];
+                        if (table.zone === "warm" && (g.is_elder || g.age >= 70)) {
+                          notes.push(isHi ? "गर्म सीट" : "Warm seat");
+                        }
+                        if (table.near_aisle) {
+                          notes.push(isHi ? "गलियारे के पास" : "Near aisle");
+                        }
+                        if (g.wheelchair) {
+                          notes.push(isHi ? "व्हीलचेयर जगह" : "Wheelchair space");
+                        }
+                        return (
+                          <li key={g.id}>
+                            <span>{g.name}</span>
+                            {g.wheelchair ? " (WC)" : ""}
+                            {g.is_elder || g.age >= 70 ? " ★" : ""}
+                            {notes.length > 0 && (
+                              <span style={{ display: "block", fontSize: "0.7rem", color: "#4E353A" }}>
+                                {notes.join(" · ")}
+                              </span>
+                            )}
+                          </li>
+                        );
+                      })}
                     </ul>
                   </article>
                 );

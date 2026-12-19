@@ -166,6 +166,28 @@ export interface EventResponse {
   latest_version: number | null;
 }
 
+export interface TimingsMeta {
+  total_ms?: number | null;
+  validate_ms?: number | null;
+  solve_ms?: number | null;
+  pick_ms?: number | null;
+  explain_ms?: number | null;
+  persist_ms?: number | null;
+  round_trip_ms?: number | null;
+  [key: string]: number | null | undefined;
+}
+
+export interface AwsMeta {
+  region?: string | null;
+  mode?: string | null;
+  execution_arn?: string | null;
+  state_machine_arn?: string | null;
+  console_url?: string | null;
+  api_request_id?: string | null;
+  seeds?: number | null;
+  solve_memory_mb?: number | null;
+}
+
 export interface SolveResponse {
   event_id: string;
   version: number | null;
@@ -177,6 +199,8 @@ export interface SolveResponse {
   conflict: ConflictReport | null;
   elapsed_sec: number;
   execution_arn?: string | null;
+  timings?: TimingsMeta | null;
+  aws?: AwsMeta | null;
 }
 
 export interface RepairPayload {
@@ -202,6 +226,8 @@ export interface RepairResponse {
   conflict: ConflictReport | null;
   elapsed_sec: number;
   execution_arn?: string | null;
+  timings?: TimingsMeta | null;
+  aws?: AwsMeta | null;
 }
 
 export interface PlanStateResponse {
@@ -221,6 +247,36 @@ export interface PlanStateResponse {
   diff: RippleDiff | null;
   conflict: ConflictReport | null;
   updated_at?: string | null;
+  timings?: TimingsMeta | null;
+  aws?: AwsMeta | null;
+}
+
+export type PlanGetResponse = PlanStateResponse;
+
+export interface OfflineSampleBundle {
+  source?: string;
+  generated_at?: string;
+  name?: string;
+  venue: Venue;
+  tables: Table[];
+  guests: Guest[];
+  warmth_grid: WarmthGrid | null;
+  late_rsvp_demo: Guest[];
+  baseline_plans: Partial<Record<Flavor, PlanResult>>;
+  baseline_best_flavor?: Flavor;
+  repair_plan?: {
+    best_flavor?: Flavor;
+    plans?: Partial<Record<Flavor, PlanResult>>;
+    diff?: RippleDiff | null;
+    elapsed_sec?: number;
+    new_guests?: Guest[];
+    frozen_ids?: string[];
+  } | null;
+  heater_off_venue?: Venue;
+  heater_off_tables?: Table[];
+  heater_off_warmth_grid?: WarmthGrid | null;
+  heater_off_conflict?: ConflictReport | null;
+  timings?: TimingsMeta | null;
 }
 
 export interface LateRsvpSubmitPayload {

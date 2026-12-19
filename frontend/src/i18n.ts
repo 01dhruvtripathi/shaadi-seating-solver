@@ -301,6 +301,21 @@ const en = {
   // Table inspector aliases
   "table.title": "Table details",
   "table.guestsAt": "Guests at {table}",
+
+  // Winning layer controls & status
+  "win.apiOnline": "API online",
+  "win.apiOffline": "API offline",
+  "win.apiChecking": "Checking API…",
+  "win.loadOfflineSample": "Load offline sample",
+  "win.offlineBanner": "Offline sample, not live",
+  "win.offlineDetail": "Viewing real pre-computed solver outputs so every read-only check still works.",
+  "win.reconnect": "Reconnect",
+  "win.forJudges": "For judges",
+  "win.awsPanelToggle": "How this runs on AWS",
+  "win.compareToggle": "Compare with simple seating",
+  "win.impactToggle": "Why this matters",
+  "win.ceremonyToggle": "Ceremony names",
+  "win.shortcutsToggle": "Shortcuts",
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -604,6 +619,21 @@ const hi: Record<TranslationKey, string> = {
   // Table inspector aliases
   "table.title": "मेज़ विवरण",
   "table.guestsAt": "{table} पर मेहमान",
+
+  // Winning layer controls & status
+  "win.apiOnline": "API ऑनलाइन",
+  "win.apiOffline": "API ऑफ़लाइन",
+  "win.apiChecking": "API जाँच…",
+  "win.loadOfflineSample": "ऑफ़लाइन सैंपल लोड करें",
+  "win.offlineBanner": "ऑफ़लाइन सैंपल, लाइव नहीं",
+  "win.offlineDetail": "आप पहले से गणना किए गए वास्तविक सॉल्वर परिणाम देख रहे हैं।",
+  "win.reconnect": "दोबारा जोड़ें",
+  "win.forJudges": "जजों के लिए",
+  "win.awsPanelToggle": "यह AWS पर कैसे चलता है",
+  "win.compareToggle": "सरल सीटिंग से तुलना",
+  "win.impactToggle": "यह क्यों मायने रखता है",
+  "win.ceremonyToggle": "रस्मों के नाम",
+  "win.shortcutsToggle": "शॉर्टकट",
 };
 
 export const DICTS: Record<Lang, Record<TranslationKey, string>> = { en, hi };

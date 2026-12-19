@@ -17,9 +17,17 @@ Parameters:
     Type: String
     Default: "$default"
     Description: HTTP API stage name ($default recommended for clean root URL).
+  EnableWarmer:
+    Type: String
+    AllowedValues:
+      - "true"
+      - "false"
+    Default: "true"
+    Description: Enable EventBridge Scheduler 5-minute warmer ping to GET /health to reduce cold starts during judging.
 
 Conditions:
   IsDefaultStage: !Equals [!Ref StageName, "$default"]
+  ShouldEnableWarmer: !Equals [!Ref EnableWarmer, "true"]
 
 Globals:
   Function:
@@ -70,8 +78,8 @@ Resources:
           - Content-Type
         MaxAge: 600
       DefaultRouteSettings:
-        ThrottlingBurstLimit: 10
-        ThrottlingRateLimit: 5
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
 
   ValidateFunction:
     Type: AWS::Serverless::Function
@@ -187,6 +195,12 @@ Resources:
                 - states:StartSyncExecution
               Resource: !Ref SeatingStateMachine
       Events:
+        Health:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref SeatingHttpApi
+            Path: /health
+            Method: GET
         CreateEvent:
           Type: HttpApi
           Properties:
@@ -218,6 +232,164 @@ Resources:
             Path: /plan/{eventId}
             Method: GET
 
+  WarmerSchedulerRole:
+    Type: AWS::IAM::Role
+    Condition: ShouldEnableWarmer
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeApiHealthOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: InvokeApiFunctionOnly
+                Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !GetAtt ApiFunction.Arn
+
+  ApiWarmerSchedule:
+    Type: AWS::Scheduler::Schedule
+    Condition: ShouldEnableWarmer
+    Properties:
+      Name: !Sub ${AWS::StackName}-api-warmer
+      Description: Keep ApiFunction warm during judging via lightweight GET /health event.
+      ScheduleExpression: rate(5 minutes)
+      FlexibleTimeWindow:
+        Mode: "OFF"
+      State: ENABLED
+      Target:
+        Arn: !GetAtt ApiFunction.Arn
+        RoleArn: !GetAtt WarmerSchedulerRole.Arn
+        Input: '{"source":"eventbridge.warmer","rawPath":"/health","requestContext":{"http":{"method":"GET","path":"/health"}}}'
+
+  ShaadiSeatingDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub ${AWS::StackName}-dashboard
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "Lambda Duration (ms) - Api & SolveWorker",
+                "region": "${AWS::Region}",
+                "stat": "Average",
+                "period": 300,
+                "metrics": [
+                  ["AWS/Lambda", "Duration", "FunctionName", "${ApiFunction}", {"stat": "Average", "label": "ApiFunction avg"}],
+                  ["AWS/Lambda", "Duration", "FunctionName", "${ApiFunction}", {"stat": "p95", "label": "ApiFunction p95"}],
+                  ["AWS/Lambda", "Duration", "FunctionName", "${SolveWorkerFunction}", {"stat": "Average", "label": "SolveWorker avg"}],
+                  ["AWS/Lambda", "Duration", "FunctionName", "${SolveWorkerFunction}", {"stat": "p95", "label": "SolveWorker p95"}]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12, "y": 0, "width": 12, "height": 6,
+              "properties": {
+                "title": "Lambda Errors - Api & SolveWorker",
+                "region": "${AWS::Region}",
+                "stat": "Sum",
+                "period": 300,
+                "metrics": [
+                  ["AWS/Lambda", "Errors", "FunctionName", "${ApiFunction}"],
+                  ["AWS/Lambda", "Errors", "FunctionName", "${SolveWorkerFunction}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0, "y": 6, "width": 12, "height": 6,
+              "properties": {
+                "title": "Express Step Functions Executions",
+                "region": "${AWS::Region}",
+                "stat": "Sum",
+                "period": 300,
+                "metrics": [
+                  ["AWS/States", "ExecutionsStarted", "StateMachineArn", "${SeatingStateMachine}"],
+                  ["AWS/States", "ExecutionsSucceeded", "StateMachineArn", "${SeatingStateMachine}"],
+                  ["AWS/States", "ExecutionsFailed", "StateMachineArn", "${SeatingStateMachine}"],
+                  ["AWS/States", "ExecutionsTimedOut", "StateMachineArn", "${SeatingStateMachine}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12, "y": 6, "width": 12, "height": 6,
+              "properties": {
+                "title": "HTTP API 4xx / 5xx / Latency",
+                "region": "${AWS::Region}",
+                "period": 300,
+                "metrics": [
+                  ["AWS/ApiGateway", "4xx", "ApiId", "${SeatingHttpApi}", {"stat": "Sum"}],
+                  ["AWS/ApiGateway", "5xx", "ApiId", "${SeatingHttpApi}", {"stat": "Sum"}],
+                  ["AWS/ApiGateway", "Latency", "ApiId", "${SeatingHttpApi}", {"stat": "Average", "yAxis": "right"}]
+                ]
+              }
+            }
+          ]
+        }
+
+  Api5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-api-5xx
+      AlarmDescription: Triggers when HTTP API 5xx errors exceed 3 in 5 minutes.
+      Namespace: AWS/ApiGateway
+      MetricName: 5xx
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref SeatingHttpApi
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 3
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+
+  SolveErrorsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-solve-errors
+      AlarmDescription: Triggers when SolveWorkerFunction records >= 2 errors in 5 minutes.
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions:
+        - Name: FunctionName
+          Value: !Ref SolveWorkerFunction
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 2
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
+  StateMachineFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub ${AWS::StackName}-sfn-failed
+      AlarmDescription: Triggers when any Express Step Functions execution fails within 5 minutes.
+      Namespace: AWS/States
+      MetricName: ExecutionsFailed
+      Dimensions:
+        - Name: StateMachineArn
+          Value: !Ref SeatingStateMachine
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+
 Outputs:
   ApiUrl:
     Description: Base URL for the Shaadi Seating Solver HTTP API.
@@ -225,6 +397,19 @@ Outputs:
       - IsDefaultStage
       - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com
       - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}
+  HealthUrl:
+    Description: Lightweight health endpoint URL for monitoring and smoke checks.
+    Value: !If
+      - IsDefaultStage
+      - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com/health
+      - !Sub https://${SeatingHttpApi}.execute-api.${AWS::Region}.amazonaws.com/${StageName}/health
+  DashboardName:
+    Description: CloudWatch dashboard name for Lambda, Step Functions, and HTTP API metrics.
+    Value: !Ref ShaadiSeatingDashboard
+  WarmerScheduleName:
+    Condition: ShouldEnableWarmer
+    Description: EventBridge Scheduler warmer rule name (present when EnableWarmer=true).
+    Value: !Ref ApiWarmerSchedule
   StateMachineArn:
     Description: ARN of the Express Step Functions seating workflow.
     Value: !Ref SeatingStateMachine

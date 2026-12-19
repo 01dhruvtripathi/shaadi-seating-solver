@@ -1,0 +1,16 @@
+aws
+aws-amplify
+aws-lambda
+aws-step-functions
+aws-sam
+dynamodb
+simulated-annealing
+optimization
+wedding-planner
+seating-chart
+react
+typescript
+vite
+python
+accessibility
+winter-hacks

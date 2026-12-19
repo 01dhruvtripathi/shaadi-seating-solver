@@ -610,8 +610,8 @@ def test_template_post_events_route_and_lint() -> None:
     default_origins = str(tpl["Parameters"]["AllowedOrigins"]["Default"])
     assert "*" not in default_origins
     drs = tpl["Resources"]["SeatingHttpApi"]["Properties"]["DefaultRouteSettings"]
-    assert drs["ThrottlingBurstLimit"] == 10
-    assert drs["ThrottlingRateLimit"] == 5
+    assert drs["ThrottlingBurstLimit"] == 20
+    assert drs["ThrottlingRateLimit"] == 10
 
     assert _CFN_LINT_EXE.exists(), f"cfn-lint not found at {_CFN_LINT_EXE}"
     cfn_proc = subprocess.run(

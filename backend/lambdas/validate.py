@@ -57,6 +57,7 @@ def handler(
 ) -> dict[str, Any]:
     """Validate solve or repair input and build compact SFN Map payload."""
     started_at = time.time()
+    t0 = time.perf_counter()
     request_id = getattr(context, "aws_request_id", None) or event.get("request_id")
     mode = str(event.get("mode", "solve")).lower()
     if mode not in ("solve", "repair"):
@@ -202,11 +203,13 @@ def handler(
             current_assignment=parsed_ca,
         )
 
+    validate_ms = round((time.perf_counter() - t0) * 1000.0, 2)
     meta_payload: dict[str, Any] = {
         "event_id": event_id,
         "mode": mode,
         "request_id": request_id,
         "started_at": started_at,
+        "validate_ms": validate_ms,
         "execution_arn": event.get("execution_arn"),
         "base_version": base_version,
         "base_flavor": base_flavor,
@@ -246,6 +249,7 @@ def handler(
             "frozen": len(frozen_ids),
             "seeds": seeds,
             "solve_budget_sec": budget_sec,
+            "validate_ms": validate_ms,
         },
     )
     return result

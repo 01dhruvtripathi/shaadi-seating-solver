@@ -154,3 +154,47 @@ export function createCustomEvent(
     body: JSON.stringify(payload),
   });
 }
+
+export interface HealthCheckResult {
+  ok: boolean;
+  latencyMs: number;
+  status?: number;
+  mode?: string;
+}
+
+export async function checkHealth(timeoutMs = 3500): Promise<HealthCheckResult> {
+  const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+  const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer =
+    controller && typeof window !== "undefined"
+      ? window.setTimeout(() => controller.abort(), timeoutMs)
+      : null;
+  try {
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      method: "GET",
+      signal: controller?.signal,
+    });
+    const endedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    let mode: string | undefined;
+    try {
+      const data = (await response.json()) as { mode?: unknown };
+      if (typeof data?.mode === "string") mode = data.mode;
+    } catch {
+      // Ignore non-JSON health response bodies
+    }
+    return {
+      ok: response.ok,
+      latencyMs: Math.max(1, Math.round(endedAt - startedAt)),
+      status: response.status,
+      mode,
+    };
+  } catch {
+    const endedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+    return {
+      ok: false,
+      latencyMs: Math.max(1, Math.round(endedAt - startedAt)),
+    };
+  } finally {
+    if (timer !== null && typeof window !== "undefined") window.clearTimeout(timer);
+  }
+}

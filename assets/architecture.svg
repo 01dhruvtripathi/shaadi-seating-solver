@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="1200" height="640" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">Shaadi Seating Solver AWS Serverless Architecture (ap-south-1)</title>
+  <desc id="arch-desc">Architecture diagram showing User to Amplify Hosting to HTTP API Gateway (throttled 10/20 and /health) to API Lambda to Step Functions Express (Validate, Map x5 parallel 1769 MB Solve Lambdas, PickBest, Choice hv==0, SavePlan to DynamoDB or ExplainConflict), plus EventBridge Scheduler 5-minute warmer and CloudWatch Dashboard, Alarms, and 7-day Logs.</desc>
+  <defs>
+    <style>
+      .title { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 21px; font-weight: 700; fill: #FDF7EE; }
+      .subtitle { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 12.5px; font-weight: 400; fill: #F4DEC0; }
+      .h-box { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 13.5px; font-weight: 700; fill: #4E131D; }
+      .h-sm { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 700; fill: #4E131D; }
+      .sub { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #5E4039; }
+      .sub-b { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 10.5px; font-weight: 600; fill: #6B1D2A; }
+      .edge { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 10px; font-weight: 600; fill: #6B1D2A; }
+      .badge-txt { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 9.5px; font-weight: 700; fill: #FFFFFF; }
+      .foot { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; font-size: 10.5px; fill: #6C4D42; }
+    </style>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#6B1D2A"/>
+    </marker>
+    <marker id="arr-gold" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#B86B0F"/>
+    </marker>
+    <marker id="arr-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#2B6B4F"/>
+    </marker>
+    <filter id="shadow" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#4E131D" flood-opacity="0.10"/>
+    </filter>
+  </defs>
+
+  <!-- Canvas background -->
+  <rect width="1200" height="640" fill="#FDF7EE"/>
+  <rect x="0.5" y="0.5" width="1199" height="639" fill="none" stroke="#E2CCA8" stroke-width="1"/>
+
+  <!-- Header banner -->
+  <rect x="0" y="0" width="1200" height="68" fill="#6B1D2A"/>
+  <rect x="0" y="68" width="1200" height="4" fill="#D98A1C"/>
+  <text x="28" y="31" class="title">Shaadi Seating Solver — Serverless AWS Architecture (ap-south-1)</text>
+  <text x="28" y="52" class="subtitle">Amplify Hosting · HTTP API Gateway · Lambda (Python 3.12, pure stdlib) · Step Functions Express · DynamoDB · EventBridge · CloudWatch</text>
+  <!-- Region pill -->
+  <rect x="1032" y="19" width="140" height="28" rx="14" fill="#8B2B3B" stroke="#D98A1C" stroke-width="1.2"/>
+  <text x="1102" y="37" text-anchor="middle" class="badge-txt" style="font-size:10.5px;">REGION: ap-south-1</text>
+
+  <!-- ==================== ROW 1: ENTRY & ORCHESTRATION ==================== -->
+  <!-- 1. User / Planner -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="106" width="128" height="84" rx="10" fill="#FFFFFF" stroke="#6B1D2A" stroke-width="1.6"/>
+  </g>
+  <circle cx="92" cy="127" r="9" fill="#6B1D2A"/>
+  <path d="M 79 144 C 79 137 105 137 105 144" fill="#6B1D2A"/>
+  <text x="92" y="162" text-anchor="middle" class="h-box">User / Planner</text>
+  <text x="92" y="177" text-anchor="middle" class="sub">EN / हिंदी · Mobile &amp; Web</text>
+
+  <!-- 2. Amplify Hosting -->
+  <g filter="url(#shadow)">
+    <rect x="196" y="106" width="174" height="84" rx="10" fill="#FFFFFF" stroke="#D98A1C" stroke-width="1.8"/>
+  </g>
+  <rect x="208" y="114" width="60" height="16" rx="4" fill="#D98A1C"/>
+  <text x="238" y="125" text-anchor="middle" class="badge-txt">HOSTING</text>
+  <text x="283" y="147" text-anchor="middle" class="h-box">Amplify Hosting</text>
+  <text x="283" y="163" text-anchor="middle" class="sub">React + Vite 7 static SPA</text>
+  <text x="283" y="178" text-anchor="middle" class="sub">Lazy offline sample fallback</text>
+
+  <!-- 3. HTTP API Gateway -->
+  <g filter="url(#shadow)">
+    <rect x="414" y="106" width="198" height="84" rx="10" fill="#FFFFFF" stroke="#6B1D2A" stroke-width="1.8"/>
+  </g>
+  <rect x="426" y="114" width="64" height="16" rx="4" fill="#6B1D2A"/>
+  <text x="458" y="125" text-anchor="middle" class="badge-txt">HTTP API</text>
+  <text x="513" y="147" text-anchor="middle" class="h-box">HTTP API Gateway v2</text>
+  <text x="513" y="163" text-anchor="middle" class="sub">Throttled: 10 req/s · burst 20</text>
+  <text x="513" y="178" text-anchor="middle" class="sub">Strict CORS · GET /health</text>
+
+  <!-- 4. API Lambda -->
+  <g filter="url(#shadow)">
+    <rect x="656" y="106" width="192" height="84" rx="10" fill="#FFFFFF" stroke="#B86B0F" stroke-width="1.8"/>
+  </g>
+  <rect x="668" y="114" width="58" height="16" rx="4" fill="#B86B0F"/>
+  <text x="697" y="125" text-anchor="middle" class="badge-txt">LAMBDA</text>
+  <text x="752" y="147" text-anchor="middle" class="h-box">API Lambda</text>
+  <text x="752" y="163" text-anchor="middle" class="sub">Python 3.12 · 512 MB · 29s</text>
+  <text x="752" y="178" text-anchor="middle" class="sub">/events · /solve · /repair · /health</text>
+
+  <!-- 5. EventBridge Scheduler -->
+  <g filter="url(#shadow)">
+    <rect x="910" y="106" width="262" height="84" rx="10" fill="#FFF8EC" stroke="#B86B0F" stroke-width="1.6" stroke-dasharray="5,3"/>
+  </g>
+  <rect x="922" y="114" width="66" height="16" rx="4" fill="#9E5611"/>
+  <text x="955" y="125" text-anchor="middle" class="badge-txt">WARMER</text>
+  <text x="1041" y="147" text-anchor="middle" class="h-box">EventBridge Scheduler</text>
+  <text x="1041" y="163" text-anchor="middle" class="sub">rate(5 min) warmer · EnableWarmer</text>
+  <text x="1041" y="178" text-anchor="middle" class="sub">Keeps API Lambda responsive</text>
+
+  <!-- Row 1 Arrows -->
+  <line x1="156" y1="148" x2="194" y2="148" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="175" y="140" text-anchor="middle" class="edge">HTTPS</text>
+
+  <line x1="370" y1="148" x2="412" y2="148" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="391" y="140" text-anchor="middle" class="edge">REST</text>
+
+  <line x1="612" y1="148" x2="654" y2="148" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="633" y="140" text-anchor="middle" class="edge">Invoke</text>
+
+  <line x1="910" y1="148" x2="850" y2="148" stroke="#B86B0F" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-gold)"/>
+  <text x="880" y="140" text-anchor="middle" class="edge" style="fill:#9E5611;">ping</text>
+
+  <!-- Clean routing corridor (y=220) from API Lambda to SFN Validate (left) and DynamoDB (right) -->
+  <path d="M 730 190 L 730 220 L 116 220 L 116 310" fill="none" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <rect x="352" y="210" width="166" height="19" rx="9" fill="#6B1D2A"/>
+  <text x="435" y="223" text-anchor="middle" class="badge-txt">StartSyncExecution (solve / repair)</text>
+
+  <path d="M 790 190 L 790 220 L 1078 220 L 1078 272" fill="none" stroke="#B86B0F" stroke-width="1.6" stroke-dasharray="5,3" marker-end="url(#arr-gold)"/>
+  <rect x="866" y="210" width="138" height="19" rx="9" fill="#FFF3DC" stroke="#B86B0F" stroke-width="1"/>
+  <text x="935" y="223" text-anchor="middle" class="edge" style="fill:#9E5611;">POST /events · GET /plan</text>
+
+  <!-- ==================== ROW 2: STEP FUNCTIONS EXPRESS CONTAINER ==================== -->
+  <rect x="28" y="246" width="918" height="242" rx="14" fill="#FAF0E4" stroke="#8B2635" stroke-width="1.8" stroke-dasharray="7,4"/>
+  <rect x="44" y="256" width="528" height="22" rx="6" fill="#6B1D2A"/>
+  <text x="56" y="271" class="badge-txt" style="font-size:10.5px;">STEP FUNCTIONS (EXPRESS) — SeatingStateMachine · CloudWatch Logs (7d retention)</text>
+  <rect x="780" y="256" width="150" height="22" rx="6" fill="#EFE0CE" stroke="#B86B0F" stroke-width="1"/>
+  <text x="855" y="271" text-anchor="middle" class="edge" style="fill:#6B1D2A;">Retry + Catch → FormatError</text>
+
+  <!-- 6. Validate -->
+  <g filter="url(#shadow)">
+    <rect x="50" y="312" width="132" height="90" rx="9" fill="#FFFFFF" stroke="#6B1D2A" stroke-width="1.6"/>
+  </g>
+  <text x="116" y="338" text-anchor="middle" class="h-box">Validate</text>
+  <text x="116" y="355" text-anchor="middle" class="sub">Solve / Repair mode</text>
+  <text x="116" y="370" text-anchor="middle" class="sub">512 MB · 20s timeout</text>
+  <text x="116" y="385" text-anchor="middle" class="sub-b">Warmth &amp; rules check</text>
+
+  <!-- 7. Map x5 Parallel SolveWorker Lambdas (stacked visual) -->
+  <rect x="228" y="294" width="198" height="114" rx="9" fill="#F2DEC6" stroke="#B86B0F" stroke-width="1.1"/>
+  <rect x="222" y="300" width="198" height="114" rx="9" fill="#F8EBDA" stroke="#B86B0F" stroke-width="1.2"/>
+  <g filter="url(#shadow)">
+    <rect x="216" y="306" width="198" height="114" rx="9" fill="#FFFFFF" stroke="#B86B0F" stroke-width="2"/>
+  </g>
+  <rect x="228" y="315" width="90" height="16" rx="4" fill="#B86B0F"/>
+  <text x="273" y="326" text-anchor="middle" class="badge-txt">MAP × 5 PARALLEL</text>
+  <text x="315" y="350" text-anchor="middle" class="h-box">SolveWorker Lambda</text>
+  <text x="315" y="366" text-anchor="middle" class="sub">1769 MB · 9s solve budget</text>
+  <text x="315" y="381" text-anchor="middle" class="sub">Reserved concurrency: 5</text>
+  <text x="315" y="397" text-anchor="middle" class="sub-b">Seeds 101..505 · 3 flavors</text>
+
+  <!-- 8. PickBest -->
+  <g filter="url(#shadow)">
+    <rect x="448" y="312" width="128" height="90" rx="9" fill="#FFFFFF" stroke="#6B1D2A" stroke-width="1.6"/>
+  </g>
+  <text x="512" y="338" text-anchor="middle" class="h-box">PickBest</text>
+  <text x="512" y="355" text-anchor="middle" class="sub">Best (hv, cost) / flavor</text>
+  <text x="512" y="370" text-anchor="middle" class="sub">512 MB · 20s timeout</text>
+  <text x="512" y="385" text-anchor="middle" class="sub-b">Drops large payload</text>
+
+  <!-- 9. Choice Diamond: hv == 0 -->
+  <g filter="url(#shadow)">
+    <polygon points="658,312 710,357 658,402 606,357" fill="#FFF8EC" stroke="#6B1D2A" stroke-width="1.8"/>
+  </g>
+  <text x="658" y="352" text-anchor="middle" class="h-sm">Choice</text>
+  <text x="658" y="368" text-anchor="middle" class="sub-b">hv == 0?</text>
+
+  <!-- 10. SavePlan (Yes branch) -->
+  <g filter="url(#shadow)">
+    <rect x="752" y="294" width="170" height="62" rx="9" fill="#F2FBF6" stroke="#2B6B4F" stroke-width="1.8"/>
+  </g>
+  <text x="837" y="318" text-anchor="middle" class="h-sm" style="fill:#1D4F39;">SavePlan Lambda</text>
+  <text x="837" y="333" text-anchor="middle" class="sub">512 MB · Reasons + diff</text>
+  <text x="837" y="347" text-anchor="middle" class="sub">Conditional DDB write</text>
+
+  <!-- 11. ExplainConflict (No branch) -->
+  <g filter="url(#shadow)">
+    <rect x="752" y="382" width="170" height="62" rx="9" fill="#FDF0EE" stroke="#A62B2B" stroke-width="1.8"/>
+  </g>
+  <text x="837" y="406" text-anchor="middle" class="h-sm" style="fill:#7F1D1D;">ExplainConflict</text>
+  <text x="837" y="421" text-anchor="middle" class="sub">512 MB · Exact shortage</text>
+  <text x="837" y="435" text-anchor="middle" class="sub">4 ranked concrete fixes</text>
+
+  <!-- SFN Internal Arrows -->
+  <line x1="182" y1="357" x2="214" y2="357" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="414" y1="357" x2="446" y2="357" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <line x1="576" y1="357" x2="604" y2="357" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <path d="M 658 312 L 658 302 L 734 302 L 734 325 L 750 325" fill="none" stroke="#2B6B4F" stroke-width="1.7" marker-end="url(#arr-green)"/>
+  <text x="706" y="297" text-anchor="middle" class="edge" style="fill:#1D4F39;">Yes (0 broken)</text>
+  <path d="M 658 402 L 658 413 L 750 413" fill="none" stroke="#A62B2B" stroke-width="1.7" marker-end="url(#arr)"/>
+  <text x="706" y="427" text-anchor="middle" class="edge" style="fill:#7F1D1D;">No (hv &gt; 0)</text>
+
+  <!-- Sanitized error note -->
+  <rect x="50" y="454" width="664" height="22" rx="5" fill="#F4E4D2" stroke="#D9BA98" stroke-width="0.9"/>
+  <text x="382" y="469" text-anchor="middle" class="sub">All task states: exponential Retry · Catch (States.ALL) → sanitized FormatError → HandleError (zero raw stack traces)</text>
+
+  <!-- ==================== RIGHT COLUMN: DYNAMODB SINGLE-TABLE ==================== -->
+  <g filter="url(#shadow)">
+    <rect x="988" y="274" width="184" height="190" rx="12" fill="#FFFFFF" stroke="#B86B0F" stroke-width="2"/>
+  </g>
+  <!-- Cylinder cap -->
+  <ellipse cx="1080" cy="288" rx="74" ry="12" fill="#F6E1BF" stroke="#B86B0F" stroke-width="1.6"/>
+  <path d="M 1006 288 L 1006 304 A 74 12 0 0 0 1154 304 L 1154 288" fill="#F6E1BF" stroke="#B86B0F" stroke-width="1.6"/>
+  <ellipse cx="1080" cy="288" rx="74" ry="12" fill="#FFF3DC" stroke="#B86B0F" stroke-width="1.4"/>
+  <text x="1080" y="292" text-anchor="middle" class="edge" style="fill:#7A4409;">SINGLE-TABLE · SSE</text>
+
+  <text x="1080" y="334" text-anchor="middle" class="h-box">DynamoDB</text>
+  <text x="1080" y="350" text-anchor="middle" class="sub-b">PAY_PER_REQUEST (on-demand)</text>
+  <line x1="1010" y1="360" x2="1150" y2="360" stroke="#EAD5B8" stroke-width="1"/>
+  <text x="1080" y="378" text-anchor="middle" class="sub">event#meta · table#&lt;id&gt;</text>
+  <text x="1080" y="395" text-anchor="middle" class="sub">guest#&lt;id&gt; (PK / SK)</text>
+  <text x="1080" y="412" text-anchor="middle" class="sub">plan#&lt;v&gt;#meta (cond. write)</text>
+  <text x="1080" y="429" text-anchor="middle" class="sub">plan#&lt;v&gt;#&lt;flavor&gt;</text>
+  <text x="1080" y="446" text-anchor="middle" class="sub">conflict_latest</text>
+
+  <!-- SavePlan & ExplainConflict -> DynamoDB -->
+  <line x1="922" y1="325" x2="986" y2="325" stroke="#2B6B4F" stroke-width="1.8" marker-end="url(#arr-green)"/>
+  <text x="965" y="317" text-anchor="middle" class="edge" style="fill:#1D4F39;">PutItem</text>
+  <line x1="922" y1="413" x2="986" y2="413" stroke="#A62B2B" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="965" y="405" text-anchor="middle" class="edge" style="fill:#7F1D1D;">save</text>
+
+  <!-- ==================== ROW 3: OBSERVABILITY, IAC & LEGEND ==================== -->
+  <!-- Arrows down from SFN -->
+  <line x1="184" y1="488" x2="184" y2="518" stroke="#6B1D2A" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr)"/>
+  <text x="228" y="507" class="edge">Execution logs</text>
+
+  <line x1="518" y1="488" x2="518" y2="518" stroke="#B86B0F" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#arr-gold)"/>
+  <text x="568" y="507" class="edge" style="fill:#9E5611;">Metrics &amp; alarms</text>
+
+  <!-- CloudWatch Logs -->
+  <g filter="url(#shadow)">
+    <rect x="28" y="520" width="310" height="76" rx="10" fill="#FFFFFF" stroke="#6B1D2A" stroke-width="1.4"/>
+  </g>
+  <text x="44" y="544" class="h-sm">CloudWatch Logs (7-day retention)</text>
+  <text x="44" y="562" class="sub">/aws/vendedlogs/states/* · Level: ALL</text>
+  <text x="44" y="578" class="sub">IncludeExecutionData: false · request_id JSON</text>
+
+  <!-- CloudWatch Dashboard & Alarms -->
+  <g filter="url(#shadow)">
+    <rect x="358" y="520" width="330" height="76" rx="10" fill="#FFFFFF" stroke="#B86B0F" stroke-width="1.4"/>
+  </g>
+  <text x="374" y="544" class="h-sm">CloudWatch Dashboard &amp; Alarms</text>
+  <text x="374" y="562" class="sub">API 4XX/5XX &amp; 429 throttles · Lambda errors / p95</text>
+  <text x="374" y="578" class="sub">SFN ExecutionsFailed · DynamoDB throttles</text>
+
+  <!-- AWS SAM IaC -->
+  <g filter="url(#shadow)">
+    <rect x="708" y="520" width="238" height="76" rx="10" fill="#FFF8EC" stroke="#D98A1C" stroke-width="1.4"/>
+  </g>
+  <text x="724" y="544" class="h-sm">AWS SAM IaC (One-Cmd Deploy)</text>
+  <text x="724" y="562" class="sub">backend/template.yaml · ap-south-1</text>
+  <text x="724" y="578" class="sub">0-byte requirements.txt · sam delete</text>
+
+  <!-- Legend -->
+  <rect x="988" y="520" width="184" height="76" rx="10" fill="#F4E9D8" stroke="#D9BA98" stroke-width="1.2"/>
+  <text x="1004" y="540" class="h-sm">Legend</text>
+  <line x1="1004" y1="556" x2="1036" y2="556" stroke="#6B1D2A" stroke-width="1.8" marker-end="url(#arr)"/>
+  <text x="1044" y="560" class="sub">Sync request path</text>
+  <line x1="1004" y1="576" x2="1036" y2="576" stroke="#B86B0F" stroke-width="1.6" stroke-dasharray="4,3" marker-end="url(#arr-gold)"/>
+  <text x="1044" y="580" class="sub">Async / CRUD / telemetry</text>
+
+  <!-- Footer -->
+  <rect x="0" y="612" width="1200" height="28" fill="#EFE2CE"/>
+  <text x="28" y="630" class="foot">Shaadi Seating Solver · Free-tier-friendly serverless design (zero NAT Gateway, zero always-on compute, SolveWorker reserved concurrency = 5)</text>
+  <text x="1172" y="630" text-anchor="end" class="foot">Generated by scripts/gen_win_assets.py</text>
+</svg>
