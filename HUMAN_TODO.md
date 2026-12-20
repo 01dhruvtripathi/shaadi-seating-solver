@@ -16,25 +16,25 @@
   - [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (**`173.90s` / `2:53.90`**, `16.60 MiB`, `1920×1080`, `30 fps`, `h264 bt709`, `AAC 48 kHz stereo`, **`-16.00 LUFS` / `-3.91 dBTP`**, `A/V diff 0.012s`, `0` flashes/spinners, ARN `<REDACTED>` across `402/670` frames) + [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt) (`39` cues, `<= 41` chars/line, `<= 16.49` CPS). **Disclosure:** `en-IN-PrabhatNeural` (`edge-tts 7.4.2`, `+8%`) + CloudWatch Logs replay `video/sfn_workflow_20s.mp4`.
   - Own-voice kit ready in `video/v2/own_voice/` (`silent_master_v2.mp4`, `script.md`, `mux_own_voice.py`). Legacy v1 fallback preserved at `video/final_submission.mp4` (`2:37.20`).
 
+- [x] **AWS Builder Center student verification, profile picture & bio:** Confirmed done by user (`2026-12-20 13:55 IST`).
+- [x] **GitHub Release published:** https://github.com/01dhruvtripathi/shaadi-seating-solver/releases/tag/v7-submission-ready (`4/4` assets uploaded: `final_submission_v2.mp4`, `final_submission_v2.srt`, `architecture.svg`, `cover-1280x720.png`).
+
 ---
 
 ## Remaining Human-Only Steps
 
-1. **[15 min] AWS Builder Center Student Verification (MANDATORY for prize)**
-   - Log in to **AWS Builder Center**, complete **student verification**, add a clear **profile picture and bio**, and confirm your student badge is active. *(External approval wait is unknown — do this FIRST!)*
-
-2. **[2 min] Create AWS Billing Budget Alert (`BUDGETS_COUNT=0` confirmed live!)**
+1. **[2 min] Create AWS Billing Budget Alert (`BUDGETS_COUNT=0` confirmed live!)**
    - In **AWS Console → Billing → Budgets**, create a `$0.01` zero-spend or `$5` monthly cost alert with your confirmed email.
 
-3. **[8 min] Watch [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`2:53.90`), upload & test incognito**
+2. **[8 min] Watch [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`2:53.90`), upload & test incognito**
    - *(Optional)* Record your own voiceover with `video/v2/own_voice/silent_master_v2.mp4` + `script.md` + `mux_own_voice.py` (or a manual 20s AWS Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md)).
    - Upload **Unlisted or Public** to YouTube/Loom with thumbnail [`assets/cover-1280x720.png`](assets/cover-1280x720.png) and sidecar captions [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt).
    - **Test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an incognito browser window** to confirm playback with sound and no login wall!
 
-4. **[10 min] Fill submission form & verify (target 6:00 PM IST; deadline midnight IST)**
+3. **[10 min] Fill submission form & verify (target 6:00 PM IST; deadline midnight IST)**
    - Paste every field from [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md), confirm solo/team (team locks on submit!), replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` in `README.md` & `SUBMISSION_CHECKLIST.md` if desired, click **Submit**, then **reopen the submission page** to verify every link renders cleanly. Save a confirmation screenshot.
 
-5. **[5 min, ONLY AFTER judging ends] Tear down AWS resources**
+4. **[5 min, ONLY AFTER judging ends] Tear down AWS resources**
    ```bash
    bash scripts/teardown.sh
    ```
