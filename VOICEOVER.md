@@ -1,49 +1,75 @@
-# Voiceover Script — Shaadi Seating Solver (Synced to Live Clip Durations: `2:05.36`)
+# Voiceover Script — Shaadi Seating Solver v2 (`2:53.90`, Cue-Locked)
 
-8 scenes synced directly to the **exact measured lengths** of the live-recorded `assets/video/01_*.webm` – `08_*.webm` clips (**`125.36s` / `2:05.36`** total). Every scene is written to fit comfortably **under 140 words/minute** (`115.8` wpm overall). Pair with a **20-second manual AWS Step Functions console recording** (see [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md)) for a final video of **~`2:25`** (safely under the 3:00 limit).
+Synced verbatim to [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`173.90s`, `30 fps`, `en-IN-PrabhatNeural` `+8%` via `edge-tts 7.4.2`, `-16.00 LUFS`), [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt) (`39` cues, `<= 41` chars/line, `<= 16.49` CPS), and [`video/v2/own_voice/script.md`](video/v2/own_voice/script.md). Total: **`362` caption words** (**`133.1 wpm`** active speech / **`124.9 wpm`** incl. pauses). Legacy v1 script preserved in git history (`v6-final`).
 
-| Scene | Clip File | Real Time | Duration | Spoken Words | Pace (wpm) | Focus |
-| ---: | --- | --- | ---: | ---: | ---: | --- |
-| 1 | `01_problem_hook.webm` | `0:00.0–0:08.6` | 8.60s | 15 | 105 | Hook — winter wedding pain |
-| 2 | `02_load_and_solve.webm` | `0:08.6–0:21.6` | 13.04s | 28 | 129 | Load + solve 400 guests |
-| 3 | `03_rules_held_why_here.webm` | `0:21.6–0:34.6` | 13.00s | 27 | 125 | Rules held & Why here? |
-| 4 | `04_compare_before_after.webm` | `0:34.6–0:46.5` | 11.84s | 25 | 127 | Before / after compare |
-| 5 | `05_heater_off_conflict.webm` | `0:46.5–1:04.6` | 18.16s | 37 | 122 | Heater-off conflict & fix |
-| 6 | `06_late_rsvp_ripple.webm` | `1:04.6–1:23.8` | 19.12s | 31 | 97 | Late RSVP ripple & place cards |
-| 7 | `07_aws_panel.webm` | `1:23.8–1:52.0` | 28.28s | 56 | 119 | AWS panel, cost & `#judge` |
-| 8 | `08_close.webm` | `1:52.0–2:05.4` | 13.32s | 23 | 104 | Close + live URL |
-| **Total** | **`video/master_silent.mp4`** | **`0:00.0–2:05.4`** | **`125.36s`** | **242** | **116** | *(+ ~20s manual SFN clip = ~`2:25`)* |
+| Scene | Time | Dur | Words | Active WPM | Focus |
+| --- | --- | ---: | ---: | ---: | --- |
+| `01_hook` | `0:00.00–0:18.67` | `18.67s` | 40 | 135.7 | Hook & Who It Is For |
+| `02_load_solve` | `0:18.67–0:46.00` | `27.33s` | 53 | 122.4 | Load Demo & Solve |
+| `03_rules_held` | `0:46.00–1:08.50` | `22.50s` | 53 | 149.0 | Rules Held & Why Here |
+| `04_compare` | `1:08.50–1:21.87` | `13.37s` | 26 | 125.9 | Compare With Simple Seating |
+| `05_heater_off` | `1:21.87–1:39.40` | `17.53s` | 38 | 137.5 | Heater-Off Conflict & Fix |
+| `06_late_rsvp` | `1:39.40–2:00.50` | `21.10s` | 44 | 133.0 | Late RSVP Minimal-Disruption Repair |
+| `07a_aws_panel` | `2:00.50–2:21.73` | `21.23s` | 42 | 124.7 | Where AWS Fits (App Panel & Judge Page) |
+| `07b_sfn_replay` | `2:21.73–2:40.27` | `18.53s` | 38 | 137.4 | Step Functions Express Trace Replay |
+| `08_close` | `2:40.27–2:53.90` | `13.63s` | 28 | 133.3 | Close & Live Links |
+| **Total** | **`0:00.00–2:53.90`** | **`173.90s`** | **362** | **133.1** | *All 30/30 cues locked `+0.05..+0.15s`* |
 
 ---
 
-### Scene 1 — Hook (`0:00.0–0:08.6`, 8.60s)
+### 01_hook — Hook & Who It Is For (`0:00.00–0:18.67`, `18.67s`)
 
-Winter weddings make seating 400 guests brutal: cold elders, wheelchairs, feuding uncles, and late RSVPs.
+- **`s001` (`s1_title_visible`):** Seating 400 guests at a winter wedding is tough on every host family.
+- **`s002` (`s1_hall_visible`):** Grandparents need warmth away from doors. Wheelchairs need wide aisles. Two uncles cannot share a table.
+- **`s003` (`s1_door_hover`):** Then a family sends a late RSVP after cards are printed.
 
-### Scene 2 — Load & Solve (`0:08.6–0:21.6`, 13.04s)
+### 02_load_solve — Load Demo & Solve (`0:18.67–0:46.00`, `27.33s`)
 
-Forty-two tables, two heaters, doors, and windows. Click Try the demo wedding and five parallel runs return three valid plans with zero rules broken — plus English and Hindi.
+- **`s004` (`s2_ready`):** Shaadi Seating Solver models 42 tables, 2 heaters, 2 doors, and 3 windows.
+- **`s005` (`s2_click_demo`):** One click runs a deterministic simulated annealing optimizer on AWS.
+- **`s006` (`s2_solve_started`):** During this real wait, five parallel layouts compete to obey every hard rule.
+- **`s007` (`s2_plan_ready`):** Zero rules broken. Comfort-first puts all 14 elders in warm seats.
+- **`s008` (`s2_click_family`):** Family-together splits zero of 110 families.
 
-### Scene 3 — Rules Held / Why Here (`0:21.6–0:34.6`, 13.00s)
+### 03_rules_held — Rules Held & Why Here (`0:46.00–1:08.50`, `22.50s`)
 
-Search Chacha to open Why here? See the exact feud arc separating both uncles, all fourteen elders warm, and six wheelchair guests on the central accessible aisle.
+- **`s009` (`s3_elder_why`):** Click any guest to ask Why here. This elder sits near the patio heater.
+- **`s010` (`s3_wc_why`):** Six wheelchair users get accessible aisle tables, reserving two seats each.
+- **`s011` (`s3_chacha_why`):** Search Chacha to see both feuding uncles kept apart with a dashed feud line.
+- **`s012` (`s3_mama_why`):** Ramesh Sharma and Suresh Verma sit at separate tables, alongside four other rival pairs.
 
-### Scene 4 — Before / After Compare (`0:34.6–0:46.5`, 11.84s)
+### 04_compare — Compare With Simple Seating (`1:08.50–1:21.87`, `13.37s`)
 
-Compare against naive list-order seating: simple seating breaks sixteen hard rules and splits twenty-seven families. Our solver breaks zero and keeps all fourteen elders warm.
+- **`s013` (`s4_compare_open`):** Compare this against simple list-order seating.
+- **`s014` (`s4_compare_hold`):** Simple seating breaks 16 hard rules and splits 27 families.
+- **`s015` (`s4_compare_solver`):** Our optimizer breaks zero rules and keeps every grandparent warm.
 
-### Scene 5 — Heater-Off Conflict (`0:46.5–1:04.6`, 18.16s)
+### 05_heater_off — Heater-Off Conflict & Fix (`1:21.87–1:39.40`, `17.53s`)
 
-Turn both heaters off to stress-test reality. Instead of a broken chart, the solver shows the exact shortfall — fourteen elders need non-draughty seats, zero available — then ranks four fixes. One click restores heaters and clears every break.
+- **`s016` (`s5_heater_off_click`):** Now turn both heaters off to stress-test the hall.
+- **`s017` (`s5_conflict_open`):** Instead of a broken chart, it explains the math: 14 elders need sheltered seats, 0 available.
+- **`s018` (`s5_fixes_hover`):** It ranks four concrete fixes. One click restores heaters and clears every violation.
 
-### Scene 6 — Late RSVP Ripple (`1:04.6–1:23.8`, 19.12s)
+### 06_late_rsvp — Late RSVP Minimal-Disruption Repair (`1:39.40–2:00.50`, `21.10s`)
 
-Lock printed cards, then add the late five-guest Kulkarni family. Preview who moves first. Repair keeps them together at warm table T28 by moving only four guests and zero locked cards.
+- **`s019` (`s6_lock_card`):** Next, lock a printed card; elders stay auto-locked too.
+- **`s020` (`s6_modal_open`):** Add the late five-person Kulkarni family, including a 74-year-old elder.
+- **`s021` (`s6_preview_click`):** Preview who moves before saving a single change.
+- **`s022` (`s6_ripple_visible`):** Repair seats all five together at warm table T28, moving just 4 guests and 0 locked cards.
 
-### Scene 7 — AWS Panel & `#judge` (`1:23.8–1:52.0`, 28.28s)
+### 07a_aws_panel — Where AWS Fits (App Panel & Judge Page) (`2:00.50–2:21.73`, `21.23s`)
 
-Open How this runs on AWS to trace the ap-south-1 pipeline: Amplify, throttled HTTP API, pure-stdlib Python 3.12 Lambdas, Step Functions Express fanning out five parallel seeds, DynamoDB single-table storage, EventBridge warmer, and CloudWatch alarms — plus real stage timings and estimated cost. Then open the judge page to verify all six live proofs in one click.
+- **`s023` (`s7_aws_open`):** Here is how every solve runs in AWS ap-south-1, deployed with SAM.
+- **`s024` (`s7_aws_diagram`):** Amplify Hosting serves the app through throttled API Gateway to pure Python 3.12 Lambda functions.
+- **`s025` (`s7_aws_timings`):** DynamoDB stores plans, an EventBridge warmer runs every 5 minutes, and CloudWatch guards three alarms.
 
-### Scene 8 — Close (`1:52.0–2:05.4`, 13.32s)
+### 07b_sfn_replay — Step Functions Express Trace Replay (`2:21.73–2:40.27`, `18.53s`)
 
-Over ninety automated tests, exact rule parity, and zero serious accessibility issues. Try Shaadi Seating Solver live at https://main.d2q3i7xzaymsbe.amplifyapp.com — keeping every family warm.
+- **`s026` (`s7_sfn_start`):** This Step Functions Express trace comes from real CloudWatch Logs.
+- **`s027` (`s7_sfn_map`):** Validate checks rules, SolveMap fans out five parallel seeds, and PickBest chooses each flavor.
+- **`s028` (`s7_sfn_branch`):** The Choice state saves valid plans to DynamoDB or routes conflicts to the explainer.
+
+### 08_close — Close & Live Links (`2:40.27–2:53.90`, `13.63s`)
+
+- **`s029` (`s8_close_visible`):** Verified by 91 Python tests, 44 UI tests, and 0 serious accessibility issues.
+- **`s030` (`s8_url_highlight`):** Try Shaadi Seating Solver live at the link on screen. Code is public on GitHub.
