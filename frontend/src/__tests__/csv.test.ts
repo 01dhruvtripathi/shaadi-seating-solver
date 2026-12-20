@@ -125,6 +125,10 @@ describe("buildSeatingCsv", () => {
       { id: "G4", name: "@cmd|' /C calc'!A0", expectedCell: "'@cmd|' /C calc'!A0" },
       { id: "G5", name: "\tTAB", expectedCell: "'\tTAB" },
       { id: "G6", name: "\rCR", expectedCell: "\"'\rCR\"" },
+      { id: "G7", name: " =cmd|'/C calc'!A0", expectedCell: "' =cmd|'/C calc'!A0" },
+      { id: "G8", name: "  +1+1", expectedCell: "'  +1+1" },
+      { id: "G9", name: "\n=SUM(1,1)", expectedCell: "\"'\n=SUM(1,1)\"" },
+      { id: "G10", name: "  10", expectedCell: "  10" },
     ];
 
     for (const c of cases) {
