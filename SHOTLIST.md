@@ -1,66 +1,59 @@
-# Manual Recording Shotlist — 1920×1080 (`2:05.36` synced script + `~20s` SFN clip)
+# Manual Recording Shotlist — 1920×1080 (`2:53.90` v2 Timeline)
 
-Companion click-by-click guide to [`VOICEOVER.md`](VOICEOVER.md) so a human can record cleanly in OBS, Loom, or Game Bar at **1920×1080, 30 fps**.
+> **Primary v2 video ready:** [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`2:53.90`, `30 fps`, cue-locked via [`video/v2/record_scenes.py`](video/v2/record_scenes.py) + [`video/v2/build_video.py`](video/v2/build_video.py); see [`VIDEO_REPORT.md`](VIDEO_REPORT.md)). Own-voice kit: [`video/v2/own_voice/silent_master_v2.mp4`](video/v2/own_voice/silent_master_v2.mp4) + [`video/v2/own_voice/script.md`](video/v2/own_voice/script.md) + [`video/v2/own_voice/mux_own_voice.py`](video/v2/own_voice/mux_own_voice.py). Use the click path below only if re-recording manually.
+
+Companion click-by-click guide to [`VOICEOVER.md`](VOICEOVER.md) at **1920×1080, 30 fps**.
 
 ## Pre-Flight Setup
 - Open Chrome/Edge at **1920×1080**, **100% zoom**, bookmarks bar hidden (`Ctrl+Shift+B`), Do Not Disturb **ON**.
-- Tab 1: Live Amplify URL (`https://main.d2q3i7xzaymsbe.amplifyapp.com`) — or local fallback (`http://127.0.0.1:4173/`) + `local_api.py --port 8787`. *(If recording offline sample, keep the amber `"Offline sample, not live"` banner visible so the demo stays honest.)*
-- Tab 2 (optional for Scene 7): AWS Console → Step Functions → `SeatingStateMachine-JuGQzEo8Ldy6` graph (`ap-south-1`).
-- Tab 3 (optional for Scene 7): CloudWatch Logs `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow`.
-- Confirm zero credentials, emails, tokens, or personal data appear on screen.
+- Live site: `https://main.d2q3i7xzaymsbe.amplifyapp.com` (pre-warm once with `Try the demo wedding` before recording so there is no cold-start delay).
+- Optional live AWS tabs: Step Functions `SeatingStateMachine-JuGQzEo8Ldy6` (`ap-south-1`) and CloudWatch Logs `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow`.
+- Mask/avoid displaying AWS account IDs (e.g. `.aws-arn-text` in `AwsPanel`), emails, tokens, or personal data.
 
 ---
 
-## Scene-by-Scene Click Path
+## Scene-by-Scene Click Path (Synced to v2)
 
-### Scene 1 — Hook (`0:00.0–0:08.6`, 8.60s)
-1. Start on Tab 1 (`Baseline · 2 Heaters`), **EN** active, clean top-of-page framing showing hero header, AWS badges (`Amplify · Step Functions · Lambda`), and floor plan overview.
-2. Slowly hover mouse once over: patio heaters (`H1`, `H2`), central accessible aisle, entrance doors (`D1`, `D2`), and Reserve tables (`T41`, `T42`).
-3. Do not click yet.
+### `01_hook` — Hook & Who It Is For (`0:00.00–0:18.67`, `18.67s`)
+1. Show title card (`video/v2/clips/scene_01_title.png`, ~`5.3s`), then transition to the solved baseline floor plan overview.
+2. Slowly glide over patio heaters (`H1`, `H2`), accessible aisle, and entrance doors (`D1`, `D2`).
 
-### Scene 2 — Load & Solve (`0:08.6–0:21.6`, 13.04s)
-1. Click **`Try the demo wedding`** (primary CTA).
-2. Hold 2 seconds on the Summary Card (`All 400 guests seated`, `0 rules broken`), warmth heatmap, and 3 flavor tabs.
-3. Click **`Family-together`**, pause 1.5s; click **`Fewest-changes`**, pause 1.5s; click back to **`Comfort-first`**.
-4. Click **`हिंदी`** toggle, hold 2s so viewers see translated labels with English guest names unchanged, then click **`EN`**.
+### `02_load_solve` — Load Demo & Solve (`0:18.67–0:46.00`, `27.33s`)
+1. Start on ready Welcome ribbon (`Baseline · Ready`). Hover **`Try the demo wedding`**, then click it.
+2. Record the **real solve wait** uncut (do not trim it). Hold `0 Hard Violations` / `14/14 Warm` summary.
+3. Click **`Family-together`** tab to show `0` split families (`110` total).
 
-### Scene 3 — Rules Held / Why Here (`0:21.6–0:34.6`, 13.00s)
-1. Press **`/`** to focus guest search, type `Chacha`, press `Enter` / click `Ramesh Sharma (Chacha)`.
-2. Hold 3s on **`Why here?`** panel and the dashed maroon feud arc separating `Ramesh Sharma` and `Suresh Verma`.
-3. Click **`Warm-zone elder`** (or an elder row) for 2s, then **`Wheelchair aisle seat`** (or a wheelchair guest) for 2s to show `14/14` elders warm and `6/6` wheelchairs at accessible aisle tables.
+### `03_rules_held` — Rules Held & Why Here (`0:46.00–1:08.50`, `22.50s`)
+1. Search `G072` → open **`Why here?`** (warm zone near patio heater).
+2. Search `G120` → open **`Why here?`** (wheelchair accessible aisle table `T21`, 2 seats).
+3. Search `Chacha` → click `G001` **Ramesh Sharma** to show the dashed feud arc, then `G003` **Suresh Verma**.
 
-### Scene 4 — Before / After Compare (`0:34.6–0:46.5`, 11.84s)
-1. Click **`Compare with simple seating`** toggle button.
-2. Hold steady on the grouped SVG bar chart and side-by-side table showing:
-   - Simple: `16` rules broken, `7` elders draughty, `27` families split, `6` WC misplaced, `3` feuds, `2` elders warm.
-   - Solver: `0` rules broken, `0` elders draughty, `5` families split, `0` WC misplaced, `0` feuds, `14` elders warm.
-3. Close the compare panel.
+### `04_compare` — Compare With Simple Seating (`1:08.50–1:21.87`, `13.37s`)
+1. Click **`Compare with simple seating`**.
+2. Hold on the chart comparing Simple (`16` hard rules broken, `27` families split) vs Optimizer (`0` broken, `14/14` elders warm).
 
-### Scene 5 — Heater-Off Conflict (`0:46.5–1:04.6`, 18.16s)
-1. Switch scenario pill to **`Heater Off · Infeasible`** (or **`Heater Off`**) and click **`Solve Seating`**.
-2. Hold 4s on the **Conflict** panel (`14` elders need non-draughty seats, `0` available, deficit `14`, `4` ranked fixes).
-3. Scroll slightly if needed so **`Apply Fix: Turn Heaters On`** (top fix) is clearly readable.
-4. Click **`Apply Fix`** and hold 2s as the hall recovers to **`0` rules broken**.
+### `05_heater_off` — Heater-Off Conflict & Fix (`1:21.87–1:39.40`, `17.53s`)
+1. Switch to **`Heater Off · Infeasible`** and click **`Solve Seating`**.
+2. Hold on Conflict panel (`14` elders need sheltered seats, `0` available, `4` ranked fixes). Hover fixes, then click **`Apply Fix: Turn Heaters On`**.
 
-### Scene 6 — Late RSVP Ripple (`1:04.6–1:23.8`, 19.12s)
-1. Click a seated guest on the floor plan → click **`Freeze / Printed Card`** (confirm lock badge).
-2. Click **`+ Late RSVP`** → keep **`Freeze current elders before repairing?`** checked → click **`Quick Demo Family of 5`** (Kulkarni family).
-3. Click **`Preview who moves`** (hold 1.5s), then submit repair.
-4. Hold 3s on **Ripple Diff**: **`+5 Added`**, **`4 Moved`**, **`0 Frozen Moved`**, warm table **`T28`**.
-5. Click **`Place cards`** to flash **`Table Place Cards (42 tables)`** modal for 2s (mention **`Copy summary (WhatsApp)`**), then press **`Esc`** to close.
+### `06_late_rsvp` — Late RSVP Minimal-Disruption Repair (`1:39.40–2:00.50`, `21.10s`)
+1. Click `G001` → click **`Freeze / Printed Card`** (elders remain auto-locked too).
+2. Click **`+ Late RSVP`** → **`Use Demo Family of 5`** (Kulkarni family, Pooja age `74`).
+3. Click **`Preview who moves`**, then **`Seat 5 Guests & Repair`**. Hold on Ripple Diff (`+5 Added`, `4 Moved`, `0 Frozen Moved`, warm table `T28`).
 
-### Scene 7 — AWS Panel & Step Functions (`1:23.8–1:52.0`, 28.28s)
-1. Click **`How this runs on AWS`** toggle button.
-2. Point briefly across the lit inline SVG flow (`Amplify → API Gateway → Lambda → Step Functions → DynamoDB`), measured stage timing bars, execution ARN text, and **`Per-solve cost (estimate)`** formula table.
-3. *(Optional if deployed live):* switch to Tab 2 (**Step Functions** `SeatingStateMachine` graph) for 3s, then Tab 3 (**CloudWatch Logs** `request_id` line) for 3s.
+### `07a_aws_panel` — Where AWS Fits: App Panel (`2:00.50–2:21.73`, `21.23s`)
+1. Click **`How this runs on AWS`**. Hold on the inline SVG pipeline, measured stage timings, and cost estimate table.
+2. Redact the 12-digit AWS account ID inside `.aws-arn-text` before publishing any screen recording.
 
-### Scene 8 — Close (`1:52.0–2:05.4`, 13.32s)
-1. Switch back to Tab 1 showing the solved floor plan (`0` rules broken, warm glow) — or open `#judge` with `6/6 passed` visible.
-2. Overlay / show final URL card: **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** + `https://github.com/01dhruvtripathi/shaadi-seating-solver`. Hold 3s and stop recording.
+### `07b_sfn_replay` — Step Functions Express Trace Replay (`2:21.73–2:40.27`, `18.53s`)
+1. Splice [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`30 fps` conversion, account ID redacted `****3818` from real CloudWatch Logs): `ValidateSolve` → `SolveMap` (5 parallel seeds) → `PickBest` → `IsFeasible` Choice → `SavePlan` / `ExplainConflict`.
+
+### `08_close` — Close & Live Links (`2:40.27–2:53.90`, `13.63s`)
+1. Hold closing card (`video/v2/clips/scene_08_close.png`): `91/91 pytest`, `44/44 Vitest`, `1,000/1,000 parity`, `31/31 live axe (0 crit/ser/mod)`, `Lighthouse 100 Desktop / 100 A11y`, live Amplify URL, public GitHub URL.
 
 ---
 
 ## Post-Record Checks
-- Runtime is **≤ 3:00** (target **~2:25** with the 20s AWS Step Functions console clip).
-- Audio peaks clean, no mic pops or background notifications.
-- Export 1080p MP4 (H.264) or WebM, upload as **Public** or **Unlisted**, and test opening in an incognito window before pasting into the Winter Hacks form.
+- Runtime **`<= 3:00`** (v2 is **`2:53.90`** / `173.90s`).
+- Audio **`-16 LUFS`**, true peak `< -1.5 dBTP`, `48 kHz` stereo AAC (`192k`).
+- Upload clean MP4 + sidecar [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt) (Public or Unlisted) and verify in an incognito window.
