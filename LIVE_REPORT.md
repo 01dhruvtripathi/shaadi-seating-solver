@@ -3,7 +3,7 @@
 **Date:** `2026-12-19T19:09Z` (`2026-12-20 00:39 +05:30`, branch `master`, base `9729ec1` / `v4-audited` at `09fd3bc`)  
 **Release Status:** **Live AWS Deploy (`ap-south-1`), Backend Smoke, EventBridge Warmer, Live Playwright E2E/Axe & Live Silent Video: PASS**
 
-> Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo (`https://github.com/01dhruvtripathi/shaadi-seating-solver`) is currently Private and ready for push + Public visibility after verification; Demo Video URL (pending human voiceover + upload) remains an explicit slot — see [HUMAN_TODO.md](HUMAN_TODO.md).
+> Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo (`https://github.com/01dhruvtripathi/shaadi-seating-solver`) is **Public** (verified HTTP `200` unauthenticated on `2026-12-20`); Demo Video URL (pending upload of narrated `video/final_submission.mp4`) remains an explicit slot — see [HUMAN_TODO.md](HUMAN_TODO.md).
 
 ## 1. Live Deployment Summary (`ap-south-1` Mumbai)
 
@@ -24,8 +24,9 @@
 | Step Functions Evidence | **PASS** — [docs/step-functions-run.txt](docs/step-functions-run.txt) *(local redacted log, gitignored)* (`216,032 B`, **0** unredacted 12-digit IDs) | `describe-state-machine` + CloudWatch Logs (`300` events, **5/5** unique Express executions `SUCCEEDED`, `0` failed) |
 | Live CloudWatch Metrics (`18:44:35Z..19:04:35Z`) | **PASS** — `0` Lambda errors, `0` API `5xx` | `ApiFunction` `96` samples (avg `1655.2 ms` / `2.42 ms` warmer / `1190.8 ms`); `SolveWorkerFunction` `145` inv (`703.9 ms` / `624.8 ms`); API `122` reqs (`0` `5xx`, `2` intentional `4xx`) |
 | Live Playwright E2E + Axe | **PASS — 11/11** (`2.5m`), **22/22** axe (`0` crit / `0` ser / `0` mod) | `API online · \d+ms`, `#judge` `6/6`, Late RSVP `+5 / mv=4 / frz=0`, Compare `16 vs 0`, CSV `405` rows, mobile `375/375` zero overflow |
-| `git remote` / GitHub Push | **IN PROGRESS / READY** — `https://github.com/01dhruvtripathi/shaadi-seating-solver` | Currently Private; push `master --tags`, switch to Public, apply [`github-topics.txt`](github-topics.txt) after verification |
-| Final Voiceover & Video URL | **PENDING (Human)** | Manual 20s SFN console clip + voiceover + upload — see [RECORDING_GUIDE.md](RECORDING_GUIDE.md) |
+| `git remote` / GitHub Push | **PASS (Public)** — `https://github.com/01dhruvtripathi/shaadi-seating-solver` | Unauthenticated HTTPS `HEAD`/`GET` → HTTP **`200`** (`master` pushed, tags incl. `v5-live-deployed`) |
+| Narrated Video & SFN Clip | **PASS (ready to upload)** — [video/final_submission.mp4](video/final_submission.mp4) (`2:37.20`, `16,927,140 B`, `aac` + `mov_text`) & [video/sfn_workflow_20s.mp4](video/sfn_workflow_20s.mp4) (`20.00s`, `1,147,328 B`, silent) | Upload pending — `<DEMO_VIDEO_URL_AFTER_RECORDING>` slot in `README.md` & `SUBMISSION_CHECKLIST.md` |
+| Perf Check (`2026-12-20`, [PERF_LOG.md](PERF_LOG.md)) | **PASS — no change needed** (`6/20` reqs, `0` deploys) | Cold 1-seed **`6.35s`**, warm **`2.39–3.59s`**, full 5-seed parallel (3 cold workers) **`2.91s`** (`SFN 1.97s`); prior `09:50` `27.4s` was a `21.35s` pre-Lambda client stall (`ApiFunction` was `6.05s`) |
 
 > **New-account quota adjustment:** Account `****3818` starts with Lambda `ConcurrentExecutions: 10` (`UnreservedConcurrentExecutions: 10` minimum). Attempt 1 (`SolveReservedConcurrency=5`) rolled back cleanly. `backend/template.yaml` now uses `MinValue: 0` (keeping `Default: 5`), condition `HasReservedConcurrency`, and `AWS::NoValue`, validated by `tests/test_win_contract.py` (`1 passed` incl. `cfn-lint` + `sam validate --lint`). Deployed with `SolveReservedConcurrency=0`, allowing all 5 parallel `SolveMap` seeds to run inside the 10 unreserved slots.
 
@@ -40,17 +41,17 @@
 - **Live source clips (`assets/video/01..08.webm`, VP9 CRF 38, `1920×1080`, `25 fps`, `6,610,497 B` / `6.30 MB`):** `01=8.60s`, `02=13.04s`, `03=13.00s`, `04=11.84s`, `05=18.16s`, `06=19.12s`, `07=28.28s`, `08=13.32s`.
 - **Voiceover & captions:** [VOICEOVER.md](VOICEOVER.md) (**`242` words**, **`115.8 wpm`**, max scene **`128.8 wpm`** `<= 140`, live URL in Scene 8) and [assets/video/captions.srt](assets/video/captions.srt) (`8` cues, `0` overlaps, `0` gaps, `00:00:00,000 --> 00:02:05,360`, **`1,914 B`**).
 
-## 3. Baseline Local Release Gate (Pre-Deploy `scripts/test_all.sh --with-audit --with-e2e`)
+## 3. Baseline Local Release Gate (Latest Offline `scripts/test_all.sh`, `2026-12-20 09:53 IST`)
 
-Executed on `2026-12-19` (`exit 0`, duration `6m11s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`):
+Executed on `2026-12-20` on `master` (`361b749`, exit `0`, duration `3m38s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`). *(Prior pre-deploy `2026-12-19` run with `--with-audit --with-e2e` also passed `91/91` pytest, `pip-audit`, `npm audit`, `11/11` Playwright E2E, `22/22` axe.)*
 
 | Check | Result | Real Measured Numbers |
 |---|---|---|
-| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed (`120.89s`), **`91%` coverage** (`5,305` stmts, `493` missed) |
-| Solver 20-seed benchmark (`comfort` / `family` / `fewest_changes`) | **PASS** | `20/20` feasible each; `comfort` `301.71` (`0.427s`), `family` `656.48` (`0.364s`), `fewest_changes` `706.72` (`0.104s`) |
-| Scale matrix (`100–500` × cap `8/10/12`) & T3/T4 | **PASS** | `12/12` (`0.424–0.494s ≤ 9.0s`); T3 `15/15` (`hv=0, mv=4, frz=0, T28`); T4 `3/3` → `hv=0` |
-| Backend staging, IaC & security audits | **PASS** | `20` files (`783,793 B`), `sam validate --lint` + `cfn-lint`, `bandit -ll`, `pip-audit`, `npm audit` all clean |
-| Frontend unit tests (`vitest`) & offline bundle | **PASS** | `6` files, **`44/44`** (`3.65s`); local entry `index-BYvK8zYV.js` `346.10 kB` raw / `102.93 kB` gzip (`≤ 450 / 110 kB`) |
+| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed (`158.77s`), **`91%` coverage** (`5,305` stmts, `493` missed); golden snapshot unchanged |
+| Solver 20-seed benchmark (`comfort` / `family` / `fewest_changes`) | **PASS** | `20/20` feasible each; `comfort` `301.71` (`0.147s`, `4.52 ms/1k`), `family` `656.48` (`0.133s`, `4.10 ms/1k`), `fewest_changes` `706.72` (`0.113s`, `3.48 ms/1k`) |
+| Scale matrix (`100–500` × cap `8/10/12`) & T3/T4 | **PASS** | `12/12` (`0.404–0.532s ≤ 9.0s`); T3 `15/15` (`hv=0, mv=4, frz=0, T28, 7–8 ms`); T4 `3/3` → `hv=0` |
+| Backend staging, IaC & static security | **PASS** | `20` files (`783,793 B`), `sam validate --lint` + `cfn-lint`, `bandit -ll` all clean |
+| Frontend unit tests (`vitest`) & offline bundle | **PASS** | `6` files, **`44/44`** (`4.60s`); local entry `index-BYvK8zYV.js` `346.10 kB` raw / `102.93 kB` gzip (`≤ 450 / 110 kB`) |
 | Solver golden-contract diff | **PASS** | `0` lines changed in `solver/` or `tests/golden/` |
 
 ## 4. Estimated Worst-Case Cost (`ap-south-1`, Estimate Only)
@@ -62,4 +63,4 @@ Executed on `2026-12-19` (`exit 0`, duration `6m11s`, Python `3.12.10`, Node `v2
 
 ## 5. Remaining Human Steps
 
-See [HUMAN_TODO.md](HUMAN_TODO.md): GitHub push & Public repo → AWS Builder Center student verification → billing budget alert check → 20s manual SFN console clip → voiceover recording & upload → Winter Hacks form submission (before Sun Dec 20, 2026, 10:00 PM IST) → post-judging teardown (`scripts/teardown.sh`, plus deleting SAM managed S3 bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`).
+See [HUMAN_TODO.md](HUMAN_TODO.md): AWS Builder Center student verification (profile picture & bio) → AWS Budget alert → review/upload `video/final_submission.mp4` & fill `<DEMO_VIDEO_URL_AFTER_RECORDING>` → Winter Hacks form submission (before Sun Dec 20, 2026, midnight IST; personal target 6:00 PM IST) → post-judging teardown (`scripts/teardown.sh`, plus deleting SAM managed S3 bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`).
