@@ -33,7 +33,7 @@
 | `BUG-006` | P2 | `backend/template.yaml` CORS omitted `X-Request-Id` in `AllowHeaders`/`ExposeHeaders` | **FIXED** (live verified) | `419b262` | `test_win_contract.py::test_template_w2_w5_resources_iam_and_lint` + live browser `fetch` |
 | `BUG-008` | P2 | Tag/staging/concurrency/Lighthouse drift across `README.md`, `IMPACT.md`, `LIVE_REPORT.md`, `SUBMISSION_CHECKLIST.md` | **FIXED** | Phase 4d docs commit | Phase 4e grep / link check |
 | `BUG-007` | P2 | `GET /plan/{id}?version=N` pairs historical assignments with mutable current `guests` | **OPEN** (Known Limitation) | — | — |
-| `BUG-009` | P2 | 6 auto-created Lambda log groups lack `retentionInDays` (SFN log group is `7` days) | **OPEN** (Known Limitation) | — | — |
+| `BUG-009` | P2 | 6 auto-created Lambda log groups lacked `retentionInDays` (SFN log group is `7` days) | **FIXED** (live `put-retention-policy` 7d, verified `7/7`) | AWS ops (`2026-12-20`) | `describe-log-groups` (`7/7` = `7` days) |
 | `BUG-010` | P2 | `execution_arn` exposes 12-digit AWS account ID publicly (account IDs are not secrets) | **OPEN** (Known Limitation) | — | — |
 | `BUG-011` | P2 | Light-only ivory theme (no dark-mode palette under `color-scheme: dark`) | **OPEN** (Known Limitation) | — | — |
 | `BUG-012` | P2 | `AwsPanel.tsx` dead optional fields (`seeds`, `console_url`) & `1.8s` fallback when timings absent | **OPEN** (Known Limitation) | — | — |
@@ -59,7 +59,7 @@
 
 ## 6. Open Defects & Known Limitations
 
-Zero P0 and zero open P1 defects. Open P2/Info items are documented in [`BUGS.md`](BUGS.md) and [`README.md`](README.md#honest-scope-notes--known-limitations): `BUG-007` (mutable guests on historical `GET /plan?version=N`), `BUG-009` (6 Lambda log groups retention unset), `BUG-010` (`execution_arn` account ID for console deep link), `BUG-011` (light-only palette), `BUG-012` (unused optional `AwsPanel` fields), `BUG-013` (`LateRsvpModal` max `10`), `BUG-014` (minor `aria-allowed-role` hints, `0` crit/ser/mod), `BUG-015` (API GW default route-miss `404`), and Firefox `UNKNOWN` (cached `firefox-1538` timeout).
+Zero P0 and zero open P1 defects. Open P2/Info items are documented in [`BUGS.md`](BUGS.md) and [`README.md`](README.md#honest-scope-notes--known-limitations): `BUG-007` (mutable guests on historical `GET /plan?version=N`), `BUG-010` (`execution_arn` account ID for console deep link), `BUG-011` (light-only palette), `BUG-012` (unused optional `AwsPanel` fields), `BUG-013` (`LateRsvpModal` max `10`), `BUG-014` (minor `aria-allowed-role` hints, `0` crit/ser/mod), `BUG-015` (API GW default route-miss `404`), and Firefox `UNKNOWN` (cached `firefox-1538` timeout). *(`BUG-009` closed post-audit: 7-day retention set on all 6 Lambda log groups + SFN.)*
 
 ## 7. Remaining Human Steps
 

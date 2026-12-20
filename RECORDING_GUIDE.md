@@ -1,22 +1,23 @@
 # Recording Guide — Upload-Ready Video, Disclosures & Optional Human Voiceover
 
-An upload-ready **`2:37.20` (`157.20s`, strictly `< 3:00`)** video is already built at [`video/final_submission.mp4`](video/final_submission.mp4). This guide documents exactly how it was produced (**full disclosure**) and how to **optionally** swap in your own recorded voice or a live AWS Console capture before uploading.
+An upload-ready, frame-locked **`2:53.90` (`173.90s`, strictly `< 3:00`)** video is already built at [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4). This guide documents exactly how it was produced (**full disclosure**) and how to **optionally** swap in your own recorded voice or a live AWS Console capture before uploading.
 
 > **Honest Disclosure:**
-> - **Narration:** [`video/final_submission.mp4`](video/final_submission.mp4) uses **`edge-tts 7.4.2` neural TTS** with voice **`en-IN-NeerjaExpressiveNeural`** (`rate +0%` on S3/S6, `+7%` on S5/S8, `+8%` on S1/S2/S4/S7/S7b), mastered to `-16.0 LUFS` / `-2.2 dBFS`.
-> - **Step Functions segment (`s7b`):** embeds [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) — a **real CloudWatch Logs execution-trace replay** generated from `backend/statemachine/seating_workflow.asl.json` + redacted `docs/step-functions-run.txt` (**not** an AWS Console screen recording; zero fake Console chrome, `<ACCOUNT_ID>` / `****3818` only).
+> - **Primary v2 Narration:** [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) uses **`edge-tts 7.4.2` neural TTS** with voice **`en-IN-PrabhatNeural`** (`rate="+8%"`, hyphenated pronunciation map in `video/v2/timeline.json`), `30/30` cues locked `+0.05..+0.15s`, mastered to **`-16.00 LUFS` / `-3.91 dBTP`**, ARN account ID `<REDACTED>` across `402/670` visible frames.
+> - **Legacy v1 fallback:** [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`, `en-IN-NeerjaExpressiveNeural`) is preserved untouched.
+> - **Step Functions segment (`07b`):** embeds [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) — a **real CloudWatch Logs execution-trace replay** generated from `backend/statemachine/seating_workflow.asl.json` + redacted `docs/step-functions-run.txt` (**not** an AWS Console screen recording; zero fake Console chrome, `<ACCOUNT_ID>` / `****3818` only).
 
 ---
 
-## What You Already Have
+## What You Already Have (v2 Primary)
 
-- **`video/final_submission.mp4`** — complete upload-ready **`2:37.20` (`157.20s`)** narrated video (`16,927,140 B` / `16.14 MiB`, `861.4 kbps`, `1920×1080`, `25 fps`, H.264 `yuv420p`, `AAC 48 kHz stereo`, **`-16.0 LUFS` / `-2.2 dBFS`**, `moov` faststart, embedded `mov_text` English subs). Includes `3.0s` intro card, live Scenes 1–7, `20s` SFN trace replay (+ `2.64s` hold), Scene 8, and `3.0s` outro card with live Amplify + GitHub URLs.
-- **`video/final_submission_captions.srt`** — standalone WordBoundary-aligned SRT (`30` cues, `<= 2` lines/cue, `0` overlaps, `00:00:03,346 → 00:02:33,776`, **`3,102 B`**).
-- **`video/sfn_workflow_20s.mp4`** — standalone `20.00s` real CloudWatch Logs Step Functions Express trace replay (`1,147,328 B`, `1920×1080`, `25 fps`, H.264 `yuv420p`, `0` audio streams, `5/5 SUCCEEDED`).
-- **`video/master_silent.mp4`** — untouched silent master of the 8 live `1920×1080` app captures (**`2:05.36` / `125.36s`**, `7,631,623 B`, `yuv420p`, `25 fps`, `0` audio streams, `moov` faststart).
-- **`assets/video/captions.srt`** — synced SRT for `master_silent.mp4` matching `VOICEOVER.md` verbatim (`8` cues, `0` overlaps, `00:00:00,000 → 00:02:05,360`, `1,914 B`).
-- **`VOICEOVER.md`** — crisp **242-word** spoken script (**`115.8 wpm`**, max scene `128.8 wpm`, safely under `140 wpm` on every scene; Scene 8 already uses live URL `https://main.d2q3i7xzaymsbe.amplifyapp.com`).
+- **`video/v2/final_submission_v2.mp4`** — primary **`2:53.90` (`173.90s`)** narrated video (`16.60 MiB`, `1920×1080`, `30 fps`, H.264 `yuv420p` `bt709`, `AAC 48 kHz stereo`, **`-16.00 LUFS` / `-3.91 dBTP`**, `A/V diff 0.012s`, `moov` faststart).
+- **`video/v2/final_submission_v2.srt`** — sidecar SRT (`39` cues, `<= 2` lines, `<= 41` chars/line, `<= 16.49` CPS, `0` overlaps, `3,733 B`).
+- **Own-voice kit (`video/v2/own_voice/`):** `silent_master_v2.mp4` (`12.82 MiB`, silent), `script.md` (30 timed lines), and `mux_own_voice.py` (two-pass `-16 LUFS` muxer, smoke-tested `-0.01s`).
+- **`VOICEOVER.md`** — verbatim v2 script (**`362` caption words**, **`133.1 wpm`** active speech / `124.9 wpm` overall).
+- **`video/sfn_workflow_20s.mp4`** — standalone `20.00s` CloudWatch Logs Step Functions Express trace replay (`1,147,328 B`, `5/5 SUCCEEDED`).
 - **`assets/cover-1280x720.png`** — live-captured video thumbnail / cover image (`605,144 B`).
+- *(Legacy v1 archive preserved: `video/final_submission.mp4`, `video/final_submission_captions.srt`, `video/master_silent.mp4`, `assets/video/captions.srt`.)*
 
 > **Already live:** The 8 clips in `assets/video/` and `video/master_silent.mp4` were captured directly against the live Amplify deployment (`https://main.d2q3i7xzaymsbe.amplifyapp.com`, green `API online` chip, zero offline banners). No app re-record is needed unless you want extra scenes!
 
@@ -41,15 +42,16 @@ AWS Console login cannot be automated, so record this short **20-second** real c
 
 ---
 
-## Part 2 — Add Your Voiceover (Option A: Windows Clipchamp — Easiest Free Tool)
+## Part 2 — Add Your Own Voiceover (Recommended: `video/v2/own_voice/`)
 
-1. Open **Microsoft Clipchamp** (preinstalled on Windows 11, free tier exports `1080p` with no watermark).
-2. Click **Create a new video** → **Import media** → add `video/master_silent.mp4` and `video/sfn_console_20s.mp4`.
-3. Drag `master_silent.mp4` onto the timeline. Insert `sfn_console_20s.mp4` right after Scene 7 (`~1:52.0`) — or replace the tail of Scene 7 so the closing URL stays at the end!
-4. Click **Record & create → Audio** (or record on your phone/headset in a quiet room and import the `.wav`/`.m4a`).
-5. Read [`VOICEOVER.md`](VOICEOVER.md) scene by scene while watching the preview timer (`~120 wpm`, calm and natural — pause briefly between scenes).
-6. *(Optional)* Upload `assets/video/captions.srt` under **Captions → Upload captions** (re-time Scene 8 cue by +20s if you inserted the SFN clip before Scene 8).
-7. Click **Export → 1080p (HD)**, verify total duration is **under `3:00` (`~2:25`)**, and watch once with headphones!
+1. Record your voice in a quiet room reading [`video/v2/own_voice/script.md`](video/v2/own_voice/script.md) (timed to `silent_master_v2.mp4`, **`2:53.90`**).
+2. Mux cleanly with automatic two-pass **`-16 LUFS`** normalization and duration check:
+   ```bash
+   python video/v2/own_voice/mux_own_voice.py path/to/my_voice.wav --output video/v2/final_submission_own_voice.mp4
+   ```
+3. Or use **Windows Clipchamp** (free, 1080p, no watermark): import `video/v2/own_voice/silent_master_v2.mp4`, record/import your audio, optionally upload `video/v2/final_submission_v2.srt`, and export **1080p**.
+
+*(Legacy v1 manual Clipchamp steps using `video/master_silent.mp4` remain available via git tag `v6-final`.)*
 
 ---
 
