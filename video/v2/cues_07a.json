@@ -1,0 +1,11 @@
+{
+  "scene": "07a",
+  "clip": "video/v2/clips/scene_07a.webm",
+  "duration_ms": 26800,
+  "api_reqs": 4,
+  "cues": {
+    "s7_aws_open": 9614,
+    "s7_aws_diagram": 14134,
+    "s7_aws_timings": 20295
+  }
+}

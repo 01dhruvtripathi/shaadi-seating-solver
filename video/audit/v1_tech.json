@@ -1,0 +1,1168 @@
+{
+  "ffprobe": {
+    "final_submission": {
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+          "profile": "High",
+          "level": 40,
+          "codec_type": "video",
+          "codec_tag_string": "avc1",
+          "codec_tag": "0x31637661",
+          "mime_codec_string": "avc1.640028",
+          "width": 1920,
+          "height": 1080,
+          "coded_width": 1920,
+          "coded_height": 1080,
+          "has_b_frames": 2,
+          "sample_aspect_ratio": "1:1",
+          "display_aspect_ratio": "16:9",
+          "pix_fmt": "yuv420p",
+          "chroma_location": "left",
+          "field_order": "progressive",
+          "is_avc": "true",
+          "nal_length_size": "4",
+          "id": "0x1",
+          "r_frame_rate": "25/1",
+          "avg_frame_rate": "25/1",
+          "time_base": "1/12800",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 2012160,
+          "duration": "157.200000",
+          "bit_rate": "695305",
+          "bits_per_raw_sample": "8",
+          "nb_frames": "3930",
+          "extradata_size": 48,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "und",
+            "handler_name": "VideoHandler",
+            "encoder": "Lavc63.24.100 libx264"
+          }
+        },
+        {
+          "index": 1,
+          "codec_name": "aac",
+          "codec_long_name": "AAC (Advanced Audio Coding)",
+          "profile": "LC",
+          "codec_type": "audio",
+          "codec_tag_string": "mp4a",
+          "codec_tag": "0x6134706d",
+          "mime_codec_string": "mp4a.40.2",
+          "sample_fmt": "fltp",
+          "sample_rate": "48000",
+          "channels": 2,
+          "channel_layout": "stereo",
+          "bits_per_sample": 0,
+          "initial_padding": 1024,
+          "seek_preroll": 1024,
+          "id": "0x2",
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/48000",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 7545600,
+          "duration": "157.200000",
+          "bit_rate": "159787",
+          "nb_frames": "7370",
+          "extradata_size": 5,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "und",
+            "handler_name": "SoundHandler"
+          }
+        },
+        {
+          "index": 2,
+          "codec_name": "mov_text",
+          "codec_long_name": "MOV text",
+          "codec_type": "subtitle",
+          "codec_tag_string": "tx3g",
+          "codec_tag": "0x67337874",
+          "id": "0x3",
+          "r_frame_rate": "0/0",
+          "avg_frame_rate": "0/0",
+          "time_base": "1/1000000",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 153776000,
+          "duration": "153.776000",
+          "bit_rate": "104",
+          "nb_frames": "40",
+          "extradata_size": 68,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "eng",
+            "handler_name": "SubtitleHandler",
+            "name": "English"
+          }
+        }
+      ],
+      "format": {
+        "filename": "c:\\Users\\hp\\Desktop\\AWS\\video\\final_submission.mp4",
+        "nb_streams": 3,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "format_long_name": "QuickTime / MOV",
+        "start_time": "0.000000",
+        "duration": "157.200000",
+        "size": "16927140",
+        "bit_rate": "861432",
+        "probe_score": 100,
+        "tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf63.16.100"
+        }
+      },
+      "atoms": {
+        "top_level_atoms": [
+          {
+            "type": "ftyp",
+            "offset": 0,
+            "size": 32
+          },
+          {
+            "type": "moov",
+            "offset": 32,
+            "size": 121985
+          },
+          {
+            "type": "free",
+            "offset": 122017,
+            "size": 8
+          },
+          {
+            "type": "mdat",
+            "offset": 122025,
+            "size": 16805115
+          }
+        ],
+        "moov_offset": 32,
+        "mdat_offset": 122025,
+        "faststart": true
+      }
+    },
+    "master_silent": {
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+          "profile": "High",
+          "level": 40,
+          "codec_type": "video",
+          "codec_tag_string": "avc1",
+          "codec_tag": "0x31637661",
+          "mime_codec_string": "avc1.640028",
+          "width": 1920,
+          "height": 1080,
+          "coded_width": 1920,
+          "coded_height": 1080,
+          "has_b_frames": 2,
+          "sample_aspect_ratio": "1:1",
+          "display_aspect_ratio": "16:9",
+          "pix_fmt": "yuv420p",
+          "chroma_location": "center",
+          "field_order": "progressive",
+          "is_avc": "true",
+          "nal_length_size": "4",
+          "id": "0x1",
+          "r_frame_rate": "25/1",
+          "avg_frame_rate": "25/1",
+          "time_base": "1/12800",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 1604608,
+          "duration": "125.360000",
+          "bit_rate": "484615",
+          "bits_per_raw_sample": "8",
+          "nb_frames": "3134",
+          "extradata_size": 48,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "eng",
+            "handler_name": "VideoHandler",
+            "encoder": "Lavc63.24.100 libx264"
+          }
+        }
+      ],
+      "format": {
+        "filename": "c:\\Users\\hp\\Desktop\\AWS\\video\\master_silent.mp4",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "format_long_name": "QuickTime / MOV",
+        "start_time": "0.000000",
+        "duration": "125.360000",
+        "size": "7631623",
+        "bit_rate": "487021",
+        "probe_score": 100,
+        "tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf63.16.100"
+        }
+      },
+      "atoms": {
+        "top_level_atoms": [
+          {
+            "type": "ftyp",
+            "offset": 0,
+            "size": 32
+          },
+          {
+            "type": "moov",
+            "offset": 32,
+            "size": 37657
+          },
+          {
+            "type": "free",
+            "offset": 37689,
+            "size": 8
+          },
+          {
+            "type": "mdat",
+            "offset": 37697,
+            "size": 7593926
+          }
+        ],
+        "moov_offset": 32,
+        "mdat_offset": 37697,
+        "faststart": true
+      }
+    },
+    "sfn_workflow_20s": {
+      "streams": [
+        {
+          "index": 0,
+          "codec_name": "h264",
+          "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+          "profile": "High",
+          "level": 40,
+          "codec_type": "video",
+          "codec_tag_string": "avc1",
+          "codec_tag": "0x31637661",
+          "mime_codec_string": "avc1.640028",
+          "width": 1920,
+          "height": 1080,
+          "coded_width": 1920,
+          "coded_height": 1080,
+          "has_b_frames": 2,
+          "pix_fmt": "yuv420p",
+          "chroma_location": "left",
+          "field_order": "progressive",
+          "is_avc": "true",
+          "nal_length_size": "4",
+          "id": "0x1",
+          "r_frame_rate": "25/1",
+          "avg_frame_rate": "25/1",
+          "time_base": "1/12800",
+          "start_pts": 0,
+          "start_time": "0.000000",
+          "duration_ts": 256000,
+          "duration": "20.000000",
+          "bit_rate": "456208",
+          "bits_per_raw_sample": "8",
+          "nb_frames": "500",
+          "extradata_size": 47,
+          "disposition": {
+            "default": 1,
+            "dub": 0,
+            "original": 0,
+            "comment": 0,
+            "lyrics": 0,
+            "karaoke": 0,
+            "forced": 0,
+            "hearing_impaired": 0,
+            "visual_impaired": 0,
+            "clean_effects": 0,
+            "attached_pic": 0,
+            "timed_thumbnails": 0,
+            "non_diegetic": 0,
+            "captions": 0,
+            "descriptions": 0,
+            "metadata": 0,
+            "dependent": 0,
+            "still_image": 0,
+            "multilayer": 0
+          },
+          "tags": {
+            "language": "und",
+            "handler_name": "VideoHandler",
+            "encoder": "Lavc63.24.100 libx264"
+          }
+        }
+      ],
+      "format": {
+        "filename": "c:\\Users\\hp\\Desktop\\AWS\\video\\sfn_workflow_20s.mp4",
+        "nb_streams": 1,
+        "nb_programs": 0,
+        "nb_stream_groups": 0,
+        "format_name": "mov,mp4,m4a,3gp,3g2,mj2",
+        "format_long_name": "QuickTime / MOV",
+        "start_time": "0.000000",
+        "duration": "20.000000",
+        "size": "1147328",
+        "bit_rate": "458931",
+        "probe_score": 100,
+        "tags": {
+          "major_brand": "isom",
+          "minor_version": "512",
+          "compatible_brands": "isomiso2avc1mp41",
+          "encoder": "Lavf63.16.100"
+        }
+      },
+      "atoms": {
+        "top_level_atoms": [
+          {
+            "type": "ftyp",
+            "offset": 0,
+            "size": 32
+          },
+          {
+            "type": "moov",
+            "offset": 32,
+            "size": 6760
+          },
+          {
+            "type": "free",
+            "offset": 6792,
+            "size": 8
+          },
+          {
+            "type": "mdat",
+            "offset": 6800,
+            "size": 1140528
+          }
+        ],
+        "moov_offset": 32,
+        "mdat_offset": 6800,
+        "faststart": true
+      }
+    }
+  },
+  "final_submission_diagnostics": {
+    "loudnorm": {
+      "input_i": "-16.00",
+      "input_tp": "-2.17",
+      "input_lra": "3.50",
+      "input_thresh": "-26.17",
+      "output_i": "-16.06",
+      "output_tp": "-1.58",
+      "output_lra": "3.60",
+      "output_thresh": "-26.23",
+      "normalization_type": "dynamic",
+      "target_offset": "0.06"
+    },
+    "astats": {
+      "ch1": {
+        "DC offset": "0.000000",
+        "Min level": "-0.755771",
+        "Max level": "0.777043",
+        "Min difference": "0.000000",
+        "Max difference": "0.430112",
+        "Mean difference": "0.008474",
+        "RMS difference": "0.019000",
+        "Peak level dB": "-2.191099",
+        "RMS level dB": "-19.646633",
+        "RMS peak dB": "-11.758524",
+        "RMS through dB": "-inf",
+        "Crest factor": "7.460651",
+        "Flat factor": "0.000000",
+        "Peak count": "2",
+        "Abs Peak count": "1",
+        "Noise floor dB": "-inf",
+        "Noise floor count": "1230643",
+        "Entropy": "0.673206",
+        "Bit depth": "31/32/32/32",
+        "Dynamic range": "270.271582",
+        "Zero crossings": "717000",
+        "Zero crossings rate": "0.095022",
+        "Number of NaNs": "0",
+        "Number of Infs": "0",
+        "Number of denormals": "0"
+      },
+      "ch2": {
+        "DC offset": "0.000000",
+        "Min level": "-0.755771",
+        "Max level": "0.777043",
+        "Min difference": "0.000000",
+        "Max difference": "0.430112",
+        "Mean difference": "0.008474",
+        "RMS difference": "0.019000",
+        "Peak level dB": "-2.191099",
+        "RMS level dB": "-19.646626",
+        "RMS peak dB": "-11.758524",
+        "RMS through dB": "-inf",
+        "Crest factor": "7.460645",
+        "Flat factor": "0.000000",
+        "Peak count": "2",
+        "Abs Peak count": "1",
+        "Noise floor dB": "-inf",
+        "Noise floor count": "1230643",
+        "Entropy": "0.673206",
+        "Bit depth": "31/32/32/32",
+        "Dynamic range": "270.271582",
+        "Zero crossings": "716934",
+        "Zero crossings rate": "0.095014",
+        "Number of NaNs": "0",
+        "Number of Infs": "0",
+        "Number of denormals": "0"
+      },
+      "overall": {
+        "DC offset": "0.000000",
+        "Min level": "-0.755771",
+        "Max level": "0.777043",
+        "Min difference": "0.000000",
+        "Max difference": "0.430112",
+        "Mean difference": "0.008474",
+        "RMS difference": "0.019000",
+        "Peak level dB": "-2.191099",
+        "RMS level dB": "-19.646630",
+        "RMS peak dB": "-11.758524",
+        "RMS through dB": "-inf",
+        "Flat factor": "0.000000",
+        "Peak count": "2.000000",
+        "Abs Peak count": "1.000000",
+        "Noise floor dB": "-inf",
+        "Noise floor count": "1230643.000000",
+        "Entropy": "0.673206",
+        "Bit depth": "31/32/32/32",
+        "Number of samples": "7545600",
+        "Number of NaNs": "0.000000",
+        "Number of Infs": "0.000000",
+        "Number of denormals": "0.000000"
+      }
+    },
+    "silencedetect": [
+      {
+        "start": 0.0,
+        "end": 3.412187,
+        "duration": 3.412187
+      },
+      {
+        "start": 11.553229,
+        "end": 13.226458,
+        "duration": 1.673229
+      },
+      {
+        "start": 16.720479,
+        "end": 17.635271,
+        "duration": 0.914792
+      },
+      {
+        "start": 24.875208,
+        "end": 26.520187,
+        "duration": 1.644979
+      },
+      {
+        "start": 28.418729,
+        "end": 29.507667,
+        "duration": 1.088937
+      },
+      {
+        "start": 37.725021,
+        "end": 39.511583,
+        "duration": 1.786562
+      },
+      {
+        "start": 45.997771,
+        "end": 46.88525,
+        "duration": 0.887479
+      },
+      {
+        "start": 50.134646,
+        "end": 51.816458,
+        "duration": 1.681812
+      },
+      {
+        "start": 54.369,
+        "end": 55.31625,
+        "duration": 0.94725
+      },
+      {
+        "start": 64.516792,
+        "end": 65.444375,
+        "duration": 0.927583
+      },
+      {
+        "start": 68.413958,
+        "end": 70.344146,
+        "duration": 1.930187
+      },
+      {
+        "start": 74.323,
+        "end": 75.322792,
+        "duration": 0.999792
+      },
+      {
+        "start": 76.645146,
+        "end": 77.59425,
+        "duration": 0.949104
+      },
+      {
+        "start": 83.85475,
+        "end": 89.259208,
+        "duration": 5.404458
+      },
+      {
+        "start": 111.798375,
+        "end": 112.731896,
+        "duration": 0.933521
+      },
+      {
+        "start": 116.807812,
+        "end": 118.535104,
+        "duration": 1.727292
+      },
+      {
+        "start": 124.768417,
+        "end": 125.676646,
+        "duration": 0.908229
+      },
+      {
+        "start": 139.510437,
+        "end": 141.167062,
+        "duration": 1.656625
+      },
+      {
+        "start": 147.078208,
+        "end": 148.018833,
+        "duration": 0.940625
+      },
+      {
+        "start": 152.928875,
+        "end": 157.2,
+        "duration": 4.271125
+      }
+    ],
+    "blackdetect": [],
+    "freezedetect": [
+      {
+        "start": 0.4,
+        "end": 2.8,
+        "duration": 2.4
+      },
+      {
+        "start": 5.0,
+        "end": 8.12,
+        "duration": 3.12
+      },
+      {
+        "start": 8.12,
+        "end": 12.8,
+        "duration": 4.68
+      },
+      {
+        "start": 24.08,
+        "end": 26.08,
+        "duration": 2.0
+      },
+      {
+        "start": 32.8,
+        "end": 35.0,
+        "duration": 2.2
+      },
+      {
+        "start": 46.12,
+        "end": 49.08,
+        "duration": 2.96
+      },
+      {
+        "start": 61.64,
+        "end": 63.56,
+        "duration": 1.92
+      },
+      {
+        "start": 64.44,
+        "end": 66.72,
+        "duration": 2.28
+      },
+      {
+        "start": 67.16,
+        "end": 68.68,
+        "duration": 1.52
+      },
+      {
+        "start": 80.44,
+        "end": 82.32,
+        "duration": 1.88
+      },
+      {
+        "start": 82.48,
+        "end": 84.68,
+        "duration": 2.2
+      },
+      {
+        "start": 85.92,
+        "end": 88.84,
+        "duration": 2.92
+      },
+      {
+        "start": 96.56,
+        "end": 98.84,
+        "duration": 2.28
+      },
+      {
+        "start": 99.88,
+        "end": 103.6,
+        "duration": 3.72
+      },
+      {
+        "start": 104.2,
+        "end": 109.8,
+        "duration": 5.6
+      },
+      {
+        "start": 109.8,
+        "end": 114.8,
+        "duration": 5.0
+      },
+      {
+        "start": 114.8,
+        "end": 117.92,
+        "duration": 3.12
+      },
+      {
+        "start": 135.12,
+        "end": 138.16,
+        "duration": 3.04
+      },
+      {
+        "start": 138.16,
+        "end": 140.56,
+        "duration": 2.4
+      },
+      {
+        "start": 148.76,
+        "end": 151.0,
+        "duration": 2.24
+      },
+      {
+        "start": 151.0,
+        "end": 154.0,
+        "duration": 3.0
+      },
+      {
+        "start": 154.44,
+        "end": 156.76,
+        "duration": 2.32
+      }
+    ],
+    "scene_changes_pts_time": [
+      3.04,
+      12.8,
+      39.08,
+      51.4,
+      60.36,
+      67.04,
+      69.72,
+      77.16,
+      77.96,
+      78.12,
+      85.04,
+      85.4,
+      117.92,
+      140.8,
+      148.76,
+      151.0,
+      154.0
+    ],
+    "audio_10s_windows": [
+      {
+        "start": 0.0,
+        "end": 10.0,
+        "rms_dbfs": "-19.747885",
+        "peak_dbfs": "-2.313510",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 10.0,
+        "end": 20.0,
+        "rms_dbfs": "-19.514852",
+        "peak_dbfs": "-2.763685",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 20.0,
+        "end": 30.0,
+        "rms_dbfs": "-19.939279",
+        "peak_dbfs": "-3.158697",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 30.0,
+        "end": 40.0,
+        "rms_dbfs": "-19.484816",
+        "peak_dbfs": "-2.603691",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 40.0,
+        "end": 50.0,
+        "rms_dbfs": "-18.689810",
+        "peak_dbfs": "-3.327079",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 50.0,
+        "end": 60.0,
+        "rms_dbfs": "-20.055463",
+        "peak_dbfs": "-3.529101",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 60.0,
+        "end": 70.0,
+        "rms_dbfs": "-19.872112",
+        "peak_dbfs": "-3.530618",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 70.0,
+        "end": 80.0,
+        "rms_dbfs": "-19.723006",
+        "peak_dbfs": "-2.548673",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 80.0,
+        "end": 90.0,
+        "rms_dbfs": "-21.766074",
+        "peak_dbfs": "-2.641028",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 90.0,
+        "end": 100.0,
+        "rms_dbfs": "-18.749334",
+        "peak_dbfs": "-2.550740",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 100.0,
+        "end": 110.0,
+        "rms_dbfs": "-19.683388",
+        "peak_dbfs": "-3.069245",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 110.0,
+        "end": 120.0,
+        "rms_dbfs": "-19.655785",
+        "peak_dbfs": "-2.934965",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 120.0,
+        "end": 130.0,
+        "rms_dbfs": "-19.234186",
+        "peak_dbfs": "-2.191099",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 130.0,
+        "end": 140.0,
+        "rms_dbfs": "-18.498963",
+        "peak_dbfs": "-2.432198",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 140.0,
+        "end": 150.0,
+        "rms_dbfs": "-19.488173",
+        "peak_dbfs": "-2.652020",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      },
+      {
+        "start": 150.0,
+        "end": 157.2,
+        "rms_dbfs": "-22.436096",
+        "peak_dbfs": "-3.415311",
+        "crest_factor": null,
+        "flat_factor": "0.000000",
+        "peak_count": "2.000000",
+        "dynamic_range": null
+      }
+    ],
+    "join_checks": [
+      {
+        "scene_idx": 1,
+        "pts_time": 3.04,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 2,
+        "pts_time": 12.8,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 3,
+        "pts_time": 39.08,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 4,
+        "pts_time": 51.4,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 5,
+        "pts_time": 60.36,
+        "rms_dbfs": "-17.820430",
+        "peak_dbfs": "-5.997383",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 6,
+        "pts_time": 67.04,
+        "rms_dbfs": "-17.726525",
+        "peak_dbfs": "-3.961587",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 7,
+        "pts_time": 69.72,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 8,
+        "pts_time": 77.16,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 9,
+        "pts_time": 77.96,
+        "rms_dbfs": "-17.505077",
+        "peak_dbfs": "-5.499959",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 10,
+        "pts_time": 78.12,
+        "rms_dbfs": "-17.369362",
+        "peak_dbfs": "-5.499959",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 11,
+        "pts_time": 85.04,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 12,
+        "pts_time": 85.4,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 13,
+        "pts_time": 117.92,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 14,
+        "pts_time": 140.8,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      },
+      {
+        "scene_idx": 15,
+        "pts_time": 148.76,
+        "rms_dbfs": "-17.589457",
+        "peak_dbfs": "-7.330127",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 16,
+        "pts_time": 151.0,
+        "rms_dbfs": "-21.074903",
+        "peak_dbfs": "-7.485478",
+        "peak_count": "2.000000",
+        "flat_factor": "0.000000"
+      },
+      {
+        "scene_idx": 17,
+        "pts_time": 154.0,
+        "rms_dbfs": "-inf",
+        "peak_dbfs": "-inf",
+        "peak_count": "48000.000000",
+        "flat_factor": "-inf"
+      }
+    ]
+  },
+  "sfn_workflow_diagnostics": {
+    "blackdetect": [],
+    "freezedetect": [
+      {
+        "start": 17.0,
+        "end": null,
+        "duration": null
+      }
+    ],
+    "scene_changes_pts_time": []
+  },
+  "frames": {
+    "interval_2s_count": 80,
+    "scene_change_triplets": [
+      "video/audit/frames/sc_01_before.png",
+      "video/audit/frames/sc_01_at.png",
+      "video/audit/frames/sc_01_after.png",
+      "video/audit/frames/sc_02_before.png",
+      "video/audit/frames/sc_02_at.png",
+      "video/audit/frames/sc_02_after.png",
+      "video/audit/frames/sc_03_before.png",
+      "video/audit/frames/sc_03_at.png",
+      "video/audit/frames/sc_03_after.png",
+      "video/audit/frames/sc_04_before.png",
+      "video/audit/frames/sc_04_at.png",
+      "video/audit/frames/sc_04_after.png",
+      "video/audit/frames/sc_05_before.png",
+      "video/audit/frames/sc_05_at.png",
+      "video/audit/frames/sc_05_after.png",
+      "video/audit/frames/sc_06_before.png",
+      "video/audit/frames/sc_06_at.png",
+      "video/audit/frames/sc_06_after.png",
+      "video/audit/frames/sc_07_before.png",
+      "video/audit/frames/sc_07_at.png",
+      "video/audit/frames/sc_07_after.png",
+      "video/audit/frames/sc_08_before.png",
+      "video/audit/frames/sc_08_at.png",
+      "video/audit/frames/sc_08_after.png",
+      "video/audit/frames/sc_09_before.png",
+      "video/audit/frames/sc_09_at.png",
+      "video/audit/frames/sc_09_after.png",
+      "video/audit/frames/sc_10_before.png",
+      "video/audit/frames/sc_10_at.png",
+      "video/audit/frames/sc_10_after.png",
+      "video/audit/frames/sc_11_before.png",
+      "video/audit/frames/sc_11_at.png",
+      "video/audit/frames/sc_11_after.png",
+      "video/audit/frames/sc_12_before.png",
+      "video/audit/frames/sc_12_at.png",
+      "video/audit/frames/sc_12_after.png",
+      "video/audit/frames/sc_13_before.png",
+      "video/audit/frames/sc_13_at.png",
+      "video/audit/frames/sc_13_after.png",
+      "video/audit/frames/sc_14_before.png",
+      "video/audit/frames/sc_14_at.png",
+      "video/audit/frames/sc_14_after.png",
+      "video/audit/frames/sc_15_before.png",
+      "video/audit/frames/sc_15_at.png",
+      "video/audit/frames/sc_15_after.png",
+      "video/audit/frames/sc_16_before.png",
+      "video/audit/frames/sc_16_at.png",
+      "video/audit/frames/sc_16_after.png",
+      "video/audit/frames/sc_17_before.png",
+      "video/audit/frames/sc_17_at.png",
+      "video/audit/frames/sc_17_after.png"
+    ],
+    "sfn_frames": [
+      "video/audit/frames/sfn_00s.png",
+      "video/audit/frames/sfn_05s.png",
+      "video/audit/frames/sfn_10s.png",
+      "video/audit/frames/sfn_15s.png",
+      "video/audit/frames/sfn_19s.png"
+    ],
+    "contact_sheets": [
+      "video/audit/sheet_01.jpg",
+      "video/audit/sheet_02.jpg",
+      "video/audit/sheet_03.jpg"
+    ]
+  },
+  "tts": {
+    "edge_tts_version_installed": "7.2.7",
+    "edge_tts_exit_code": 0,
+    "en_IN_count": 3,
+    "en_US_count": 17,
+    "en_GB_count": 2,
+    "en_IN_voices": [
+      "en-IN-NeerjaExpressiveNeural     Female    General                Friendly, Positive",
+      "en-IN-NeerjaNeural               Female    General                Friendly, Positive",
+      "en-IN-PrabhatNeural              Male      General                Friendly, Positive"
+    ],
+    "sapi_raw_lines": [
+      "=== SAPI System.Speech Voices ===",
+      "Microsoft David Desktop | en-US | Male | Adult | Enabled=True",
+      "Microsoft Zira Desktop | en-US | Female | Adult | Enabled=True",
+      "Microsoft David | en-US | Male | Adult | Enabled=True",
+      "Microsoft Mark | en-US | Male | Adult | Enabled=True",
+      "Microsoft Zira | en-US | Female | Adult | Enabled=True",
+      "=== OneCore Registry Tokens ===",
+      "HKLM:\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_DavidM | Microsoft David - English (United States) | Gender=Male | Lang=409",
+      "HKLM:\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_MarkM | Microsoft Mark - English (United States) | Gender=Male | Lang=409",
+      "HKLM:\\SOFTWARE\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_ZiraM | Microsoft Zira - English (United States) | Gender=Female | Lang=409",
+      "HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_DavidM | Microsoft David - English (United States) | Gender=Male | Lang=409",
+      "HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_MarkM | Microsoft Mark - English (United States) | Gender=Male | Lang=409",
+      "HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Speech_OneCore\\Voices\\Tokens :: MSTTS_V110_enUS_ZiraM | Microsoft Zira - English (United States) | Gender=Female | Lang=409"
+    ],
+    "voices_file": "video/audit/tts_voices.txt"
+  }
+}

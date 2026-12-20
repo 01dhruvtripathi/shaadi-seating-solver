@@ -1,0 +1,13 @@
+{
+  "scene": "02",
+  "clip": "video/v2/clips/scene_02.webm",
+  "duration_ms": 30680,
+  "api_reqs": 4,
+  "cues": {
+    "s2_ready": 3365,
+    "s2_click_demo": 8463,
+    "s2_solve_started": 9136,
+    "s2_plan_ready": 12801,
+    "s2_click_family": 19556
+  }
+}

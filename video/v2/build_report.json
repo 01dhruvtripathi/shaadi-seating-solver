@@ -1,0 +1,593 @@
+{
+  "outputs": {
+    "final_mp4": "video/v2/final_submission_v2.mp4",
+    "final_bytes": 17411239,
+    "silent_master_mp4": "video/v2/own_voice/silent_master_v2.mp4",
+    "silent_master_bytes": 13438960,
+    "srt": "video/v2/final_submission_v2.srt",
+    "script_md": "video/v2/own_voice/script.md",
+    "burned_captions_mp4": null
+  },
+  "duration_sec": 173.9,
+  "max_total_sec": 175.0,
+  "within_time_cap": true,
+  "total_caption_words": 362,
+  "total_speech_sec": 163.23,
+  "overall_wpm": 124.9,
+  "active_speech_wpm": 133.1,
+  "cue_bounds_sec": [
+    -0.3,
+    0.5
+  ],
+  "all_cues_within_bounds": true,
+  "max_abs_offset_sec": 0.15,
+  "srt_stats": {
+    "cues": 39,
+    "max_lines": 2,
+    "max_line_len": 41,
+    "max_cps": 16.49,
+    "overlaps": 0,
+    "first_start_sec": 0.15,
+    "last_end_sec": 173.237
+  },
+  "loudnorm": {
+    "pass1": {
+      "input_i": "-13.87",
+      "input_tp": "-1.79",
+      "input_lra": "2.40",
+      "input_thresh": "-24.20",
+      "output_i": "-16.15",
+      "output_tp": "-3.94",
+      "output_lra": "2.40",
+      "output_thresh": "-26.48",
+      "normalization_type": "dynamic",
+      "target_offset": "0.15"
+    },
+    "pass2": {
+      "input_i": "-13.84",
+      "input_tp": "-1.80",
+      "input_lra": "2.40",
+      "input_thresh": "-24.17",
+      "output_i": "-15.97",
+      "output_tp": "-3.93",
+      "output_lra": "2.40",
+      "output_thresh": "-26.30",
+      "normalization_type": "linear",
+      "target_offset": "-0.03"
+    }
+  },
+  "scenes": [
+    {
+      "scene": "01_hook",
+      "start_sec": 0.0,
+      "duration_sec": 18.6667,
+      "end_sec": 18.6667,
+      "trim_start_sec": 7.609,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s002",
+          "before_cue": "s1_door_hover",
+          "hold_sec": 1.21
+        }
+      ],
+      "tail_pad_sec": 0.0,
+      "caption_words": 40,
+      "speech_sec": 17.68,
+      "scene_wpm": 128.6,
+      "speech_wpm": 135.7
+    },
+    {
+      "scene": "02_load_solve",
+      "start_sec": 18.6667,
+      "duration_sec": 27.3333,
+      "end_sec": 46.0,
+      "trim_start_sec": 3.185,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s004",
+          "before_cue": "s2_click_demo",
+          "hold_sec": 0.942
+        },
+        {
+          "after_sentence": "s005",
+          "before_cue": "s2_solve_started",
+          "hold_sec": 5.077
+        },
+        {
+          "after_sentence": "s006",
+          "before_cue": "s2_plan_ready",
+          "hold_sec": 1.635
+        },
+        {
+          "after_sentence": "s007",
+          "before_cue": "s2_click_family",
+          "trimmed_idle_sec": 0.815
+        }
+      ],
+      "tail_pad_sec": 0.0,
+      "caption_words": 53,
+      "speech_sec": 25.99,
+      "scene_wpm": 116.3,
+      "speech_wpm": 122.4
+    },
+    {
+      "scene": "03_rules_held",
+      "start_sec": 46.0,
+      "duration_sec": 22.5,
+      "end_sec": 68.5,
+      "trim_start_sec": 12.854,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s009",
+          "before_cue": "s3_wc_why",
+          "trimmed_idle_sec": 5.779
+        },
+        {
+          "after_sentence": "s010",
+          "before_cue": "s3_chacha_why",
+          "trimmed_idle_sec": 5.469
+        },
+        {
+          "after_sentence": "s011",
+          "before_cue": "s3_mama_why",
+          "trimmed_idle_sec": 5.1
+        },
+        {
+          "after_sentence": "s012",
+          "before_cue": "scene_end",
+          "hold_sec": 1.232
+        }
+      ],
+      "tail_pad_sec": 1.232,
+      "caption_words": 53,
+      "speech_sec": 21.34,
+      "scene_wpm": 141.3,
+      "speech_wpm": 149.0
+    },
+    {
+      "scene": "04_compare",
+      "start_sec": 68.5,
+      "duration_sec": 13.3667,
+      "end_sec": 81.8667,
+      "trim_start_sec": 8.239,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s013",
+          "before_cue": "s4_compare_hold",
+          "hold_sec": 1.515
+        },
+        {
+          "after_sentence": "s014",
+          "before_cue": "s4_compare_solver",
+          "trimmed_idle_sec": 0.986
+        }
+      ],
+      "tail_pad_sec": 0.0,
+      "caption_words": 26,
+      "speech_sec": 12.39,
+      "scene_wpm": 116.7,
+      "speech_wpm": 125.9
+    },
+    {
+      "scene": "05_heater_off",
+      "start_sec": 81.8667,
+      "duration_sec": 17.5333,
+      "end_sec": 99.4,
+      "trim_start_sec": 8.497,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s016",
+          "before_cue": "s5_conflict_open",
+          "trimmed_idle_sec": 8.111
+        },
+        {
+          "after_sentence": "s017",
+          "before_cue": "s5_fixes_hover",
+          "hold_sec": 0.882
+        }
+      ],
+      "tail_pad_sec": 0.0,
+      "caption_words": 38,
+      "speech_sec": 16.58,
+      "scene_wpm": 130.0,
+      "speech_wpm": 137.5
+    },
+    {
+      "scene": "06_late_rsvp",
+      "start_sec": 99.4,
+      "duration_sec": 21.1,
+      "end_sec": 120.5,
+      "trim_start_sec": 14.624,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s019",
+          "before_cue": "s6_modal_open",
+          "trimmed_idle_sec": 1.359
+        },
+        {
+          "after_sentence": "s020",
+          "before_cue": "s6_preview_click",
+          "trimmed_idle_sec": 5.652
+        },
+        {
+          "after_sentence": "s021",
+          "before_cue": "s6_ripple_visible",
+          "trimmed_idle_sec": 8.103
+        },
+        {
+          "after_sentence": "s022",
+          "before_cue": "scene_end",
+          "hold_sec": 0.638
+        }
+      ],
+      "tail_pad_sec": 0.638,
+      "caption_words": 44,
+      "speech_sec": 19.85,
+      "scene_wpm": 125.1,
+      "speech_wpm": 133.0
+    },
+    {
+      "scene": "07a_aws_panel",
+      "start_sec": 120.5,
+      "duration_sec": 21.2333,
+      "end_sec": 141.7333,
+      "trim_start_sec": 9.434,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s023",
+          "before_cue": "s7_aws_diagram",
+          "hold_sec": 1.53
+        },
+        {
+          "after_sentence": "s024",
+          "before_cue": "s7_aws_timings",
+          "hold_sec": 1.029
+        },
+        {
+          "after_sentence": "s025",
+          "before_cue": "scene_end",
+          "hold_sec": 1.295
+        }
+      ],
+      "tail_pad_sec": 1.295,
+      "caption_words": 42,
+      "speech_sec": 20.21,
+      "scene_wpm": 118.7,
+      "speech_wpm": 124.7
+    },
+    {
+      "scene": "07b_sfn_replay",
+      "start_sec": 141.7333,
+      "duration_sec": 18.5333,
+      "end_sec": 160.2667,
+      "trim_start_sec": 0.0,
+      "holds_and_trims": [
+        {
+          "after_sentence": "s026",
+          "before_cue": "s7_sfn_map",
+          "hold_sec": 1.59
+        }
+      ],
+      "tail_pad_sec": 0.0,
+      "caption_words": 38,
+      "speech_sec": 16.59,
+      "scene_wpm": 123.0,
+      "speech_wpm": 137.4
+    },
+    {
+      "scene": "08_close",
+      "start_sec": 160.2667,
+      "duration_sec": 13.6333,
+      "end_sec": 173.9,
+      "trim_start_sec": 0.0,
+      "holds_and_trims": [],
+      "tail_pad_sec": 0.0,
+      "caption_words": 28,
+      "speech_sec": 12.6,
+      "scene_wpm": 123.2,
+      "speech_wpm": 133.3
+    }
+  ],
+  "sync_proof_table": [
+    {
+      "id": "s001",
+      "scene": "01_hook",
+      "cue": "s1_title_visible",
+      "global_cue_sec": 0.0,
+      "audio_start_sec": 0.15,
+      "audio_end_sec": 5.04,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s002",
+      "scene": "01_hook",
+      "cue": "s1_hall_visible",
+      "global_cue_sec": 5.3333,
+      "audio_start_sec": 5.4333,
+      "audio_end_sec": 13.6833,
+      "offset_sec": 0.1,
+      "within_bounds": true
+    },
+    {
+      "id": "s003",
+      "scene": "01_hook",
+      "cue": "s1_door_hover",
+      "global_cue_sec": 13.7833,
+      "audio_start_sec": 13.8833,
+      "audio_end_sec": 18.4233,
+      "offset_sec": 0.1,
+      "within_bounds": true
+    },
+    {
+      "id": "s004",
+      "scene": "02_load_solve",
+      "cue": "s2_ready",
+      "global_cue_sec": 18.8467,
+      "audio_start_sec": 18.9967,
+      "audio_end_sec": 24.7367,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s005",
+      "scene": "02_load_solve",
+      "cue": "s2_click_demo",
+      "global_cue_sec": 24.8867,
+      "audio_start_sec": 24.9367,
+      "audio_end_sec": 30.4867,
+      "offset_sec": 0.05,
+      "within_bounds": true
+    },
+    {
+      "id": "s006",
+      "scene": "02_load_solve",
+      "cue": "s2_solve_started",
+      "global_cue_sec": 30.6367,
+      "audio_start_sec": 30.6867,
+      "audio_end_sec": 35.8867,
+      "offset_sec": 0.05,
+      "within_bounds": true
+    },
+    {
+      "id": "s007",
+      "scene": "02_load_solve",
+      "cue": "s2_plan_ready",
+      "global_cue_sec": 35.9367,
+      "audio_start_sec": 36.0867,
+      "audio_end_sec": 41.8267,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s008",
+      "scene": "02_load_solve",
+      "cue": "s2_click_family",
+      "global_cue_sec": 41.8767,
+      "audio_start_sec": 42.0267,
+      "audio_end_sec": 45.7867,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s009",
+      "scene": "03_rules_held",
+      "cue": "s3_elder_why",
+      "global_cue_sec": 46.18,
+      "audio_start_sec": 46.33,
+      "audio_end_sec": 51.72,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s010",
+      "scene": "03_rules_held",
+      "cue": "s3_wc_why",
+      "global_cue_sec": 51.77,
+      "audio_start_sec": 51.92,
+      "audio_end_sec": 56.74,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s011",
+      "scene": "03_rules_held",
+      "cue": "s3_chacha_why",
+      "global_cue_sec": 56.79,
+      "audio_start_sec": 56.94,
+      "audio_end_sec": 61.96,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s012",
+      "scene": "03_rules_held",
+      "cue": "s3_mama_why",
+      "global_cue_sec": 62.01,
+      "audio_start_sec": 62.16,
+      "audio_end_sec": 68.27,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s013",
+      "scene": "04_compare",
+      "cue": "s4_compare_open",
+      "global_cue_sec": 68.68,
+      "audio_start_sec": 68.78,
+      "audio_end_sec": 71.63,
+      "offset_sec": 0.1,
+      "within_bounds": true
+    },
+    {
+      "id": "s014",
+      "scene": "04_compare",
+      "cue": "s4_compare_hold",
+      "global_cue_sec": 71.68,
+      "audio_start_sec": 71.83,
+      "audio_end_sec": 76.71,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s015",
+      "scene": "04_compare",
+      "cue": "s4_compare_solver",
+      "global_cue_sec": 76.76,
+      "audio_start_sec": 76.91,
+      "audio_end_sec": 81.57,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s016",
+      "scene": "05_heater_off",
+      "cue": "s5_heater_off_click",
+      "global_cue_sec": 82.0467,
+      "audio_start_sec": 82.1467,
+      "audio_end_sec": 85.1967,
+      "offset_sec": 0.1,
+      "within_bounds": true
+    },
+    {
+      "id": "s017",
+      "scene": "05_heater_off",
+      "cue": "s5_conflict_open",
+      "global_cue_sec": 85.2467,
+      "audio_start_sec": 85.3967,
+      "audio_end_sec": 92.3767,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s018",
+      "scene": "05_heater_off",
+      "cue": "s5_fixes_hover",
+      "global_cue_sec": 92.4267,
+      "audio_start_sec": 92.5767,
+      "audio_end_sec": 99.1267,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s019",
+      "scene": "06_late_rsvp",
+      "cue": "s6_lock_card",
+      "global_cue_sec": 99.58,
+      "audio_start_sec": 99.73,
+      "audio_end_sec": 104.14,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s020",
+      "scene": "06_late_rsvp",
+      "cue": "s6_modal_open",
+      "global_cue_sec": 104.19,
+      "audio_start_sec": 104.34,
+      "audio_end_sec": 109.63,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s021",
+      "scene": "06_late_rsvp",
+      "cue": "s6_preview_click",
+      "global_cue_sec": 109.73,
+      "audio_start_sec": 109.83,
+      "audio_end_sec": 112.77,
+      "offset_sec": 0.1,
+      "within_bounds": true
+    },
+    {
+      "id": "s022",
+      "scene": "06_late_rsvp",
+      "cue": "s6_ripple_visible",
+      "global_cue_sec": 112.82,
+      "audio_start_sec": 112.97,
+      "audio_end_sec": 120.18,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s023",
+      "scene": "07a_aws_panel",
+      "cue": "s7_aws_open",
+      "global_cue_sec": 120.68,
+      "audio_start_sec": 120.83,
+      "audio_end_sec": 126.68,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s024",
+      "scene": "07a_aws_panel",
+      "cue": "s7_aws_diagram",
+      "global_cue_sec": 126.73,
+      "audio_start_sec": 126.88,
+      "audio_end_sec": 133.87,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s025",
+      "scene": "07a_aws_panel",
+      "cue": "s7_aws_timings",
+      "global_cue_sec": 133.92,
+      "audio_start_sec": 134.07,
+      "audio_end_sec": 141.44,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s026",
+      "scene": "07b_sfn_replay",
+      "cue": "s7_sfn_start",
+      "global_cue_sec": 142.7333,
+      "audio_start_sec": 142.8833,
+      "audio_end_sec": 147.2733,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s027",
+      "scene": "07b_sfn_replay",
+      "cue": "s7_sfn_map",
+      "global_cue_sec": 147.3233,
+      "audio_start_sec": 147.4733,
+      "audio_end_sec": 154.2133,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s028",
+      "scene": "07b_sfn_replay",
+      "cue": "s7_sfn_branch",
+      "global_cue_sec": 154.3233,
+      "audio_start_sec": 154.4733,
+      "audio_end_sec": 159.9333,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s029",
+      "scene": "08_close",
+      "cue": "s8_close_visible",
+      "global_cue_sec": 160.2667,
+      "audio_start_sec": 160.4167,
+      "audio_end_sec": 167.0467,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    },
+    {
+      "id": "s030",
+      "scene": "08_close",
+      "cue": "s8_url_highlight",
+      "global_cue_sec": 167.1167,
+      "audio_start_sec": 167.2667,
+      "audio_end_sec": 173.2367,
+      "offset_sec": 0.15,
+      "within_bounds": true
+    }
+  ]
+}

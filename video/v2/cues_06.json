@@ -1,0 +1,12 @@
+{
+  "scene": "06",
+  "clip": "video/v2/clips/scene_06.webm",
+  "duration_ms": 50160,
+  "api_reqs": 5,
+  "cues": {
+    "s6_lock_card": 14804,
+    "s6_modal_open": 20773,
+    "s6_preview_click": 31965,
+    "s6_ripple_visible": 43158
+  }
+}

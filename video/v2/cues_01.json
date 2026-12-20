@@ -1,0 +1,10 @@
+{
+  "scene": "01",
+  "clip": "video/v2/clips/scene_01.webm",
+  "duration_ms": 21480,
+  "api_reqs": 4,
+  "cues": {
+    "s1_hall_visible": 7709,
+    "s1_door_hover": 14949
+  }
+}

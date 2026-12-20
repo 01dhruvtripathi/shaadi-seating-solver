@@ -1,0 +1,147 @@
+{
+  "video": "video\\v2\\final_submission_v2.mp4",
+  "size_bytes": 17411239,
+  "size_mb": 16.6,
+  "size_ok_lt_100mb": true,
+  "duration_format_sec": 173.9,
+  "duration_video_sec": 173.9,
+  "duration_audio_sec": 173.888,
+  "duration_ok_lt_175s": true,
+  "av_diff_sec": 0.012,
+  "av_diff_ok_lt_0_1s": true,
+  "video_codec": "h264",
+  "pix_fmt": "yuv420p",
+  "width": 1920,
+  "height": 1080,
+  "fps": "30/1",
+  "audio_codec": "aac",
+  "sample_rate": 48000,
+  "channels": 2,
+  "faststart": true,
+  "atoms": [
+    [
+      "ftyp",
+      0,
+      32
+    ],
+    [
+      "moov",
+      32,
+      192245
+    ],
+    [
+      "free",
+      192277,
+      8
+    ],
+    [
+      "mdat",
+      192285,
+      17218954
+    ]
+  ],
+  "loudnorm": {
+    "input_i": "-16.00",
+    "input_tp": "-3.91",
+    "input_lra": "2.40",
+    "input_thresh": "-26.33",
+    "output_i": "-16.15",
+    "output_tp": "-3.93",
+    "output_lra": "2.40",
+    "output_thresh": "-26.48",
+    "normalization_type": "dynamic",
+    "target_offset": "0.15"
+  },
+  "whisper": {
+    "model": "base",
+    "elapsed_sec": 14.05,
+    "word_count": 381,
+    "overall_wpm": 131.5,
+    "raw_wer": 0.1153,
+    "raw_edits": 43,
+    "raw_ref_words": 373,
+    "norm_wer": 0.0511,
+    "norm_edits": 19,
+    "norm_ref_words": 372,
+    "diffs": [
+      {
+        "op": "replace",
+        "ref": "wheelchairs",
+        "hyp": "wee chairs"
+      },
+      {
+        "op": "replace",
+        "ref": "shaadi",
+        "hyp": "shadye s"
+      },
+      {
+        "op": "replace",
+        "ref": "guest",
+        "hyp": "desk"
+      },
+      {
+        "op": "replace",
+        "ref": "wheelchair",
+        "hyp": "wee chair"
+      },
+      {
+        "op": "replace",
+        "ref": "aisle tables",
+        "hyp": "aisles"
+      },
+      {
+        "op": "replace",
+        "ref": "2",
+        "hyp": "to"
+      },
+      {
+        "op": "replace",
+        "ref": "verma sit",
+        "hyp": "were mastered"
+      },
+      {
+        "op": "delete",
+        "ref": "test",
+        "hyp": ""
+      },
+      {
+        "op": "replace",
+        "ref": "a",
+        "hyp": "up"
+      },
+      {
+        "op": "replace",
+        "ref": "sam",
+        "hyp": "s a"
+      },
+      {
+        "op": "replace",
+        "ref": "an",
+        "hyp": "and"
+      },
+      {
+        "op": "replace",
+        "ref": "seeds",
+        "hyp": "seats"
+      },
+      {
+        "op": "replace",
+        "ref": "shaadi",
+        "hyp": "shadye"
+      }
+    ]
+  },
+  "srt": {
+    "cues": 39,
+    "overlaps": 0,
+    "max_lines": 2,
+    "max_line_len": 41,
+    "max_cps": 16.49,
+    "span_start_sec": 0.15,
+    "span_end_sec": 173.237,
+    "align_errs_gt_0_15s": [],
+    "sync_rows_checked": 30,
+    "offset_min_sec": 0.05,
+    "offset_max_sec": 0.15
+  }
+}

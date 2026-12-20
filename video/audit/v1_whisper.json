@@ -1,0 +1,2076 @@
+{
+  "model": "base",
+  "device": "cpu",
+  "compute_type": "int8",
+  "decode_note": "raw 16kHz mono float32 numpy array via stdlib wave (bypassed PyAV metadata_errors mismatch)",
+  "language": "en",
+  "language_prob": 1,
+  "duration": 157.2,
+  "elapsed_sec": 10.8,
+  "segment_count": 23,
+  "word_count": 313,
+  "segments": [
+    {
+      "id": 1,
+      "start": 2.9,
+      "end": 9.46,
+      "text": "Window weddings make seating 400 guests brutal, coal elders, wheelchairs, feuding uncles,",
+      "words": [
+        {
+          "word": " Window",
+          "start": 2.9,
+          "end": 3.7,
+          "prob": 0.01
+        },
+        {
+          "word": " weddings",
+          "start": 3.7,
+          "end": 4.08,
+          "prob": 0.579
+        },
+        {
+          "word": " make",
+          "start": 4.08,
+          "end": 4.44,
+          "prob": 0.799
+        },
+        {
+          "word": " seating",
+          "start": 4.44,
+          "end": 4.8,
+          "prob": 0.949
+        },
+        {
+          "word": " 400",
+          "start": 4.8,
+          "end": 5.5,
+          "prob": 0.928
+        },
+        {
+          "word": " guests",
+          "start": 5.5,
+          "end": 5.84,
+          "prob": 0.615
+        },
+        {
+          "word": " brutal,",
+          "start": 5.84,
+          "end": 6.4,
+          "prob": 0.941
+        },
+        {
+          "word": " coal",
+          "start": 6.8,
+          "end": 7.0,
+          "prob": 0.289
+        },
+        {
+          "word": " elders,",
+          "start": 7.0,
+          "end": 7.38,
+          "prob": 0.946
+        },
+        {
+          "word": " wheelchairs,",
+          "start": 7.92,
+          "end": 8.34,
+          "prob": 0.975
+        },
+        {
+          "word": " feuding",
+          "start": 8.82,
+          "end": 9.02,
+          "prob": 0.719
+        },
+        {
+          "word": " uncles,",
+          "start": 9.02,
+          "end": 9.46,
+          "prob": 0.84
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "start": 9.98,
+      "end": 16.54,
+      "text": "and Leita SVPS 42 tables, two heaters, doors and windows.",
+      "words": [
+        {
+          "word": " and",
+          "start": 9.98,
+          "end": 10.08,
+          "prob": 0.919
+        },
+        {
+          "word": " Leita",
+          "start": 10.08,
+          "end": 10.44,
+          "prob": 0.414
+        },
+        {
+          "word": " SVPS",
+          "start": 10.44,
+          "end": 11.44,
+          "prob": 0.711
+        },
+        {
+          "word": " 42",
+          "start": 11.44,
+          "end": 13.52,
+          "prob": 0.591
+        },
+        {
+          "word": " tables,",
+          "start": 13.52,
+          "end": 14.08,
+          "prob": 0.949
+        },
+        {
+          "word": " two",
+          "start": 14.48,
+          "end": 14.56,
+          "prob": 0.527
+        },
+        {
+          "word": " heaters,",
+          "start": 14.56,
+          "end": 15.04,
+          "prob": 0.906
+        },
+        {
+          "word": " doors",
+          "start": 15.42,
+          "end": 15.52,
+          "prob": 0.828
+        },
+        {
+          "word": " and",
+          "start": 15.52,
+          "end": 16.12,
+          "prob": 0.61
+        },
+        {
+          "word": " windows.",
+          "start": 16.12,
+          "end": 16.54,
+          "prob": 0.96
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "start": 16.96,
+      "end": 23.18,
+      "text": "Click try the demo wedding and 5 parallel runs return 3 valid plans with 0 rules broken",
+      "words": [
+        {
+          "word": " Click",
+          "start": 16.96,
+          "end": 17.76,
+          "prob": 0.833
+        },
+        {
+          "word": " try",
+          "start": 17.76,
+          "end": 18.06,
+          "prob": 0.489
+        },
+        {
+          "word": " the",
+          "start": 18.06,
+          "end": 18.26,
+          "prob": 0.973
+        },
+        {
+          "word": " demo",
+          "start": 18.26,
+          "end": 18.52,
+          "prob": 0.91
+        },
+        {
+          "word": " wedding",
+          "start": 18.52,
+          "end": 18.86,
+          "prob": 0.917
+        },
+        {
+          "word": " and",
+          "start": 18.86,
+          "end": 19.28,
+          "prob": 0.809
+        },
+        {
+          "word": " 5",
+          "start": 19.28,
+          "end": 19.64,
+          "prob": 0.729
+        },
+        {
+          "word": " parallel",
+          "start": 19.64,
+          "end": 20.0,
+          "prob": 0.962
+        },
+        {
+          "word": " runs",
+          "start": 20.0,
+          "end": 20.32,
+          "prob": 0.982
+        },
+        {
+          "word": " return",
+          "start": 20.32,
+          "end": 20.74,
+          "prob": 0.828
+        },
+        {
+          "word": " 3",
+          "start": 20.74,
+          "end": 21.14,
+          "prob": 0.813
+        },
+        {
+          "word": " valid",
+          "start": 21.14,
+          "end": 21.42,
+          "prob": 0.893
+        },
+        {
+          "word": " plans",
+          "start": 21.42,
+          "end": 21.84,
+          "prob": 0.983
+        },
+        {
+          "word": " with",
+          "start": 21.84,
+          "end": 22.1,
+          "prob": 0.985
+        },
+        {
+          "word": " 0",
+          "start": 22.1,
+          "end": 22.34,
+          "prob": 0.514
+        },
+        {
+          "word": " rules",
+          "start": 22.34,
+          "end": 22.78,
+          "prob": 0.984
+        },
+        {
+          "word": " broken",
+          "start": 22.78,
+          "end": 23.18,
+          "prob": 0.978
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "start": 23.18,
+      "end": 24.82,
+      "text": "plus English and Hindi.",
+      "words": [
+        {
+          "word": " plus",
+          "start": 23.18,
+          "end": 23.74,
+          "prob": 0.384
+        },
+        {
+          "word": " English",
+          "start": 23.74,
+          "end": 24.08,
+          "prob": 0.849
+        },
+        {
+          "word": " and",
+          "start": 24.08,
+          "end": 24.46,
+          "prob": 0.906
+        },
+        {
+          "word": " Hindi.",
+          "start": 24.46,
+          "end": 24.82,
+          "prob": 0.992
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "start": 26.06,
+      "end": 28.4,
+      "text": "Search Chacha to open Y here.",
+      "words": [
+        {
+          "word": " Search",
+          "start": 26.06,
+          "end": 26.78,
+          "prob": 0.3
+        },
+        {
+          "word": " Chacha",
+          "start": 26.78,
+          "end": 27.26,
+          "prob": 0.528
+        },
+        {
+          "word": " to",
+          "start": 27.26,
+          "end": 27.46,
+          "prob": 0.94
+        },
+        {
+          "word": " open",
+          "start": 27.46,
+          "end": 27.76,
+          "prob": 0.914
+        },
+        {
+          "word": " Y",
+          "start": 27.76,
+          "end": 28.1,
+          "prob": 0.165
+        },
+        {
+          "word": " here.",
+          "start": 28.1,
+          "end": 28.4,
+          "prob": 0.701
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "start": 29.0,
+      "end": 37.64,
+      "text": "See the exact few dark separating both uncles on 14 elders warm and 6 wheelchair guests on the central accessible line.",
+      "words": [
+        {
+          "word": " See",
+          "start": 29.0,
+          "end": 29.7,
+          "prob": 0.931
+        },
+        {
+          "word": " the",
+          "start": 29.7,
+          "end": 29.92,
+          "prob": 0.986
+        },
+        {
+          "word": " exact",
+          "start": 29.92,
+          "end": 30.24,
+          "prob": 0.989
+        },
+        {
+          "word": " few",
+          "start": 30.24,
+          "end": 30.58,
+          "prob": 0.409
+        },
+        {
+          "word": " dark",
+          "start": 30.58,
+          "end": 30.88,
+          "prob": 0.79
+        },
+        {
+          "word": " separating",
+          "start": 30.88,
+          "end": 31.48,
+          "prob": 0.926
+        },
+        {
+          "word": " both",
+          "start": 31.48,
+          "end": 31.84,
+          "prob": 0.974
+        },
+        {
+          "word": " uncles",
+          "start": 31.84,
+          "end": 32.26,
+          "prob": 0.373
+        },
+        {
+          "word": " on",
+          "start": 32.26,
+          "end": 32.84,
+          "prob": 0.549
+        },
+        {
+          "word": " 14",
+          "start": 32.84,
+          "end": 33.34,
+          "prob": 0.924
+        },
+        {
+          "word": " elders",
+          "start": 33.34,
+          "end": 33.68,
+          "prob": 0.634
+        },
+        {
+          "word": " warm",
+          "start": 33.68,
+          "end": 34.04,
+          "prob": 0.819
+        },
+        {
+          "word": " and",
+          "start": 34.04,
+          "end": 34.58,
+          "prob": 0.883
+        },
+        {
+          "word": " 6",
+          "start": 34.58,
+          "end": 34.92,
+          "prob": 0.684
+        },
+        {
+          "word": " wheelchair",
+          "start": 34.92,
+          "end": 35.3,
+          "prob": 0.969
+        },
+        {
+          "word": " guests",
+          "start": 35.3,
+          "end": 35.7,
+          "prob": 0.984
+        },
+        {
+          "word": " on",
+          "start": 35.7,
+          "end": 36.12,
+          "prob": 0.995
+        },
+        {
+          "word": " the",
+          "start": 36.12,
+          "end": 36.26,
+          "prob": 0.986
+        },
+        {
+          "word": " central",
+          "start": 36.26,
+          "end": 36.68,
+          "prob": 0.871
+        },
+        {
+          "word": " accessible",
+          "start": 36.68,
+          "end": 37.3,
+          "prob": 0.953
+        },
+        {
+          "word": " line.",
+          "start": 37.3,
+          "end": 37.64,
+          "prob": 0.648
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "start": 39.2,
+      "end": 45.86,
+      "text": "Compare against knife list order seating, simple seating breaks 16 hard rules and splits 27 families.",
+      "words": [
+        {
+          "word": " Compare",
+          "start": 39.2,
+          "end": 39.82,
+          "prob": 0.968
+        },
+        {
+          "word": " against",
+          "start": 39.82,
+          "end": 40.36,
+          "prob": 0.909
+        },
+        {
+          "word": " knife",
+          "start": 40.36,
+          "end": 40.62,
+          "prob": 0.204
+        },
+        {
+          "word": " list",
+          "start": 40.62,
+          "end": 40.98,
+          "prob": 0.797
+        },
+        {
+          "word": " order",
+          "start": 40.98,
+          "end": 41.14,
+          "prob": 0.943
+        },
+        {
+          "word": " seating,",
+          "start": 41.14,
+          "end": 41.54,
+          "prob": 0.981
+        },
+        {
+          "word": " simple",
+          "start": 42.0,
+          "end": 42.2,
+          "prob": 0.938
+        },
+        {
+          "word": " seating",
+          "start": 42.2,
+          "end": 42.58,
+          "prob": 0.996
+        },
+        {
+          "word": " breaks",
+          "start": 42.58,
+          "end": 42.88,
+          "prob": 0.74
+        },
+        {
+          "word": " 16",
+          "start": 42.88,
+          "end": 43.38,
+          "prob": 0.988
+        },
+        {
+          "word": " hard",
+          "start": 43.38,
+          "end": 43.7,
+          "prob": 0.909
+        },
+        {
+          "word": " rules",
+          "start": 43.7,
+          "end": 44.0,
+          "prob": 0.926
+        },
+        {
+          "word": " and",
+          "start": 44.0,
+          "end": 44.36,
+          "prob": 0.969
+        },
+        {
+          "word": " splits",
+          "start": 44.36,
+          "end": 44.58,
+          "prob": 0.967
+        },
+        {
+          "word": " 27",
+          "start": 44.58,
+          "end": 45.32,
+          "prob": 0.982
+        },
+        {
+          "word": " families.",
+          "start": 45.32,
+          "end": 45.86,
+          "prob": 0.996
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "start": 46.66,
+      "end": 50.04,
+      "text": "Our solver breaks 0 and keeps on 14 elders warm.",
+      "words": [
+        {
+          "word": " Our",
+          "start": 46.66,
+          "end": 46.98,
+          "prob": 0.917
+        },
+        {
+          "word": " solver",
+          "start": 46.98,
+          "end": 47.38,
+          "prob": 0.381
+        },
+        {
+          "word": " breaks",
+          "start": 47.38,
+          "end": 47.74,
+          "prob": 0.921
+        },
+        {
+          "word": " 0",
+          "start": 47.74,
+          "end": 48.04,
+          "prob": 0.762
+        },
+        {
+          "word": " and",
+          "start": 48.04,
+          "end": 48.4,
+          "prob": 0.977
+        },
+        {
+          "word": " keeps",
+          "start": 48.4,
+          "end": 48.66,
+          "prob": 0.978
+        },
+        {
+          "word": " on",
+          "start": 48.66,
+          "end": 48.92,
+          "prob": 0.617
+        },
+        {
+          "word": " 14",
+          "start": 48.92,
+          "end": 49.36,
+          "prob": 0.996
+        },
+        {
+          "word": " elders",
+          "start": 49.36,
+          "end": 49.68,
+          "prob": 0.996
+        },
+        {
+          "word": " warm.",
+          "start": 49.68,
+          "end": 50.04,
+          "prob": 0.998
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "start": 51.68,
+      "end": 54.16,
+      "text": "Turn both heaters off to stressed reality.",
+      "words": [
+        {
+          "word": " Turn",
+          "start": 51.68,
+          "end": 51.94,
+          "prob": 0.987
+        },
+        {
+          "word": " both",
+          "start": 51.94,
+          "end": 52.3,
+          "prob": 0.578
+        },
+        {
+          "word": " heaters",
+          "start": 52.3,
+          "end": 52.8,
+          "prob": 0.95
+        },
+        {
+          "word": " off",
+          "start": 52.8,
+          "end": 53.02,
+          "prob": 0.997
+        },
+        {
+          "word": " to",
+          "start": 53.02,
+          "end": 53.2,
+          "prob": 0.856
+        },
+        {
+          "word": " stressed",
+          "start": 53.2,
+          "end": 53.54,
+          "prob": 0.519
+        },
+        {
+          "word": " reality.",
+          "start": 53.54,
+          "end": 54.16,
+          "prob": 0.427
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "start": 54.9,
+      "end": 64.34,
+      "text": "Instead of a broken chart, the solver shows the exact shortfall 14 elders need non roti seats, 0 available, then ranks 4 fixes.",
+      "words": [
+        {
+          "word": " Instead",
+          "start": 54.9,
+          "end": 55.6,
+          "prob": 0.928
+        },
+        {
+          "word": " of",
+          "start": 55.6,
+          "end": 55.82,
+          "prob": 0.997
+        },
+        {
+          "word": " a",
+          "start": 55.82,
+          "end": 55.94,
+          "prob": 0.996
+        },
+        {
+          "word": " broken",
+          "start": 55.94,
+          "end": 56.2,
+          "prob": 0.974
+        },
+        {
+          "word": " chart,",
+          "start": 56.2,
+          "end": 56.54,
+          "prob": 0.957
+        },
+        {
+          "word": " the",
+          "start": 56.98,
+          "end": 57.1,
+          "prob": 0.959
+        },
+        {
+          "word": " solver",
+          "start": 57.1,
+          "end": 57.42,
+          "prob": 0.699
+        },
+        {
+          "word": " shows",
+          "start": 57.42,
+          "end": 57.64,
+          "prob": 0.995
+        },
+        {
+          "word": " the",
+          "start": 57.64,
+          "end": 57.92,
+          "prob": 0.997
+        },
+        {
+          "word": " exact",
+          "start": 57.92,
+          "end": 58.22,
+          "prob": 0.998
+        },
+        {
+          "word": " shortfall",
+          "start": 58.22,
+          "end": 58.82,
+          "prob": 0.808
+        },
+        {
+          "word": " 14",
+          "start": 58.82,
+          "end": 59.6,
+          "prob": 0.134
+        },
+        {
+          "word": " elders",
+          "start": 59.6,
+          "end": 59.96,
+          "prob": 0.701
+        },
+        {
+          "word": " need",
+          "start": 59.96,
+          "end": 60.32,
+          "prob": 0.994
+        },
+        {
+          "word": " non",
+          "start": 60.32,
+          "end": 60.62,
+          "prob": 0.947
+        },
+        {
+          "word": " roti",
+          "start": 60.62,
+          "end": 61.0,
+          "prob": 0.488
+        },
+        {
+          "word": " seats,",
+          "start": 61.0,
+          "end": 61.24,
+          "prob": 0.782
+        },
+        {
+          "word": " 0",
+          "start": 61.78,
+          "end": 62.02,
+          "prob": 0.599
+        },
+        {
+          "word": " available,",
+          "start": 62.02,
+          "end": 62.6,
+          "prob": 0.95
+        },
+        {
+          "word": " then",
+          "start": 63.08,
+          "end": 63.3,
+          "prob": 0.973
+        },
+        {
+          "word": " ranks",
+          "start": 63.3,
+          "end": 63.58,
+          "prob": 0.93
+        },
+        {
+          "word": " 4",
+          "start": 63.58,
+          "end": 63.94,
+          "prob": 0.96
+        },
+        {
+          "word": " fixes.",
+          "start": 63.94,
+          "end": 64.34,
+          "prob": 0.845
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "start": 65.16,
+      "end": 68.5,
+      "text": "One click restores heaters and clears every break.",
+      "words": [
+        {
+          "word": " One",
+          "start": 65.16,
+          "end": 65.68,
+          "prob": 0.506
+        },
+        {
+          "word": " click",
+          "start": 65.68,
+          "end": 65.94,
+          "prob": 0.815
+        },
+        {
+          "word": " restores",
+          "start": 65.94,
+          "end": 66.4,
+          "prob": 0.914
+        },
+        {
+          "word": " heaters",
+          "start": 66.4,
+          "end": 66.94,
+          "prob": 0.938
+        },
+        {
+          "word": " and",
+          "start": 66.94,
+          "end": 67.26,
+          "prob": 0.891
+        },
+        {
+          "word": " clears",
+          "start": 67.26,
+          "end": 67.5,
+          "prob": 0.993
+        },
+        {
+          "word": " every",
+          "start": 67.5,
+          "end": 68.08,
+          "prob": 0.982
+        },
+        {
+          "word": " break.",
+          "start": 68.08,
+          "end": 68.5,
+          "prob": 0.949
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "start": 70.18,
+      "end": 74.18,
+      "text": "Lock printed cards, then add the late 5 guest kulkani family.",
+      "words": [
+        {
+          "word": " Lock",
+          "start": 70.18,
+          "end": 70.6,
+          "prob": 0.759
+        },
+        {
+          "word": " printed",
+          "start": 70.6,
+          "end": 71.0,
+          "prob": 0.684
+        },
+        {
+          "word": " cards,",
+          "start": 71.0,
+          "end": 71.32,
+          "prob": 0.98
+        },
+        {
+          "word": " then",
+          "start": 71.76,
+          "end": 72.02,
+          "prob": 0.981
+        },
+        {
+          "word": " add",
+          "start": 72.02,
+          "end": 72.26,
+          "prob": 0.967
+        },
+        {
+          "word": " the",
+          "start": 72.26,
+          "end": 72.44,
+          "prob": 0.982
+        },
+        {
+          "word": " late",
+          "start": 72.44,
+          "end": 72.64,
+          "prob": 0.947
+        },
+        {
+          "word": " 5",
+          "start": 72.64,
+          "end": 72.96,
+          "prob": 0.888
+        },
+        {
+          "word": " guest",
+          "start": 72.96,
+          "end": 73.28,
+          "prob": 0.217
+        },
+        {
+          "word": " kulkani",
+          "start": 73.28,
+          "end": 73.74,
+          "prob": 0.505
+        },
+        {
+          "word": " family.",
+          "start": 73.74,
+          "end": 74.18,
+          "prob": 0.989
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "start": 75.16,
+      "end": 76.66,
+      "text": "Review who moves first.",
+      "words": [
+        {
+          "word": " Review",
+          "start": 75.16,
+          "end": 75.58,
+          "prob": 0.797
+        },
+        {
+          "word": " who",
+          "start": 75.58,
+          "end": 75.8,
+          "prob": 0.443
+        },
+        {
+          "word": " moves",
+          "start": 75.8,
+          "end": 76.04,
+          "prob": 0.974
+        },
+        {
+          "word": " first.",
+          "start": 76.04,
+          "end": 76.66,
+          "prob": 0.918
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "start": 77.62,
+      "end": 83.68,
+      "text": "Repair keeps them together at warm table T28 by moving only 4 guests and 0 locked cards.",
+      "words": [
+        {
+          "word": " Repair",
+          "start": 77.62,
+          "end": 77.96,
+          "prob": 0.976
+        },
+        {
+          "word": " keeps",
+          "start": 77.96,
+          "end": 78.28,
+          "prob": 0.966
+        },
+        {
+          "word": " them",
+          "start": 78.28,
+          "end": 78.54,
+          "prob": 0.997
+        },
+        {
+          "word": " together",
+          "start": 78.54,
+          "end": 78.9,
+          "prob": 0.991
+        },
+        {
+          "word": " at",
+          "start": 78.9,
+          "end": 79.3,
+          "prob": 0.993
+        },
+        {
+          "word": " warm",
+          "start": 79.3,
+          "end": 79.5,
+          "prob": 0.361
+        },
+        {
+          "word": " table",
+          "start": 79.5,
+          "end": 79.88,
+          "prob": 0.691
+        },
+        {
+          "word": " T28",
+          "start": 79.88,
+          "end": 80.6,
+          "prob": 0.385
+        },
+        {
+          "word": " by",
+          "start": 80.6,
+          "end": 80.88,
+          "prob": 0.967
+        },
+        {
+          "word": " moving",
+          "start": 80.88,
+          "end": 81.18,
+          "prob": 0.989
+        },
+        {
+          "word": " only",
+          "start": 81.18,
+          "end": 81.6,
+          "prob": 0.991
+        },
+        {
+          "word": " 4",
+          "start": 81.6,
+          "end": 81.92,
+          "prob": 0.952
+        },
+        {
+          "word": " guests",
+          "start": 81.92,
+          "end": 82.22,
+          "prob": 0.957
+        },
+        {
+          "word": " and",
+          "start": 82.22,
+          "end": 82.66,
+          "prob": 0.96
+        },
+        {
+          "word": " 0",
+          "start": 82.66,
+          "end": 83.02,
+          "prob": 0.985
+        },
+        {
+          "word": " locked",
+          "start": 83.02,
+          "end": 83.36,
+          "prob": 0.93
+        },
+        {
+          "word": " cards.",
+          "start": 83.36,
+          "end": 83.68,
+          "prob": 0.994
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "start": 88.68,
+      "end": 93.48,
+      "text": "Open how this runs on AWS to trace the AP South 1 pipeline.",
+      "words": [
+        {
+          "word": " Open",
+          "start": 88.68,
+          "end": 89.48,
+          "prob": 0.807
+        },
+        {
+          "word": " how",
+          "start": 89.48,
+          "end": 89.78,
+          "prob": 0.784
+        },
+        {
+          "word": " this",
+          "start": 89.78,
+          "end": 90.02,
+          "prob": 0.983
+        },
+        {
+          "word": " runs",
+          "start": 90.02,
+          "end": 90.24,
+          "prob": 0.993
+        },
+        {
+          "word": " on",
+          "start": 90.24,
+          "end": 90.6,
+          "prob": 0.995
+        },
+        {
+          "word": " AWS",
+          "start": 90.6,
+          "end": 91.02,
+          "prob": 0.986
+        },
+        {
+          "word": " to",
+          "start": 91.02,
+          "end": 91.42,
+          "prob": 0.984
+        },
+        {
+          "word": " trace",
+          "start": 91.42,
+          "end": 91.72,
+          "prob": 0.978
+        },
+        {
+          "word": " the",
+          "start": 91.72,
+          "end": 91.94,
+          "prob": 0.987
+        },
+        {
+          "word": " AP",
+          "start": 91.94,
+          "end": 92.28,
+          "prob": 0.522
+        },
+        {
+          "word": " South",
+          "start": 92.28,
+          "end": 92.64,
+          "prob": 0.096
+        },
+        {
+          "word": " 1",
+          "start": 92.64,
+          "end": 92.98,
+          "prob": 0.353
+        },
+        {
+          "word": " pipeline.",
+          "start": 92.98,
+          "end": 93.48,
+          "prob": 0.988
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "start": 93.98,
+      "end": 103.74,
+      "text": "Amplify, throttled HTTP API, pure standard library Python 3.1 to lambdas, step functions express fanning out 5 parallel seats,",
+      "words": [
+        {
+          "word": " Amplify,",
+          "start": 93.98,
+          "end": 94.52,
+          "prob": 0.953
+        },
+        {
+          "word": " throttled",
+          "start": 94.96,
+          "end": 95.28,
+          "prob": 0.699
+        },
+        {
+          "word": " HTTP",
+          "start": 95.28,
+          "end": 95.74,
+          "prob": 0.505
+        },
+        {
+          "word": " API,",
+          "start": 95.74,
+          "end": 96.66,
+          "prob": 0.983
+        },
+        {
+          "word": " pure",
+          "start": 97.06,
+          "end": 97.2,
+          "prob": 0.732
+        },
+        {
+          "word": " standard",
+          "start": 97.2,
+          "end": 97.6,
+          "prob": 0.902
+        },
+        {
+          "word": " library",
+          "start": 97.6,
+          "end": 98.12,
+          "prob": 0.941
+        },
+        {
+          "word": " Python",
+          "start": 98.12,
+          "end": 98.68,
+          "prob": 0.842
+        },
+        {
+          "word": " 3",
+          "start": 98.68,
+          "end": 99.02,
+          "prob": 0.902
+        },
+        {
+          "word": ".1",
+          "start": 99.02,
+          "end": 99.62,
+          "prob": 0.971
+        },
+        {
+          "word": " to",
+          "start": 99.62,
+          "end": 99.86,
+          "prob": 0.94
+        },
+        {
+          "word": " lambdas,",
+          "start": 99.86,
+          "end": 100.36,
+          "prob": 0.673
+        },
+        {
+          "word": " step",
+          "start": 100.88,
+          "end": 100.98,
+          "prob": 0.877
+        },
+        {
+          "word": " functions",
+          "start": 100.98,
+          "end": 101.4,
+          "prob": 0.895
+        },
+        {
+          "word": " express",
+          "start": 101.4,
+          "end": 101.86,
+          "prob": 0.779
+        },
+        {
+          "word": " fanning",
+          "start": 101.86,
+          "end": 102.34,
+          "prob": 0.661
+        },
+        {
+          "word": " out",
+          "start": 102.34,
+          "end": 102.52,
+          "prob": 0.982
+        },
+        {
+          "word": " 5",
+          "start": 102.52,
+          "end": 102.92,
+          "prob": 0.729
+        },
+        {
+          "word": " parallel",
+          "start": 102.92,
+          "end": 103.28,
+          "prob": 0.991
+        },
+        {
+          "word": " seats,",
+          "start": 103.28,
+          "end": 103.74,
+          "prob": 0.034
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "start": 104.12,
+      "end": 111.62,
+      "text": "DynamoDB single table storage, event bridge warmer, and cloud watch alarms plus real stage timings and estimated cost.",
+      "words": [
+        {
+          "word": " DynamoDB",
+          "start": 104.12,
+          "end": 104.68,
+          "prob": 0.873
+        },
+        {
+          "word": " single",
+          "start": 104.68,
+          "end": 105.1,
+          "prob": 0.772
+        },
+        {
+          "word": " table",
+          "start": 105.1,
+          "end": 105.44,
+          "prob": 0.215
+        },
+        {
+          "word": " storage,",
+          "start": 105.44,
+          "end": 105.88,
+          "prob": 0.995
+        },
+        {
+          "word": " event",
+          "start": 106.3,
+          "end": 106.58,
+          "prob": 0.619
+        },
+        {
+          "word": " bridge",
+          "start": 106.58,
+          "end": 106.86,
+          "prob": 0.7
+        },
+        {
+          "word": " warmer,",
+          "start": 106.86,
+          "end": 107.18,
+          "prob": 0.598
+        },
+        {
+          "word": " and",
+          "start": 107.62,
+          "end": 107.72,
+          "prob": 0.97
+        },
+        {
+          "word": " cloud",
+          "start": 107.72,
+          "end": 107.96,
+          "prob": 0.78
+        },
+        {
+          "word": " watch",
+          "start": 107.96,
+          "end": 108.28,
+          "prob": 0.903
+        },
+        {
+          "word": " alarms",
+          "start": 108.28,
+          "end": 108.64,
+          "prob": 0.939
+        },
+        {
+          "word": " plus",
+          "start": 108.64,
+          "end": 109.2,
+          "prob": 0.41
+        },
+        {
+          "word": " real",
+          "start": 109.2,
+          "end": 109.5,
+          "prob": 0.989
+        },
+        {
+          "word": " stage",
+          "start": 109.5,
+          "end": 109.84,
+          "prob": 0.71
+        },
+        {
+          "word": " timings",
+          "start": 109.84,
+          "end": 110.42,
+          "prob": 0.988
+        },
+        {
+          "word": " and",
+          "start": 110.42,
+          "end": 110.66,
+          "prob": 0.928
+        },
+        {
+          "word": " estimated",
+          "start": 110.66,
+          "end": 111.2,
+          "prob": 0.978
+        },
+        {
+          "word": " cost.",
+          "start": 111.2,
+          "end": 111.62,
+          "prob": 0.981
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "start": 112.62,
+      "end": 116.88,
+      "text": "Then open the judge page to verify all 6 life proofs in one click.",
+      "words": [
+        {
+          "word": " Then",
+          "start": 112.56,
+          "end": 112.9,
+          "prob": 0.11
+        },
+        {
+          "word": " open",
+          "start": 112.9,
+          "end": 113.22,
+          "prob": 0.926
+        },
+        {
+          "word": " the",
+          "start": 113.22,
+          "end": 113.46,
+          "prob": 0.98
+        },
+        {
+          "word": " judge",
+          "start": 113.46,
+          "end": 113.64,
+          "prob": 0.242
+        },
+        {
+          "word": " page",
+          "start": 113.64,
+          "end": 114.02,
+          "prob": 0.978
+        },
+        {
+          "word": " to",
+          "start": 114.02,
+          "end": 114.22,
+          "prob": 0.987
+        },
+        {
+          "word": " verify",
+          "start": 114.22,
+          "end": 114.46,
+          "prob": 0.962
+        },
+        {
+          "word": " all",
+          "start": 114.46,
+          "end": 115.04,
+          "prob": 0.979
+        },
+        {
+          "word": " 6",
+          "start": 115.04,
+          "end": 115.38,
+          "prob": 0.27
+        },
+        {
+          "word": " life",
+          "start": 115.38,
+          "end": 115.6,
+          "prob": 0.321
+        },
+        {
+          "word": " proofs",
+          "start": 115.6,
+          "end": 116.08,
+          "prob": 0.926
+        },
+        {
+          "word": " in",
+          "start": 116.08,
+          "end": 116.26,
+          "prob": 0.974
+        },
+        {
+          "word": " one",
+          "start": 116.26,
+          "end": 116.48,
+          "prob": 0.724
+        },
+        {
+          "word": " click.",
+          "start": 116.48,
+          "end": 116.88,
+          "prob": 0.971
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "start": 118.62,
+      "end": 124.68,
+      "text": "Here is the real express step functions workflow replay in AP South 1 driven by cloud watch logs.",
+      "words": [
+        {
+          "word": " Here",
+          "start": 118.44,
+          "end": 118.78,
+          "prob": 0.664
+        },
+        {
+          "word": " is",
+          "start": 118.78,
+          "end": 118.98,
+          "prob": 0.91
+        },
+        {
+          "word": " the",
+          "start": 118.98,
+          "end": 119.1,
+          "prob": 0.91
+        },
+        {
+          "word": " real",
+          "start": 119.1,
+          "end": 119.3,
+          "prob": 0.839
+        },
+        {
+          "word": " express",
+          "start": 119.3,
+          "end": 119.66,
+          "prob": 0.291
+        },
+        {
+          "word": " step",
+          "start": 119.66,
+          "end": 120.0,
+          "prob": 0.743
+        },
+        {
+          "word": " functions",
+          "start": 120.0,
+          "end": 120.44,
+          "prob": 0.549
+        },
+        {
+          "word": " workflow",
+          "start": 120.44,
+          "end": 121.0,
+          "prob": 0.751
+        },
+        {
+          "word": " replay",
+          "start": 121.0,
+          "end": 121.46,
+          "prob": 0.935
+        },
+        {
+          "word": " in",
+          "start": 121.46,
+          "end": 121.78,
+          "prob": 0.985
+        },
+        {
+          "word": " AP",
+          "start": 121.78,
+          "end": 122.04,
+          "prob": 0.755
+        },
+        {
+          "word": " South",
+          "start": 122.04,
+          "end": 122.4,
+          "prob": 0.21
+        },
+        {
+          "word": " 1",
+          "start": 122.4,
+          "end": 122.74,
+          "prob": 0.511
+        },
+        {
+          "word": " driven",
+          "start": 122.74,
+          "end": 123.46,
+          "prob": 0.512
+        },
+        {
+          "word": " by",
+          "start": 123.46,
+          "end": 123.7,
+          "prob": 0.997
+        },
+        {
+          "word": " cloud",
+          "start": 123.7,
+          "end": 123.96,
+          "prob": 0.66
+        },
+        {
+          "word": " watch",
+          "start": 123.96,
+          "end": 124.34,
+          "prob": 0.82
+        },
+        {
+          "word": " logs.",
+          "start": 124.34,
+          "end": 124.68,
+          "prob": 0.97
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "start": 125.52,
+      "end": 133.4,
+      "text": "Validate checks every rule, solve math fans out 5 parallel pure python lambdas, pick best selects the winning layout for each flavor,",
+      "words": [
+        {
+          "word": " Validate",
+          "start": 125.52,
+          "end": 126.2,
+          "prob": 0.685
+        },
+        {
+          "word": " checks",
+          "start": 126.2,
+          "end": 126.44,
+          "prob": 0.99
+        },
+        {
+          "word": " every",
+          "start": 126.44,
+          "end": 126.9,
+          "prob": 0.984
+        },
+        {
+          "word": " rule,",
+          "start": 126.9,
+          "end": 127.18,
+          "prob": 0.944
+        },
+        {
+          "word": " solve",
+          "start": 127.62,
+          "end": 127.72,
+          "prob": 0.585
+        },
+        {
+          "word": " math",
+          "start": 127.72,
+          "end": 127.98,
+          "prob": 0.546
+        },
+        {
+          "word": " fans",
+          "start": 127.98,
+          "end": 128.32,
+          "prob": 0.314
+        },
+        {
+          "word": " out",
+          "start": 128.32,
+          "end": 128.6,
+          "prob": 0.974
+        },
+        {
+          "word": " 5",
+          "start": 128.6,
+          "end": 128.92,
+          "prob": 0.852
+        },
+        {
+          "word": " parallel",
+          "start": 128.92,
+          "end": 129.3,
+          "prob": 0.976
+        },
+        {
+          "word": " pure",
+          "start": 129.3,
+          "end": 129.58,
+          "prob": 0.765
+        },
+        {
+          "word": " python",
+          "start": 129.58,
+          "end": 129.94,
+          "prob": 0.671
+        },
+        {
+          "word": " lambdas,",
+          "start": 129.94,
+          "end": 130.54,
+          "prob": 0.835
+        },
+        {
+          "word": " pick",
+          "start": 131.0,
+          "end": 131.12,
+          "prob": 0.434
+        },
+        {
+          "word": " best",
+          "start": 131.12,
+          "end": 131.3,
+          "prob": 0.946
+        },
+        {
+          "word": " selects",
+          "start": 131.3,
+          "end": 131.84,
+          "prob": 0.961
+        },
+        {
+          "word": " the",
+          "start": 131.84,
+          "end": 131.92,
+          "prob": 0.96
+        },
+        {
+          "word": " winning",
+          "start": 131.92,
+          "end": 132.14,
+          "prob": 0.957
+        },
+        {
+          "word": " layout",
+          "start": 132.14,
+          "end": 132.44,
+          "prob": 0.994
+        },
+        {
+          "word": " for",
+          "start": 132.44,
+          "end": 132.74,
+          "prob": 0.993
+        },
+        {
+          "word": " each",
+          "start": 132.74,
+          "end": 132.96,
+          "prob": 0.99
+        },
+        {
+          "word": " flavor,",
+          "start": 132.96,
+          "end": 133.4,
+          "prob": 0.685
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "start": 133.86,
+      "end": 139.5,
+      "text": "and the choice state routes feasible plans to DynamoDB or infeasible halls to our conflict explainer.",
+      "words": [
+        {
+          "word": " and",
+          "start": 133.86,
+          "end": 133.96,
+          "prob": 0.968
+        },
+        {
+          "word": " the",
+          "start": 133.96,
+          "end": 134.06,
+          "prob": 0.894
+        },
+        {
+          "word": " choice",
+          "start": 134.06,
+          "end": 134.34,
+          "prob": 0.956
+        },
+        {
+          "word": " state",
+          "start": 134.34,
+          "end": 134.68,
+          "prob": 0.925
+        },
+        {
+          "word": " routes",
+          "start": 134.68,
+          "end": 134.94,
+          "prob": 0.955
+        },
+        {
+          "word": " feasible",
+          "start": 134.94,
+          "end": 135.42,
+          "prob": 0.984
+        },
+        {
+          "word": " plans",
+          "start": 135.42,
+          "end": 135.82,
+          "prob": 0.99
+        },
+        {
+          "word": " to",
+          "start": 135.82,
+          "end": 136.06,
+          "prob": 0.994
+        },
+        {
+          "word": " DynamoDB",
+          "start": 136.06,
+          "end": 136.78,
+          "prob": 0.813
+        },
+        {
+          "word": " or",
+          "start": 136.78,
+          "end": 137.12,
+          "prob": 0.892
+        },
+        {
+          "word": " infeasible",
+          "start": 137.12,
+          "end": 137.7,
+          "prob": 0.861
+        },
+        {
+          "word": " halls",
+          "start": 137.7,
+          "end": 138.02,
+          "prob": 0.482
+        },
+        {
+          "word": " to",
+          "start": 138.02,
+          "end": 138.22,
+          "prob": 0.985
+        },
+        {
+          "word": " our",
+          "start": 138.22,
+          "end": 138.34,
+          "prob": 0.783
+        },
+        {
+          "word": " conflict",
+          "start": 138.34,
+          "end": 138.74,
+          "prob": 0.904
+        },
+        {
+          "word": " explainer.",
+          "start": 138.74,
+          "end": 139.5,
+          "prob": 0.959
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "start": 140.54,
+      "end": 147.06,
+      "text": "Over 90 automated tests, exact rule parity, and zero serious accessibility issues.",
+      "words": [
+        {
+          "word": " Over",
+          "start": 140.54,
+          "end": 141.34,
+          "prob": 0.684
+        },
+        {
+          "word": " 90",
+          "start": 141.34,
+          "end": 141.74,
+          "prob": 0.767
+        },
+        {
+          "word": " automated",
+          "start": 141.74,
+          "end": 142.34,
+          "prob": 0.906
+        },
+        {
+          "word": " tests,",
+          "start": 142.34,
+          "end": 142.76,
+          "prob": 0.992
+        },
+        {
+          "word": " exact",
+          "start": 143.22,
+          "end": 143.5,
+          "prob": 0.974
+        },
+        {
+          "word": " rule",
+          "start": 143.5,
+          "end": 143.78,
+          "prob": 0.546
+        },
+        {
+          "word": " parity,",
+          "start": 143.78,
+          "end": 144.26,
+          "prob": 0.972
+        },
+        {
+          "word": " and",
+          "start": 144.76,
+          "end": 144.86,
+          "prob": 0.98
+        },
+        {
+          "word": " zero",
+          "start": 144.86,
+          "end": 145.14,
+          "prob": 0.806
+        },
+        {
+          "word": " serious",
+          "start": 145.14,
+          "end": 145.68,
+          "prob": 0.885
+        },
+        {
+          "word": " accessibility",
+          "start": 145.68,
+          "end": 146.32,
+          "prob": 0.953
+        },
+        {
+          "word": " issues.",
+          "start": 146.32,
+          "end": 147.06,
+          "prob": 0.995
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "start": 147.86,
+      "end": 152.78,
+      "text": "Try Shadi's seating solver live via the link on screen, keeping every family warm.",
+      "words": [
+        {
+          "word": " Try",
+          "start": 147.86,
+          "end": 148.24,
+          "prob": 0.762
+        },
+        {
+          "word": " Shadi's",
+          "start": 148.24,
+          "end": 148.82,
+          "prob": 0.693
+        },
+        {
+          "word": " seating",
+          "start": 148.82,
+          "end": 149.08,
+          "prob": 0.601
+        },
+        {
+          "word": " solver",
+          "start": 149.08,
+          "end": 149.54,
+          "prob": 0.567
+        },
+        {
+          "word": " live",
+          "start": 149.54,
+          "end": 149.72,
+          "prob": 0.569
+        },
+        {
+          "word": " via",
+          "start": 149.72,
+          "end": 149.98,
+          "prob": 0.984
+        },
+        {
+          "word": " the",
+          "start": 149.98,
+          "end": 150.2,
+          "prob": 0.965
+        },
+        {
+          "word": " link",
+          "start": 150.2,
+          "end": 150.38,
+          "prob": 0.968
+        },
+        {
+          "word": " on",
+          "start": 150.38,
+          "end": 150.58,
+          "prob": 0.986
+        },
+        {
+          "word": " screen,",
+          "start": 150.58,
+          "end": 150.94,
+          "prob": 0.861
+        },
+        {
+          "word": " keeping",
+          "start": 151.44,
+          "end": 151.62,
+          "prob": 0.986
+        },
+        {
+          "word": " every",
+          "start": 151.62,
+          "end": 152.12,
+          "prob": 0.98
+        },
+        {
+          "word": " family",
+          "start": 152.12,
+          "end": 152.48,
+          "prob": 0.987
+        },
+        {
+          "word": " warm.",
+          "start": 152.48,
+          "end": 152.78,
+          "prob": 0.928
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,189 @@
+1
+00:00:00,150 --> 00:00:05,040
+Seating 400 guests at a winter
+wedding is tough on every host family.
+
+2
+00:00:05,433 --> 00:00:09,678
+Grandparents need warmth
+away from doors. Wheelchairs
+
+3
+00:00:09,688 --> 00:00:13,683
+need wide aisles. Two
+uncles cannot share a table.
+
+4
+00:00:13,883 --> 00:00:18,423
+Then a family sends a late
+RSVP after cards are printed.
+
+5
+00:00:18,997 --> 00:00:24,737
+Shaadi Seating Solver models 42 tables,
+2 heaters, 2 doors, and 3 windows.
+
+6
+00:00:24,937 --> 00:00:30,487
+One click runs a deterministic
+simulated annealing optimizer on AWS.
+
+7
+00:00:30,687 --> 00:00:35,887
+During this real wait, five parallel
+layouts compete to obey every hard rule.
+
+8
+00:00:36,087 --> 00:00:41,827
+Zero rules broken. Comfort-first
+puts all 14 elders in warm seats.
+
+9
+00:00:42,027 --> 00:00:45,787
+Family-together splits
+zero of 110 families.
+
+10
+00:00:46,330 --> 00:00:51,720
+Click any guest to ask Why here. This
+elder sits near the patio heater.
+
+11
+00:00:51,920 --> 00:00:56,740
+Six wheelchair users get accessible
+aisle tables, reserving two seats each.
+
+12
+00:00:56,940 --> 00:01:01,960
+Search Chacha to see both feuding uncles
+kept apart with a dashed feud line.
+
+13
+00:01:02,160 --> 00:01:05,391
+Ramesh Sharma and Suresh
+Verma sit at separate
+
+14
+00:01:05,401 --> 00:01:08,270
+tables, alongside four other rival pairs.
+
+15
+00:01:08,780 --> 00:01:11,630
+Compare this against
+simple list-order seating.
+
+16
+00:01:11,830 --> 00:01:16,710
+Simple seating breaks 16 hard
+rules and splits 27 families.
+
+17
+00:01:16,910 --> 00:01:21,570
+Our optimizer breaks zero rules
+and keeps every grandparent warm.
+
+18
+00:01:22,147 --> 00:01:25,197
+Now turn both heaters off
+to stress-test the hall.
+
+19
+00:01:25,397 --> 00:01:29,038
+Instead of a broken chart,
+it explains the math:
+
+20
+00:01:29,048 --> 00:01:32,377
+14 elders need sheltered
+seats, 0 available.
+
+21
+00:01:32,577 --> 00:01:36,365
+It ranks four concrete
+fixes. One click restores
+
+22
+00:01:36,375 --> 00:01:39,127
+heaters and clears every violation.
+
+23
+00:01:39,730 --> 00:01:44,140
+Next, lock a printed card;
+elders stay auto-locked too.
+
+24
+00:01:44,340 --> 00:01:49,630
+Add the late five-person Kulkarni
+family, including a 74-year-old elder.
+
+25
+00:01:49,830 --> 00:01:52,770
+Preview who moves before
+saving a single change.
+
+26
+00:01:52,970 --> 00:01:56,940
+Repair seats all five
+together at warm table T28,
+
+27
+00:01:56,950 --> 00:02:00,180
+moving just 4 guests and 0 locked cards.
+
+28
+00:02:00,830 --> 00:02:06,680
+Here is how every solve runs in
+AWS ap-south-1, deployed with SAM.
+
+29
+00:02:06,880 --> 00:02:10,627
+Amplify Hosting serves the
+app through throttled API
+
+30
+00:02:10,637 --> 00:02:13,870
+Gateway to pure Python
+3.12 Lambda functions.
+
+31
+00:02:14,070 --> 00:02:18,083
+DynamoDB stores plans, an
+EventBridge warmer runs every
+
+32
+00:02:18,093 --> 00:02:21,440
+5 minutes, and CloudWatch
+guards three alarms.
+
+33
+00:02:22,883 --> 00:02:27,273
+This Step Functions Express trace
+comes from real CloudWatch Logs.
+
+34
+00:02:27,473 --> 00:02:31,345
+Validate checks rules,
+SolveMap fans out five parallel
+
+35
+00:02:31,355 --> 00:02:34,213
+seeds, and PickBest chooses each flavor.
+
+36
+00:02:34,473 --> 00:02:37,499
+The Choice state saves
+valid plans to DynamoDB
+
+37
+00:02:37,509 --> 00:02:39,933
+or routes conflicts to the explainer.
+
+38
+00:02:40,417 --> 00:02:47,047
+Verified by 91 Python tests, 44 UI tests,
+and 0 serious accessibility issues.
+
+39
+00:02:47,267 --> 00:02:53,237
+Try Shaadi Seating Solver live at the
+link on screen. Code is public on GitHub.
