@@ -15,13 +15,13 @@
 | **Live Demo URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com` |
 | **Judge Fast-Path URL** | `https://main.d2q3i7xzaymsbe.amplifyapp.com#judge` |
 | **Demo Video URL (`≤ 3:00`)** | `<DEMO_VIDEO_URL_AFTER_RECORDING>` *(slot — upload [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`, `16.14 MiB`) + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) Public/Unlisted, test in incognito. Disclosure: narrated via `edge-tts 7.4.2` neural TTS `en-IN-NeerjaExpressiveNeural` + real CloudWatch Logs replay `video/sfn_workflow_20s.mp4`, not an AWS Console recording; optionally swap in your own voice/Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md))* |
-| **GitHub Repository URL** | `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(**Public**, pushed `master` `90b5db1` + all 7 tags, homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), HTTP 200 verified)* |
+| **GitHub Repository URL** | `https://github.com/01dhruvtripathi/shaadi-seating-solver` *(**Public**, pushed `master` + tag `v6-final`, homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), HTTP 200 verified)* |
 | **GitHub Topics** | Paste all 16 lines from [`github-topics.txt`](github-topics.txt) |
 | **License** | `MIT` ([`LICENSE`](LICENSE)) |
 | **AWS Region** | `ap-south-1` (Mumbai) |
 | **AWS Services Used** | `AWS Amplify Hosting, Amazon API Gateway (HTTP API v2), AWS Lambda (Python 3.12, pure stdlib), AWS Step Functions (Express), Amazon DynamoDB (On-Demand single-table), Amazon EventBridge Scheduler (rate(5 minutes) warmer), Amazon CloudWatch (Dashboard, Alarms, 7-day Logs), AWS SAM` |
 | **Architecture Diagram** | Attach [`assets/architecture.svg`](assets/architecture.svg) (`1200×640`, valid XML) |
-| **Supporting Docs in Repo** | [`JUDGES.md`](JUDGES.md), [`BENCHMARK.md`](BENCHMARK.md), [`IMPACT.md`](IMPACT.md), [`WRITEUP.md`](WRITEUP.md), [`VOICEOVER.md`](VOICEOVER.md), [`SHOTLIST.md`](SHOTLIST.md), [`FINAL_REPORT.md`](FINAL_REPORT.md), [`LIVE_REPORT.md`](LIVE_REPORT.md) *(plus [`docs/step-functions-run.txt`](docs/step-functions-run.txt), local redacted log, gitignored)* |
+| **Supporting Docs in Repo** | [`JUDGES.md`](JUDGES.md), [`BENCHMARK.md`](BENCHMARK.md), [`IMPACT.md`](IMPACT.md), [`WRITEUP.md`](WRITEUP.md), [`VOICEOVER.md`](VOICEOVER.md), [`SHOTLIST.md`](SHOTLIST.md), [`FINAL_REPORT.md`](FINAL_REPORT.md), [`LIVE_REPORT.md`](LIVE_REPORT.md), [`PERF_LOG.md`](PERF_LOG.md), [`BUGHUNT_REPORT.md`](BUGHUNT_REPORT.md) *(plus [`docs/step-functions-run.txt`](docs/step-functions-run.txt), local redacted log, gitignored)* |
 
 ---
 
@@ -38,7 +38,7 @@
   - `WarmerScheduleName`: `shaadi-seating-solver-api-warmer`
   - `StateMachineLogGroupName`: `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow`
   - SAM managed S3 bucket (teardown note): `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`
-- [x] **Deploy frontend on AWS Amplify Hosting & lock strict CORS:** App ID `d2q3i7xzaymsbe`, branch `main`, Job `2` `SUCCEED` (`https://main.d2q3i7xzaymsbe.amplifyapp.com`), SPA regex rewrite + 5 security headers live, API Gateway `AllowOrigins` locked strictly to Amplify + local dev origins (zero `*`).
+- [x] **Deploy frontend on AWS Amplify Hosting & lock strict CORS:** App ID `d2q3i7xzaymsbe`, branch `main`, Job **`3`** `SUCCEED` (`https://main.d2q3i7xzaymsbe.amplifyapp.com`, `index-ClKxx3Yi.js`, `21/21` SHA256 match), SPA regex rewrite + 5 security headers live, API Gateway `AllowOrigins` locked strictly to Amplify + local dev origins (zero `*`), `X-Request-Id` exposed/allowed.
 - [x] **Run live smoke test, SFN evidence, EventBridge warmer & live Playwright/axe:**
   - `scripts/test_live.py`: **`13/13` passed** (`13/30` reqs, cold `6.27s`, warm `2.36s`).
   - [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*: **5/5** Express executions `SUCCEEDED` (`216,032 B`, `0` unredacted 12-digit IDs).
@@ -48,7 +48,7 @@
   - [`video/master_silent.mp4`](video/master_silent.mp4) (`125.36s`, `7,631,623 B`, `1920×1080`, `25 fps`, `0` audio streams, untouched), [`VOICEOVER.md`](VOICEOVER.md) (`242` words, `115.8 wpm`), [`assets/video/captions.srt`](assets/video/captions.srt) (`8` cues, `1,914 B`).
   - [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`20.00s`, `1,147,328 B`, `0` audio) — real CloudWatch Logs trace replay from `seating_workflow.asl.json` + redacted `docs/step-functions-run.txt` *(not an AWS Console recording)*.
   - [`video/final_submission.mp4`](video/final_submission.mp4) (**`157.20s` / `2:37.20`**, `16,927,140 B`, `1920×1080`, `25 fps`, `AAC 48 kHz stereo`, `-16.0 LUFS` / `-2.2 dBFS`, `mov_text` subs) + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) (`30` cues, `3,102 B`). *Disclosed: `edge-tts 7.4.2` neural TTS (`en-IN-NeerjaExpressiveNeural`).*
-- [x] **Make GitHub repo Public & verify clean:** Pushed `master` (`90b5db1`) + all 7 tags to `https://github.com/01dhruvtripathi/shaadi-seating-solver`, set **Public**, applied homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), unauthenticated HTTP 200 verified (`0` secrets / `0` full account IDs).
+- [x] **Make GitHub repo Public & verify clean:** Pushed `master` + tags incl. `v6-final` to `https://github.com/01dhruvtripathi/shaadi-seating-solver`, set **Public**, applied homepage + all 16 topics from [`github-topics.txt`](github-topics.txt), unauthenticated HTTP 200 verified (`0` secrets / `0` full account IDs).
 - [ ] **AWS Builder Center student check:** Log in to AWS Builder Center, add profile pic + bio, and verify your **student status badge** is active for Winter Hacks eligibility.
 - [ ] **Upload [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`, `≤ 3:00`):** *(Optional: swap in your own voice / manual AWS Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md).)* Upload Public/Unlisted to YouTube/Loom with `assets/cover-1280x720.png` + `video/final_submission_captions.srt`, and test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an **incognito** window.
 - [ ] **Submit Winter Hacks form before Sun Dec 20, 2026, 10:00 PM IST:** Fill Section 1, replace `<DEMO_VIDEO_URL_AFTER_RECORDING>`, attach `assets/architecture.svg`, click **Submit**, and save confirmation screenshot.

@@ -2,7 +2,7 @@ import type { Guest, PlanResult, Table } from "../types";
 
 function escapeCsvCell(value: string | number | boolean | null | undefined): string {
   let str = value === null || value === undefined ? "" : String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(str)) {
+  if (typeof value === "string" && /^(?:[=+\-@\t\r\n]|\s+[=+\-@])/.test(str)) {
     str = `'${str}`;
   }
   if (/[",\r\n]/.test(str)) {

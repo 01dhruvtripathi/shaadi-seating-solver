@@ -47,4 +47,4 @@ This document focuses on concrete wedding-day problems from the project brief an
 - Instead of failing silently or returning a broken table map, **Step Functions** branches (`hv > 0`) straight into **`ExplainConflict`**.
 - Reports exact numeric shortfalls — e.g. when both heaters are off: **`14` elders need non-draughty seats, `0` available (deficit `14`); `0` warm seats available**.
 - Ranks **4 concrete fixes** (`Re-enable heater(s) H1 and H2` restores `+230` non-draughty and `+40` warm seats; single-heater option; portable heater near `T22`; shawl/blanket rule relaxation), and one click on **`Apply Fix`** re-solves cleanly to **`0` broken rules**.
-- Runs on **zero-always-on serverless AWS** (`ap-south-1`, `PAY_PER_REQUEST` DynamoDB, reserved concurrency `5`) so small venues pay nothing while idle.
+- Runs on **zero-always-on serverless AWS** (`ap-south-1`, `PAY_PER_REQUEST` DynamoDB, template default reserved concurrency `5`; deployed live unreserved inside account quota `10`) so small venues pay nothing while idle.

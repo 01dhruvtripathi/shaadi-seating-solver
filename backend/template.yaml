@@ -77,6 +77,9 @@ Resources:
           - OPTIONS
         AllowHeaders:
           - Content-Type
+          - X-Request-Id
+        ExposeHeaders:
+          - X-Request-Id
         MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20

@@ -1,7 +1,7 @@
-# Live Release Report — Shaadi Seating Solver (`v5-live`)
+# Live Release Report — Shaadi Seating Solver (`v6-final`)
 
-**Date:** `2026-12-19T19:09Z` (`2026-12-20 00:39 +05:30`, branch `master`, base `9729ec1` / `v4-audited` at `09fd3bc`)  
-**Release Status:** **Live AWS Deploy (`ap-south-1`), Backend Smoke, EventBridge Warmer, Live Playwright E2E/Axe & Live Silent Video: PASS**
+**Date:** `2026-12-20 11:09 +05:30` (branch `bughunt` → `master`, base `v5-live-perf` at `17bb4a7`)  
+**Release Status:** **Live AWS Deploy (`ap-south-1`), Bug-Hunt Fixes (`BUG-004`/`BUG-005`/`BUG-006`), Independent Oracle, Lighthouse & Live E2E/Axe: PASS**
 
 > Zero fabricated URLs, ARNs, Job IDs, or metrics. Account IDs are masked (`****3818` / `<ACCOUNT_ID>`). GitHub repo (`https://github.com/01dhruvtripathi/shaadi-seating-solver`) is **Public** (verified HTTP `200` unauthenticated on `2026-12-20`); Demo Video URL (pending upload of narrated `video/final_submission.mp4`) remains an explicit slot — see [HUMAN_TODO.md](HUMAN_TODO.md).
 
@@ -11,10 +11,10 @@
 |---|---|---|
 | AWS Auth & Region | **PASS** — `aws-cli/2.44.5`, `aws login` (`default`), `****3818` (`AccountFullAccessRole`), `ap-south-1` | Preflight `2026-12-19T18:46:14Z` |
 | Amplify App & Branch | **PASS** — `shaadi-seating-solver`, App ID **`d2q3i7xzaymsbe`**, branch `main` (`PRODUCTION`) | Created `2026-12-19T18:46:28Z` |
-| Live Amplify URL | **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** (`#judge` fast-path ready) | Job `2` `SUCCEED` (`2026-12-19T19:00:24Z`, `21` zip entries, `0` backslashes, `187,130 B`) |
+| Live Amplify URL | **`https://main.d2q3i7xzaymsbe.amplifyapp.com`** (`#judge` fast-path ready) | Job **`3`** `SUCCEED` (`2026-12-20 11:06 IST`, `187,149 B` zip, `21/21` SHA256 match, `index-ClKxx3Yi.js`) |
 | Amplify SPA Rewrite & Security Headers | **PASS** — fixed static-asset MIME bug via official SPA regex (`status: 200`); all 5 headers live | `/` `text/html 2254 B`, `.js` `text/javascript 354441 B`, `.css` `text/css 34581 B`, `/some-route` `text/html 2254 B`; HSTS, `nosniff`, `DENY`, `strict-origin-when-cross-origin`, `Permissions-Policy` |
-| API Gateway HTTP API (`m6olxubk19`) | **`https://m6olxubk19.execute-api.ap-south-1.amazonaws.com`** (`/health` HTTP `200`, `557.6 ms`) | Stage `$default`, `ThrottlingRateLimit: 10`, `ThrottlingBurstLimit: 20`, strict `AllowOrigins` (zero `*`) |
-| CloudFormation Stack | **PASS** — `shaadi-seating-solver`, `CREATE_COMPLETE` (`18:51:03Z`..`18:53:45Z`), **30** resources | `SolveReservedConcurrency=0` (new-account Lambda quota `10`; see Note below). SAM bucket: `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo` |
+| API Gateway HTTP API (`m6olxubk19`) | **`https://m6olxubk19.execute-api.ap-south-1.amazonaws.com`** (`/health` HTTP `200`, `version: "v5-final"`) | Stage `$default`, `ThrottlingRateLimit: 10`, `ThrottlingBurstLimit: 20`, strict `AllowOrigins` (zero `*`), `AllowHeaders`/`ExposeHeaders` incl. `X-Request-Id` |
+| CloudFormation Stack | **PASS** — `shaadi-seating-solver`, **`UPDATE_COMPLETE`** (`2026-12-20 11:06 IST`), **30** resources | `SolveReservedConcurrency=0` (new-account Lambda quota `10`); `CodeSha256=tz4lRhZxs7r6X/m0ZZPejU5SUDGlKbvx4v2gWFsFF1c=` (`108,903 B`, `20/20` files match) |
 | Step Functions State Machine | `arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6` | `ACTIVE`, `EXPRESS`, `logLevel=ALL`, `IncludeExecutionData=false` |
 | DynamoDB Table | `shaadi-seating-solver-SeatingTable-TKTXNDJBYEDK` | `ACTIVE`, `PAY_PER_REQUEST`, `SSE: ENABLED` |
 | CloudWatch Dashboard & Log Group | `shaadi-seating-solver-dashboard` (body len `2193`) · `/aws/vendedlogs/states/shaadi-seating-solver-seating-workflow` | `7`-day retention; `get-dashboard` verified |
@@ -26,7 +26,7 @@
 | Live Playwright E2E + Axe | **PASS — 11/11** (`2.5m`), **22/22** axe (`0` crit / `0` ser / `0` mod) | `API online · \d+ms`, `#judge` `6/6`, Late RSVP `+5 / mv=4 / frz=0`, Compare `16 vs 0`, CSV `405` rows, mobile `375/375` zero overflow |
 | `git remote` / GitHub Push | **PASS (Public)** — `https://github.com/01dhruvtripathi/shaadi-seating-solver` | Unauthenticated HTTPS `HEAD`/`GET` → HTTP **`200`** (`master` pushed, tags incl. `v5-live-deployed`) |
 | Narrated Video & SFN Clip | **PASS (ready to upload)** — [video/final_submission.mp4](video/final_submission.mp4) (`2:37.20`, `16,927,140 B`, `aac` + `mov_text`) & [video/sfn_workflow_20s.mp4](video/sfn_workflow_20s.mp4) (`20.00s`, `1,147,328 B`, silent) | Upload pending — `<DEMO_VIDEO_URL_AFTER_RECORDING>` slot in `README.md` & `SUBMISSION_CHECKLIST.md` |
-| Perf Check (`2026-12-20`, [PERF_LOG.md](PERF_LOG.md)) | **PASS — no change needed** (`6/20` reqs, `0` deploys) | Cold 1-seed **`6.35s`**, warm **`2.39–3.59s`**, full 5-seed parallel (3 cold workers) **`2.91s`** (`SFN 1.97s`); prior `09:50` `27.4s` was a `21.35s` pre-Lambda client stall (`ApiFunction` was `6.05s`) |
+| Bug Hunt (`2026-12-20`, [BUGHUNT_REPORT.md](BUGHUNT_REPORT.md)) | **PASS — `0` P0, `0` open P1** (`119/150` reqs, `1/4` backend + `1/4` Amplify deploys) | Fixed `BUG-004` (CSV whitespace/newline formula escape), `BUG-005` (`/health` `v5-final`), `BUG-006` (CORS `X-Request-Id`), docs synced; Lighthouse Desktop **`100/100/100/100`**, Mobile **`83/100/100/100`**; live axe `23/23` + `8/8` (`0/0/0`) |
 
 > **New-account quota adjustment:** Account `****3818` starts with Lambda `ConcurrentExecutions: 10` (`UnreservedConcurrentExecutions: 10` minimum). Attempt 1 (`SolveReservedConcurrency=5`) rolled back cleanly. `backend/template.yaml` now uses `MinValue: 0` (keeping `Default: 5`), condition `HasReservedConcurrency`, and `AWS::NoValue`, validated by `tests/test_win_contract.py` (`1 passed` incl. `cfn-lint` + `sam validate --lint`). Deployed with `SolveReservedConcurrency=0`, allowing all 5 parallel `SolveMap` seeds to run inside the 10 unreserved slots.
 
@@ -41,17 +41,17 @@
 - **Live source clips (`assets/video/01..08.webm`, VP9 CRF 38, `1920×1080`, `25 fps`, `6,610,497 B` / `6.30 MB`):** `01=8.60s`, `02=13.04s`, `03=13.00s`, `04=11.84s`, `05=18.16s`, `06=19.12s`, `07=28.28s`, `08=13.32s`.
 - **Voiceover & captions:** [VOICEOVER.md](VOICEOVER.md) (**`242` words**, **`115.8 wpm`**, max scene **`128.8 wpm`** `<= 140`, live URL in Scene 8) and [assets/video/captions.srt](assets/video/captions.srt) (`8` cues, `0` overlaps, `0` gaps, `00:00:00,000 --> 00:02:05,360`, **`1,914 B`**).
 
-## 3. Baseline Local Release Gate (Latest Offline `scripts/test_all.sh`, `2026-12-20 09:53 IST`)
+## 3. Latest Local Release Gate (`scripts/test_all.sh --with-audit --with-e2e`, `2026-12-20 11:05 IST`)
 
-Executed on `2026-12-20` on `master` (`361b749`, exit `0`, duration `3m38s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`). *(Prior pre-deploy `2026-12-19` run with `--with-audit --with-e2e` also passed `91/91` pytest, `pip-audit`, `npm audit`, `11/11` Playwright E2E, `22/22` axe.)*
+Executed on `2026-12-20` on `bughunt` (prior to merge/tag `v6-final`, exit `0`, duration `6m48s`, Python `3.12.10`, Node `v24.18.1`, SAM CLI `1.175.0`):
 
 | Check | Result | Real Measured Numbers |
 |---|---|---|
-| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed (`158.77s`), **`91%` coverage** (`5,305` stmts, `493` missed); golden snapshot unchanged |
-| Solver 20-seed benchmark (`comfort` / `family` / `fewest_changes`) | **PASS** | `20/20` feasible each; `comfort` `301.71` (`0.147s`, `4.52 ms/1k`), `family` `656.48` (`0.133s`, `4.10 ms/1k`), `fewest_changes` `706.72` (`0.113s`, `3.48 ms/1k`) |
-| Scale matrix (`100–500` × cap `8/10/12`) & T3/T4 | **PASS** | `12/12` (`0.404–0.532s ≤ 9.0s`); T3 `15/15` (`hv=0, mv=4, frz=0, T28, 7–8 ms`); T4 `3/3` → `hv=0` |
-| Backend staging, IaC & static security | **PASS** | `20` files (`783,793 B`), `sam validate --lint` + `cfn-lint`, `bandit -ll` all clean |
-| Frontend unit tests (`vitest`) & offline bundle | **PASS** | `6` files, **`44/44`** (`4.60s`); local entry `index-BYvK8zYV.js` `346.10 kB` raw / `102.93 kB` gzip (`≤ 450 / 110 kB`) |
+| Python test suite (`pytest` + `--cov`) | **PASS** | `91/91` passed (`139.57s`), **`91%` coverage** (`5,305` stmts, `493` missed); golden snapshot unchanged |
+| Solver 20-seed benchmark (`comfort` / `family` / `fewest_changes`) | **PASS** | `20/20` feasible each; `comfort` `301.71` (`0.171s`, `5.25 ms/1k`), `family` `656.48` (`0.141s`, `4.35 ms/1k`), `fewest_changes` `706.72` (`0.099s`, `3.05 ms/1k`) |
+| Scale matrix (`100–500` × cap `8/10/12`) & T3/T4 | **PASS** | `12/12` (`0.407–0.511s ≤ 9.0s`); T3 `15/15` (`hv=0, mv=4, frz=0, T28, 7–8 ms`); T4 `3/3` → `hv=0` |
+| Backend staging, IaC & security audits | **PASS** | `20` files (`783,795 B`, `765.4 KiB`), `sam validate --lint` + `cfn-lint`, `bandit -ll`, `pip-audit`, `npm audit` clean |
+| Frontend unit tests (`vitest`), E2E, axe & bundle | **PASS** | `6` files, **`44/44`** (`4.01s`); local entry `index-BvYlKeMW.js` `346.12 kB` raw / `102.94 kB` gzip (`19` chunks `619.81 / 172.12 kB`); **`11/11` Playwright E2E** (`2.5m`), **`22/22` axe** (`0/0/0`) |
 | Solver golden-contract diff | **PASS** | `0` lines changed in `solver/` or `tests/golden/` |
 
 ## 4. Estimated Worst-Case Cost (`ap-south-1`, Estimate Only)

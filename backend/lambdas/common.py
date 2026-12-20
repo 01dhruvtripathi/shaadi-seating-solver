@@ -34,7 +34,7 @@ MAX_GUESTS_PER_EVENT = 1000
 DEFAULT_ALLOWED_ORIGINS = "http://localhost:4173,http://127.0.0.1:4173,http://localhost:5173"
 DEFAULT_SEEDS: list[int] = list(DEFAULT_CONFIG.seeds)
 DEFAULT_REGION = "ap-south-1"
-APP_VERSION = "v4-win"
+APP_VERSION = "v5-final"
 SOLVE_MEMORY_MB = 1769
 API_MEMORY_MB = 512
 
