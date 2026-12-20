@@ -1,7 +1,7 @@
-# Shaadi Seating Solver — Final Report (`v4-win`)
+# Shaadi Seating Solver — Final Report (`v6-final`)
 
-Generated: 2026-12-19 IST (target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**).  
-Release tag: **`v4-win`** (branch `win` → `master`; rollback tags: **`v3-ux`**, **`v2-hardened`**, **`v1-baseline`**).
+Updated: 2026-12-20 IST (target submission buffer: **Sunday Dec 20, 2026, 10:00 PM IST**; personal target **6:00 PM IST**).  
+Release tag: **`v6-final`** (branch `bughunt` → `master`; prior tags: `v5-live-perf`, `v5-live-deployed`, `v5-live`, `v4-audited`, `v4-win`, `v3-ux`, `v2-hardened`, `v1-baseline`).
 
 > **Honesty notice:** Every metric below comes from commands actually executed in this session. Zero invented stats, zero fake testimonials, zero fabricated live URLs or ARNs.
 
@@ -16,17 +16,17 @@ Release tag: **`v4-win`** (branch `win` → `master`; rollback tags: **`v3-ux`**
 | 3 | Golden regression snapshot | `tests/golden/baseline_golden.json` | **PASS** | 5 seeds × 3 flavors exact match (`+0.00` delta vs `v1-baseline`) |
 | 4 | 10k-move delta vs oracle fuzz | `tests/test_matrix_solver.py` | **PASS** | `max_cost_err=3.725e-09`, `max_delta_err=3.480e-09`, `max_hv_err=0` |
 | 5 | Python ↔ TypeScript rule parity | `frontend/src/__tests__/rule_parity.test.ts` | **PASS** | **1,000/1,000** moves, **0 mismatches** (`99 ms`) |
-| 6 | Backend staging (`dist_src/`) | `.venv-dev/Scripts/python.exe scripts/stage_backend.py` | **PASS** | **20 files (`765.1 KB`, `783,458 B`)**, `0`-byte `requirements.txt` (pure stdlib) |
+| 6 | Backend staging (`dist_src/`) | `.venv-dev/Scripts/python.exe scripts/stage_backend.py` | **PASS** | **20 files (`765.4 KiB`, `783,795 B`)** (`v6-final`), `0`-byte `requirements.txt` (pure stdlib) |
 | 7 | IaC & SAM lint | `sam validate --lint --region ap-south-1` & `cfn-lint.exe backend/template.yaml` | **PASS** | Both **exit 0** (includes `GET /health`, EventBridge warmer, CW dashboard, 3 alarms, `10 req/s` rate / `20` burst throttling) |
 | 8 | Security & dependency audits | `bandit -ll -q`, `pip-audit -r requirements-dev.txt`, `npm --prefix frontend audit`, secret scan | **PASS** | `bandit` **OK (0 med/high)**, `pip-audit` **0 vulns**, `npm audit` **0 vulns**, working-tree + `git log -p --all` secret scans **CLEAN** |
 | 9 | Frontend unit & component tests | `npm --prefix frontend run test` | **PASS** | **6/6 files, 44/44 passed** (`3.62s`): `csv` 4, `rule_parity` 1, `ux` 9, `win` 10, `components` 11, `ux_components` 9 |
 | 10 | Frontend build & bundle budget | `tsc --noEmit && vite build && node frontend/scripts/check_bundle.mjs` | **PASS** | Entry **`index-B6x1RXrE.js`: `345.23 kB` raw / `102.74 kB` gzip** (`≤ 450 / 110 kB`); lazy `offline_sample` **`138.73 kB` raw / `18.72 kB` gzip** (`≤ 160 kB`); 19 chunks total `618.92 kB` raw (`171.91 kB` gzip) |
 | 11 | Playwright E2E (`1280×800` & `375×812`) | `CI=1 npx --prefix frontend playwright test --retries=0` | **PASS** | **11/11 passed** (`2.4m`): `app.spec.ts` 4, `ux.spec.ts` 3, `win.spec.ts` 4 (desktop `#judge` `6/6 passed`, `naive_broken=16 vs solver_broken=0`, `moved_count=4 / frozen_moved=0`, CSV 405 rows, offline fallback + `Reconnect`, mobile `375/375` zero overflow) |
 | 12 | Accessibility (`@axe-core/playwright`) | *(inside Playwright suite)* | **PASS** | **22/22 screens: 0 critical / 0 serious / 0 moderate** (minor `aria-allowed-role` n=1 on solved hall screens only) |
-| 13 | Video kit & submission assets | `node frontend/scripts/record_demo.mjs` | **PASS** | **8 × `1920×1080` VP9 `.webm` clips (`6.37 MB` total)** + `captions.srt` (`2:50`, `2,682 B`) + `cover-1280x720.png` (`605 kB`) + `desktop.png` (`315 kB`) + `mobile.png` (`80 kB`) |
+| 13 | Video kit & submission assets | `node frontend/scripts/record_demo.mjs` + `Gyan.FFmpeg 9.1` | **PASS** | **8 × `1920×1080` VP9 `.webm` clips (`6.30 MB` total)** + `assets/video/captions.srt` (`2:05.36`, `1,914 B`) + [`video/master_silent.mp4`](video/master_silent.mp4) (`125.36s`) + [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`20.00s`) + [`video/final_submission.mp4`](video/final_submission.mp4) (**`2:37.20`**, `16,927,140 B`, `aac` + `mov_text`) + `cover-1280x720.png` (`605 kB`) + `desktop.png` (`315 kB`) + `mobile.png` (`80 kB`) |
 | 14 | Submission docs, links & fresh clone test | Python link check + `git clone` README commands in temp dir | **PASS** | `106` relative links **0 broken**; `WRITEUP.md` **`536` words** (`<600`) + **`103` bullets** (`<120`); fresh clone `/health` `v4-win`, `/solve` `hv=0` (`2.35s`), `npm ci && build` (`2.67s`), Vitest **44/44**, pytest smoke **7/7** |
 | 15 | Live AWS deploy & `test-live` (`#10`) | Historical `v4-win` status (now live in `v5-live`) | **PASS in `v5-live`** | Deployed live in `ap-south-1` — see [`LIVE_REPORT.md`](LIVE_REPORT.md) (`13/13` smoke, `5/5` SFN, EventBridge `3` fires / `0` errors, live E2E `11/11`, axe `22/22`) |
-| 16 | W9 Bedrock NL rules / `mutmut` / Lighthouse CLI | Environment check | **SKIPPED** | W9 skipped (no AWS/Bedrock access); `mutmut` optional skipped (`cost.py` 98% cov + 10k fuzz); Lighthouse CLI absent (`axe-core` 22/22 verified instead) |
+| 16 | W9 Bedrock NL rules / `mutmut` / Lighthouse CLI | Environment & live audit | **PARTIAL** | W9 skipped (no AWS/Bedrock access); `mutmut` optional skipped (`cost.py` 98% cov + 10k fuzz); **Lighthouse `13.9.1` (`npx lighthouse`) verified live in `v6-final`**: Desktop **`100/100/100/100`**, Mobile **`83/100/100/100`** |
 
 ## Solver Benchmark Table (`scripts/benchmark_solver.py`, Python 3.12.10, `data/demo_baseline.json`)
 
@@ -45,17 +45,17 @@ Release tag: **`v4-win`** (branch `win` → `master`; rollback tags: **`v3-ux`**
 - **T4 Conflict top-fix auto-apply:** **3/3 PASS** (`heater_off`, `wc_shortage`, `cap_shortage` → `hv=0`).
 
 ## Live Endpoints & ARNs (Updated for `v5-live`, Account ID Redacted)
-- **Live Amplify URL:** `https://main.d2q3i7xzaymsbe.amplifyapp.com` (`#judge` fast-path; App ID `d2q3i7xzaymsbe`, Job `2` `SUCCEED`)
-- **Live API URL / Health URL:** `https://m6olxubk19.execute-api.ap-south-1.amazonaws.com` / `.../health` (`HTTP 200`, `557.6 ms`)
+- **Live Amplify URL:** `https://main.d2q3i7xzaymsbe.amplifyapp.com` (`#judge` fast-path; App ID `d2q3i7xzaymsbe`, Job **`3`** `SUCCEED`, entry `index-ClKxx3Yi.js`, `21/21` SHA256 match)
+- **Live API URL / Health URL:** `https://m6olxubk19.execute-api.ap-south-1.amazonaws.com` / `.../health` (`HTTP 200`, `version: "v5-final"`, `ExposeHeaders: X-Request-Id`)
 - **State Machine ARN (redacted):** `arn:aws:states:ap-south-1:<ACCOUNT_ID>:stateMachine:SeatingStateMachine-JuGQzEo8Ldy6` (`EXPRESS`, `5/5` verified in [`docs/step-functions-run.txt`](docs/step-functions-run.txt) *(local redacted log, gitignored)*)
-- **Full live release details:** [`LIVE_REPORT.md`](LIVE_REPORT.md) & [`LIVE_LOG.md`](LIVE_LOG.md).
+- **Full live release, perf & bug-hunt details:** [`LIVE_REPORT.md`](LIVE_REPORT.md), [`PERF_LOG.md`](PERF_LOG.md), and [`BUGHUNT_REPORT.md`](BUGHUNT_REPORT.md).
 - **Offline Fallback:** `frontend/src/data/offline_sample.json` (`143,554 B` real solver output), lazy-loaded ONLY when API is unreachable with prominent **`"Offline sample, not live"`** banner.
 - **Judging throttling & worst-case cost (`ap-south-1`, estimate):** `10 req/s` rate / `20` burst, `SolveWorkerFunction` (`1769 MB`, template `Default: 5` / `MinValue: 0`; live deployed at `SolveReservedConcurrency=0` for new-account quota `10`), EventBridge Scheduler warmer `rate(5 minutes)` (`EnableWarmer=true`). *SolveWorker compute only* (`5 × 1769/1024 × 3600 × $0.0000166667 = $0.518/hr`) is `~$0.52/hr`; total sustained `10 req/s` (`36k req/hr`) worst-case including HTTP API, SFN Express, Lambda requests, `ApiFunction`, and DynamoDB is **`~$0.94–$1.09/hr` outside free tier** (`$0.00` within free tier). Full breakdown: [README.md](README.md).
 
 ## Phase 3–4 Quality Highlights & Cuts
 - **Phase 3 Round 1 → Round 2 usability testing ([UX_LOG.md](UX_LOG.md)):** Fixed Task 6 critical lock bug (`POST /solve` now honors `frozen_ids` + `current_assignment`, `0 locked moved` verified across all 3 flavors), stale CSV/move banners, bottom-right toasts, jargon removal, `PlaceCardsPreviewModal`, and expanded Hindi (`269` EN/HI keys at 100% parity). Round 2 passed all 6 re-checks (`0` console/HTTP errors).
 - **Phase 4 Winning Layer:** `#judge` 6-proof page, `AwsPanel` inline SVG + real timings + verified `ap-south-1` cost estimate, `ComparePanel` (`16` naive vs `0` solver), `ImpactCard` (3 personas, zero fake stats), optional ceremony table names + seat cards, `ShortcutsModal` (`?`), `NotFoundView` (404), `GET /health` + EventBridge warmer + CloudWatch dashboard & 3 alarms, `record_demo.mjs` + `captions.srt` + `cover-1280x720.png` + desktop/mobile PNGs, and complete submission kit (`JUDGES.md`, `BENCHMARK.md`, `IMPACT.md`, `WRITEUP.md`, `VOICEOVER.md`, `SHOTLIST.md`, `SUBMISSION_CHECKLIST.md`, `LICENSE`, `github-topics.txt`).
-- **Known limitations:** shareable `?event=<id>` links have no auth (Cognito deferred); minor untranslated sub-labels inside `WhyHerePanel`/`FloorPlan` in Hindi mode; live `video/master_silent.mp4` (`125.36s`) is ready (`Gyan.FFmpeg 9.1` installed in `v5-live`), while the 20s manual SFN console clip + human voiceover are pending; Lighthouse CLI not installed; W9 Bedrock skipped (not implemented / no model access configured). *(Historical `v4-win` row above recorded `90/90` pytest and offline deploy status prior to `v5-live`.)*
+- **Known limitations:** shareable `?event=<id>` links have no auth (Cognito deferred); minor untranslated sub-labels inside `WhyHerePanel`/`FloorPlan` in Hindi mode; [`video/final_submission.mp4`](video/final_submission.mp4) (`2:37.20`) uses `edge-tts` narration + CloudWatch trace replay [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (upload to YouTube/Loom pending); historical `GET /plan?version=N` pairs old assignments with current `guests`; 6 Lambda log groups lack retention expiry (SFN log group is 7 days); light-only palette; W9 Bedrock skipped. *(Historical `v4-win` row above recorded `90/90` pytest; `v6-final` passed `91/91` pytest `91%` cov, `44/44` Vitest, `11/11` Playwright, `22/22` local + `23/23` live axe `0/0/0`.)*
 
 ## Rollback & Teardown
 ```bash

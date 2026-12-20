@@ -1,8 +1,8 @@
-# Demo Video Guide — Shaadi Seating Solver (`2:05.36` silent master + `~20s` SFN clip)
+# Demo Video Guide — Shaadi Seating Solver (`2:37.20` narrated submission video)
 
-Everything needed to finish and present the **`v5-live`** demo for **Winter Hacks: WeMakeDevs × AWS Builder Center** — live clips are already captured at **1920×1080** against `https://main.d2q3i7xzaymsbe.amplifyapp.com`.
+Everything needed to upload and present the **`v6-final`** demo for **Winter Hacks: WeMakeDevs × AWS Builder Center** — live clips are captured at **1920×1080** against `https://main.d2q3i7xzaymsbe.amplifyapp.com`.
 
-> **Current silent master:** **`2:05.36` (`125.36s`)** · **Target with 20s AWS Console clip:** **`~2:25`** — strictly under the `3:00` limit.
+> **Ready-to-upload final video:** [`video/final_submission.mp4`](video/final_submission.mp4) — **`2:37.20` (`157.20s`, `16,927,140 B`, `1920×1080`, `h264`, `aac 48 kHz stereo` TTS narration + `mov_text` subs)**, built from [`video/master_silent.mp4`](video/master_silent.mp4) (`125.36s`) + [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`20.00s` CloudWatch Logs trace replay, not an AWS Console capture) — strictly under the `3:00` limit.
 
 ---
 
@@ -10,6 +10,8 @@ Everything needed to finish and present the **`v5-live`** demo for **Winter Hack
 
 | Asset | Purpose |
 | --- | --- |
+| [`video/final_submission.mp4`](video/final_submission.mp4) | Ready-to-upload **`1920×1080`** narrated video (**`157.20s` / `2:37.20`**, `16,927,140 B`, `aac 48 kHz stereo` `edge-tts` narration + `mov_text` captions) + [`video/final_submission_captions.srt`](video/final_submission_captions.srt) (`30` cues, `3,102 B`). |
+| [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) | **`20.00s`** silent Step Functions trace replay (`1,147,328 B`, built from real redacted CloudWatch Logs in `docs/step-functions-run.txt`). |
 | [`video/master_silent.mp4`](video/master_silent.mp4) | Concatenated live **`1920×1080`** silent master (`h264`, `yuv420p`, `25 fps`, **`125.36s`**, **`7,631,623 B`**, `0` audio streams, `moov` faststart). |
 | [`VOICEOVER.md`](VOICEOVER.md) | **8-scene voiceover script** synced verbatim to live clips (**`125.36s`**, **`242` words**, **`115.8 wpm`**, max `128.8 wpm`, live URL in Scene 8). |
 | [`assets/video/captions.srt`](assets/video/captions.srt) | Synced SRT captions (`8` cues, `0` overlaps, `00:00:00,000` → `00:02:05,360`, **`1,914 B`**). |
@@ -49,7 +51,7 @@ BASE_URL="https://main.d2q3i7xzaymsbe.amplifyapp.com" API_URL="https://m6olxubk1
 
 ## Quick Post-Record Verification
 
-- [ ] Runtime is **`<= 3:00`** (target **`~2:25`** with 20s SFN console clip).
+- [x] Runtime is **`<= 3:00`** (`video/final_submission.mp4` is **`2:37.20`**).
 - [ ] All spoken numbers match the screen (`400` guests, `42` tables / `420` seats, `16` vs `0` hard violations, `14` elders vs `0` with heaters off, `+5` added / `4` moved / `0` frozen moved at warm `T28`, over `90` tests, `1,000/1,000` parity, `ap-south-1`).
 - [ ] Zero AWS keys, tokens, full account IDs, emails, or personal data appear on screen.
 - [ ] Uploaded video link (`<DEMO_VIDEO_URL_AFTER_RECORDING>`) opens cleanly in an **incognito** window (Public or Unlisted) and is recorded in [README.md](README.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).
