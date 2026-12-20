@@ -28,7 +28,7 @@
 ## 2. Deployment & Human Steps Checklist
 
 - [x] **AWS CLI credentials (`ap-south-1`):** Verified `aws-cli/2.44.5` via `aws login` (`default`, masked account `****3818`, `AccountFullAccessRole`, `ap-south-1`).
-- [ ] **Billing alert check:** Confirm AWS Console → Billing → Budgets has a `$0.01` zero-spend or `$5` monthly cost alert with confirmed email.
+- [x] **Billing alert check:** `My Monthly Cost Budget` (`$11.00` monthly, current spend `$0.00`, `OK`) verified live (`2026-12-20`; verify recipient email link if prompted).
 - [x] **Deploy SAM backend (`ap-south-1`):** Stack `shaadi-seating-solver` `CREATE_COMPLETE` (`30` resources; `SolveReservedConcurrency=0` due to new-account Lambda quota `10`, `EnableWarmer: true`, `ThrottlingRateLimit: 10`, `ThrottlingBurstLimit: 20`). Recorded outputs (account ID redacted):
   - `ApiUrl`: `https://m6olxubk19.execute-api.ap-south-1.amazonaws.com`
   - `HealthUrl`: `https://m6olxubk19.execute-api.ap-south-1.amazonaws.com/health`

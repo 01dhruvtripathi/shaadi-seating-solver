@@ -19,22 +19,21 @@
 - [x] **AWS Builder Center student verification, profile picture & bio:** Confirmed done by user (`2026-12-20 13:55 IST`).
 - [x] **GitHub Release published:** https://github.com/01dhruvtripathi/shaadi-seating-solver/releases/tag/v7-submission-ready (`4/4` assets uploaded: `final_submission_v2.mp4`, `final_submission_v2.srt`, `architecture.svg`, `cover-1280x720.png`).
 
+- [x] **AWS Billing Budget Alert:** `My Monthly Cost Budget` (`$11.00` monthly, current spend `$0.00`, `OK`) verified live (`2026-12-20 14:05 IST`). *(Check your inbox and click the AWS email-verification link if added after Sep 30, 2026 so alert emails deliver!)*
+
 ---
 
 ## Remaining Human-Only Steps
 
-1. **[2 min] Create AWS Billing Budget Alert (`BUDGETS_COUNT=0` confirmed live!)**
-   - In **AWS Console → Billing → Budgets**, create a `$0.01` zero-spend or `$5` monthly cost alert with your confirmed email.
-
-2. **[8 min] Watch [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`2:53.90`), upload & test incognito**
+1. **[8 min] Watch [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) (`2:53.90`), upload & test incognito**
    - *(Optional)* Record your own voiceover with `video/v2/own_voice/silent_master_v2.mp4` + `script.md` + `mux_own_voice.py` (or a manual 20s AWS Console clip per [`RECORDING_GUIDE.md`](RECORDING_GUIDE.md)).
    - Upload **Unlisted or Public** to YouTube/Loom with thumbnail [`assets/cover-1280x720.png`](assets/cover-1280x720.png) and sidecar captions [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt).
    - **Test `<DEMO_VIDEO_URL_AFTER_RECORDING>` in an incognito browser window** to confirm playback with sound and no login wall!
 
-3. **[10 min] Fill submission form & verify (target 6:00 PM IST; deadline midnight IST)**
+2. **[10 min] Fill submission form & verify (target 6:00 PM IST; deadline midnight IST)**
    - Paste every field from [`SUBMISSION_CHECKLIST.md`](SUBMISSION_CHECKLIST.md), confirm solo/team (team locks on submit!), replace `<DEMO_VIDEO_URL_AFTER_RECORDING>` in `README.md` & `SUBMISSION_CHECKLIST.md` if desired, click **Submit**, then **reopen the submission page** to verify every link renders cleanly. Save a confirmation screenshot.
 
-4. **[5 min, ONLY AFTER judging ends] Tear down AWS resources**
+3. **[5 min, ONLY AFTER judging ends] Tear down AWS resources**
    ```bash
    bash scripts/teardown.sh
    ```

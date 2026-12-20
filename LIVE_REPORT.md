@@ -63,4 +63,4 @@ Executed on `2026-12-20` on `bughunt` (prior to merge/tag `v6-final`, exit `0`, 
 
 ## 5. Remaining Human Steps
 
-See [HUMAN_TODO.md](HUMAN_TODO.md): AWS Builder Center student verification (profile picture & bio) → AWS Budget alert (`BUDGETS_COUNT=0`) → watch/upload [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) + `final_submission_v2.srt` & fill `<DEMO_VIDEO_URL_AFTER_RECORDING>` → Winter Hacks form submission (target 6:00 PM IST, hard midnight IST) → post-judging teardown (`scripts/teardown.sh`, plus deleting SAM managed S3 bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`).
+See [HUMAN_TODO.md](HUMAN_TODO.md): verify AWS Budget recipient email (`My Monthly Cost Budget` `$11.00` active) → watch/upload [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) + `final_submission_v2.srt` & fill `<DEMO_VIDEO_URL_AFTER_RECORDING>` → Winter Hacks form submission (target 6:00 PM IST, hard midnight IST) → post-judging teardown (`scripts/teardown.sh`, plus deleting SAM managed S3 bucket `aws-sam-cli-managed-default-samclisourcebucket-zu64l4zwwndo`).
