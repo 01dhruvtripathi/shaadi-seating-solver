@@ -150,7 +150,7 @@ def test_health_endpoint_and_eventbridge_warmer_zero_ddb(monkeypatch: pytest.Mon
     _telemetry_validator("HealthResponse").validate(body)
     assert body["status"] == "ok"
     assert body["region"] == TEST_REGION
-    assert body["version"] == "v4-win"
+    assert body["version"] == "v5-final"
     assert body["warmer"] is False
     assert body["request_id"] == "health-01"
 
@@ -171,7 +171,7 @@ def test_health_endpoint_and_eventbridge_warmer_zero_ddb(monkeypatch: pytest.Mon
     _telemetry_validator("HealthResponse").validate(warmer_body)
     assert warmer_body["status"] == "ok"
     assert warmer_body["warmer"] is True
-    assert warmer_body["version"] == "v4-win"
+    assert warmer_body["version"] == "v5-final"
 
     # local_api HTTP GET /health smoke check.
     server = local_api.create_server("127.0.0.1", 0, seed_baseline=False)
@@ -316,7 +316,10 @@ def test_template_w2_w5_resources_iam_and_lint() -> None:
     assert params["EnableWarmer"]["AllowedValues"] == ["true", "false"]
     assert "ShouldEnableWarmer" in conditions
 
-    # HTTP API throttling & /health route
+    # HTTP API throttling, CORS X-Request-Id & /health route
+    cors_cfg = resources["SeatingHttpApi"]["Properties"]["CorsConfiguration"]
+    assert "X-Request-Id" in cors_cfg["AllowHeaders"]
+    assert "X-Request-Id" in cors_cfg["ExposeHeaders"]
     drs = resources["SeatingHttpApi"]["Properties"]["DefaultRouteSettings"]
     assert drs["ThrottlingBurstLimit"] == 20
     assert drs["ThrottlingRateLimit"] == 10
