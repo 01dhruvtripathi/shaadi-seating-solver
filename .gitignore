@@ -39,3 +39,9 @@ Thumbs.db
 *.log
 frontend-dist.zip
 docs/step-functions-run.txt
+
+# Heavy intermediate video rebuild artifacts
+video/audit/frames/
+video/v2/clips/*.webm
+video/v2/audio/*.wav
+video/v2/qa/frames/

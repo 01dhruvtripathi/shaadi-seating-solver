@@ -1,0 +1,14 @@
+{
+  "scene": "07b",
+  "clip": "video/sfn_workflow_20s.mp4",
+  "duration_ms": 20000,
+  "api_reqs": 0,
+  "note": "Real CloudWatch Logs execution-trace replay (2026-12-19 18:54 UTC, 300 events, account redacted ****3818). Timestamps verified against 1 fps extracted frames.",
+  "cues": {
+    "s7_sfn_start": 1000,
+    "s7_sfn_map": 4000,
+    "s7_sfn_branch": 11000,
+    "s7_sfn_feasible": 14000,
+    "s7_sfn_complete": 17000
+  }
+}

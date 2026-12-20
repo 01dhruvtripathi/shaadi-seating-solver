@@ -1,0 +1,12 @@
+{
+  "scene": "03",
+  "clip": "video/v2/clips/scene_03.webm",
+  "duration_ms": 50520,
+  "api_reqs": 4,
+  "cues": {
+    "s3_elder_why": 13034,
+    "s3_wc_why": 24403,
+    "s3_chacha_why": 34892,
+    "s3_mama_why": 45212
+  }
+}

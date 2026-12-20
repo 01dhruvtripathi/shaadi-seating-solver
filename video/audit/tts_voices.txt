@@ -1,0 +1,42 @@
+py -3.12 edge-tts installed version: 7.2.7
+(Note: README/HUMAN_TODO/RECORDING_GUIDE/SUBMISSION_CHECKLIST claim 7.4.2; VIDEO_LOG.md records 7.2.7)
+
+=== SAPI System.Speech Voices ===
+Microsoft David Desktop | en-US | Male | Adult | Enabled=True
+Microsoft Zira Desktop | en-US | Female | Adult | Enabled=True
+Microsoft David | en-US | Male | Adult | Enabled=True
+Microsoft Mark | en-US | Male | Adult | Enabled=True
+Microsoft Zira | en-US | Female | Adult | Enabled=True
+=== OneCore Registry Tokens ===
+HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_DavidM | Microsoft David - English (United States) | Gender=Male | Lang=409
+HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_MarkM | Microsoft Mark - English (United States) | Gender=Male | Lang=409
+HKLM:\SOFTWARE\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_ZiraM | Microsoft Zira - English (United States) | Gender=Female | Lang=409
+HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_DavidM | Microsoft David - English (United States) | Gender=Male | Lang=409
+HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_MarkM | Microsoft Mark - English (United States) | Gender=Male | Lang=409
+HKLM:\SOFTWARE\WOW6432Node\Microsoft\Speech_OneCore\Voices\Tokens :: MSTTS_V110_enUS_ZiraM | Microsoft Zira - English (United States) | Gender=Female | Lang=409
+
+=== edge-tts --list-voices (filtered: en-IN, en-US, en-GB) ===
+Name                             Gender    ContentCategories      VoicePersonalities
+-------------------------------  --------  ---------------------  --------------------------------------
+en-GB-HollieNeural               Female    General                Friendly, Positive
+en-GB-OliverNeural               Male      General                Friendly, Positive
+en-IN-NeerjaExpressiveNeural     Female    General                Friendly, Positive
+en-IN-NeerjaNeural               Female    General                Friendly, Positive
+en-IN-PrabhatNeural              Male      General                Friendly, Positive
+en-US-AnaNeural                  Female    Cartoon, Conversation  Cute
+en-US-AndrewMultilingualNeural   Male      Conversation, Copilot  Warm, Confident, Authentic, Honest
+en-US-AndrewNeural               Male      Conversation, Copilot  Warm, Confident, Authentic, Honest
+en-US-AriaNeural                 Female    News, Novel            Positive, Confident
+en-US-AvaMultilingualNeural      Female    Conversation, Copilot  Expressive, Caring, Pleasant, Friendly
+en-US-AvaNeural                  Female    Conversation, Copilot  Expressive, Caring, Pleasant, Friendly
+en-US-BrianMultilingualNeural    Male      Conversation, Copilot  Approachable, Casual, Sincere
+en-US-BrianNeural                Male      Conversation, Copilot  Approachable, Casual, Sincere
+en-US-ChristopherNeural          Male      News, Novel            Reliable, Authority
+en-US-EmmaMultilingualNeural     Female    Conversation, Copilot  Cheerful, Clear, Conversational
+en-US-EmmaNeural                 Female    Conversation, Copilot  Cheerful, Clear, Conversational
+en-US-EricNeural                 Male      News, Novel            Rational
+en-US-GuyNeural                  Male      News, Novel            Passion
+en-US-JennyNeural                Female    General                Friendly, Considerate, Comfort
+en-US-MichelleNeural             Female    News, Novel            Friendly, Pleasant
+en-US-RogerNeural                Male      News, Novel            Lively
+en-US-SteffanNeural              Male      News, Novel            Rational

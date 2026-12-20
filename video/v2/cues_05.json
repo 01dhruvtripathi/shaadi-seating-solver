@@ -1,0 +1,11 @@
+{
+  "scene": "05",
+  "clip": "video/v2/clips/scene_05.webm",
+  "duration_ms": 37600,
+  "api_reqs": 8,
+  "cues": {
+    "s5_heater_off_click": 8677,
+    "s5_conflict_open": 19988,
+    "s5_fixes_hover": 26286
+  }
+}

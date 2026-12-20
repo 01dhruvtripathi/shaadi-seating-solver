@@ -1,0 +1,11 @@
+{
+  "scene": "04",
+  "clip": "video/v2/clips/scene_04.webm",
+  "duration_ms": 21280,
+  "api_reqs": 4,
+  "cues": {
+    "s4_compare_open": 8419,
+    "s4_compare_hold": 9904,
+    "s4_compare_solver": 15970
+  }
+}

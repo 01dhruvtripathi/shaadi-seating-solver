@@ -1,8 +1,8 @@
-# Demo Video Guide — Shaadi Seating Solver (`2:37.20` narrated submission video)
+# Demo Video Guide — Shaadi Seating Solver (`2:53.90` frame-locked v2 video)
 
-Everything needed to upload and present the **`v6-final`** demo for **Winter Hacks: WeMakeDevs × AWS Builder Center** — live clips are captured at **1920×1080** against `https://main.d2q3i7xzaymsbe.amplifyapp.com`.
+Everything needed to upload and present the **`v6-video`** demo for **Winter Hacks: WeMakeDevs × AWS Builder Center** — live clips re-recorded at **1920×1080 / 30 fps** against `https://main.d2q3i7xzaymsbe.amplifyapp.com` with visible cursor, marigold highlight rings, `<REDACTED>` ARN ID, and cue-locked narration (`30/30` cues within `+0.05..+0.15s`).
 
-> **Ready-to-upload final video:** [`video/final_submission.mp4`](video/final_submission.mp4) — **`2:37.20` (`157.20s`, `16,927,140 B`, `1920×1080`, `h264`, `aac 48 kHz stereo` TTS narration + `mov_text` subs)**, built from [`video/master_silent.mp4`](video/master_silent.mp4) (`125.36s`) + [`video/sfn_workflow_20s.mp4`](video/sfn_workflow_20s.mp4) (`20.00s` CloudWatch Logs trace replay, not an AWS Console capture) — strictly under the `3:00` limit.
+> **Primary upload-ready video:** [`video/v2/final_submission_v2.mp4`](video/v2/final_submission_v2.mp4) — **`2:53.90` (`173.90s`, `16.60 MiB`, `1920×1080`, `30 fps`, `h264 bt709`, `aac 48 kHz stereo` `en-IN-PrabhatNeural` at `-16.00 LUFS`)** + sidecar [`video/v2/final_submission_v2.srt`](video/v2/final_submission_v2.srt) (`39` cues, `<= 41` chars/line, `<= 16.49` CPS). Own-voice kit: `video/v2/own_voice/`. Legacy v1 fallback preserved at `video/final_submission.mp4`. Full audit & proof: [`VIDEO_AUDIT.md`](VIDEO_AUDIT.md) · [`VIDEO_REPORT.md`](VIDEO_REPORT.md).
 
 ---
 
@@ -51,7 +51,7 @@ BASE_URL="https://main.d2q3i7xzaymsbe.amplifyapp.com" API_URL="https://m6olxubk1
 
 ## Quick Post-Record Verification
 
-- [x] Runtime is **`<= 3:00`** (`video/final_submission.mp4` is **`2:37.20`**).
+- [x] Runtime is **`<= 3:00`** (`video/v2/final_submission_v2.mp4` is **`2:53.90`**).
 - [ ] All spoken numbers match the screen (`400` guests, `42` tables / `420` seats, `16` vs `0` hard violations, `14` elders vs `0` with heaters off, `+5` added / `4` moved / `0` frozen moved at warm `T28`, over `90` tests, `1,000/1,000` parity, `ap-south-1`).
 - [ ] Zero AWS keys, tokens, full account IDs, emails, or personal data appear on screen.
 - [ ] Uploaded video link (`<DEMO_VIDEO_URL_AFTER_RECORDING>`) opens cleanly in an **incognito** window (Public or Unlisted) and is recorded in [README.md](README.md) and [SUBMISSION_CHECKLIST.md](SUBMISSION_CHECKLIST.md).

@@ -1,0 +1,322 @@
+{
+  "version": "v2",
+  "target_fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "max_total_sec": 175.0,
+  "fade_sec": 0.25,
+  "sentence_gap_min_sec": 0.20,
+  "sentence_gap_max_sec": 0.90,
+  "cue_offset_bounds_sec": [-0.30, 0.50],
+  "pronunciation_map": {
+    "Shaadi": "Shaadi",
+    "Nani": "Naa-nee",
+    "Haldi": "Hal-dee",
+    "Mehendi": "Meh-hen-dee",
+    "Sangeet": "Sun-geet",
+    "Baraat": "Buh-raat",
+    "Hindi": "Hin-dee",
+    "Kulkarni": "Kool-kar-nee",
+    "Chacha": "Chaa-chaa",
+    "Mama": "Maa-maa",
+    "non-draughty": "non-drafty",
+    "draughty": "drafty",
+    "AWS": "A W S",
+    "DynamoDB": "Dynamo D B",
+    "EventBridge": "Event Bridge",
+    "Amplify": "Amplify",
+    "SAM": "A W S Sam",
+    "ARN": "A R N",
+    "RSVPs": "R S V Ps",
+    "RSVP": "R S V P",
+    "Python 3.12": "Python three point twelve",
+    "SolveMap": "Solve Map",
+    "PickBest": "Pick Best",
+    "T28": "table T twenty-eight",
+    "ap-south-1": "A P south one"
+  },
+  "scenes": [
+    {
+      "id": "01_hook",
+      "title": "Hook & Who It Is For",
+      "source_clip": "video/v2/clips/scene_01.webm",
+      "cues_file": "video/v2/cues_01.json",
+      "sentences": [
+        {
+          "id": "s001",
+          "cue": "s1_title_visible",
+          "target_offset_sec": 0.15,
+          "caption": "Seating 400 guests at a winter wedding is tough on every host family.",
+          "speech": "Seating four hundred guests at a winter wedding is tough on every host family."
+        },
+        {
+          "id": "s002",
+          "cue": "s1_hall_visible",
+          "target_offset_sec": 0.10,
+          "caption": "Grandparents need warmth away from doors. Wheelchairs need wide aisles. Two uncles cannot share a table.",
+          "speech": "Grandparents need warmth away from doors. Wheelchairs need wide aisles. Two uncles cannot share a table."
+        },
+        {
+          "id": "s003",
+          "cue": "s1_door_hover",
+          "target_offset_sec": 0.10,
+          "caption": "Then a family sends a late RSVP after cards are printed.",
+          "speech": "Then a family sends a late R S V P after cards are printed."
+        }
+      ]
+    },
+    {
+      "id": "02_load_solve",
+      "title": "Load Demo & Solve",
+      "source_clip": "video/v2/clips/scene_02.webm",
+      "cues_file": "video/v2/cues_02.json",
+      "sentences": [
+        {
+          "id": "s004",
+          "cue": "s2_ready",
+          "target_offset_sec": 0.15,
+          "caption": "Shaadi Seating Solver models 42 tables, 2 heaters, 2 doors, and 3 windows.",
+          "speech": "Shaadi Seating Solver models forty-two tables, two heaters, two doors, and three windows."
+        },
+        {
+          "id": "s005",
+          "cue": "s2_click_demo",
+          "target_offset_sec": 0.05,
+          "caption": "One click runs a deterministic simulated annealing optimizer on AWS.",
+          "speech": "One click runs a deterministic simulated annealing optimizer on A W S."
+        },
+        {
+          "id": "s006",
+          "cue": "s2_solve_started",
+          "target_offset_sec": 0.05,
+          "caption": "During this real wait, five parallel layouts compete to obey every hard rule.",
+          "speech": "During this real wait, five parallel layouts compete to obey every hard rule."
+        },
+        {
+          "id": "s007",
+          "cue": "s2_plan_ready",
+          "target_offset_sec": 0.15,
+          "caption": "Zero rules broken. Comfort-first puts all 14 elders in warm seats.",
+          "speech": "Zero rules broken. Comfort first puts all fourteen elders in warm seats."
+        },
+        {
+          "id": "s008",
+          "cue": "s2_click_family",
+          "target_offset_sec": 0.15,
+          "caption": "Family-together splits zero of 110 families.",
+          "speech": "Family together splits zero of one hundred ten families."
+        }
+      ]
+    },
+    {
+      "id": "03_rules_held",
+      "title": "Rules Held & Why Here",
+      "source_clip": "video/v2/clips/scene_03.webm",
+      "cues_file": "video/v2/cues_03.json",
+      "sentences": [
+        {
+          "id": "s009",
+          "cue": "s3_elder_why",
+          "target_offset_sec": 0.15,
+          "caption": "Click any guest to ask Why here. This elder sits near the patio heater.",
+          "speech": "Click any guest to ask Why here. This elder sits near the patio heater."
+        },
+        {
+          "id": "s010",
+          "cue": "s3_wc_why",
+          "target_offset_sec": 0.15,
+          "caption": "Six wheelchair users get accessible aisle tables, reserving two seats each.",
+          "speech": "Six wheelchair users get accessible aisle tables, reserving two seats each."
+        },
+        {
+          "id": "s011",
+          "cue": "s3_chacha_why",
+          "target_offset_sec": 0.15,
+          "caption": "Search Chacha to see both feuding uncles kept apart with a dashed feud line.",
+          "speech": "Search Chaa-chaa to see both feuding uncles kept apart with a dashed feud line."
+        },
+        {
+          "id": "s012",
+          "cue": "s3_mama_why",
+          "target_offset_sec": 0.15,
+          "caption": "Ramesh Sharma and Suresh Verma sit at separate tables, alongside four other rival pairs.",
+          "speech": "Ramesh Sharma and Suresh Verma sit at separate tables, alongside four other rival pairs."
+        }
+      ]
+    },
+    {
+      "id": "04_compare",
+      "title": "Compare With Simple Seating",
+      "source_clip": "video/v2/clips/scene_04.webm",
+      "cues_file": "video/v2/cues_04.json",
+      "sentences": [
+        {
+          "id": "s013",
+          "cue": "s4_compare_open",
+          "target_offset_sec": 0.10,
+          "caption": "Compare this against simple list-order seating.",
+          "speech": "Compare this against simple list-order seating."
+        },
+        {
+          "id": "s014",
+          "cue": "s4_compare_hold",
+          "target_offset_sec": 0.15,
+          "caption": "Simple seating breaks 16 hard rules and splits 27 families.",
+          "speech": "Simple seating breaks sixteen hard rules and splits twenty-seven families."
+        },
+        {
+          "id": "s015",
+          "cue": "s4_compare_solver",
+          "target_offset_sec": 0.15,
+          "caption": "Our optimizer breaks zero rules and keeps every grandparent warm.",
+          "speech": "Our optimizer breaks zero rules and keeps every grandparent warm."
+        }
+      ]
+    },
+    {
+      "id": "05_heater_off",
+      "title": "Heater-Off Conflict & Fix",
+      "source_clip": "video/v2/clips/scene_05.webm",
+      "cues_file": "video/v2/cues_05.json",
+      "sentences": [
+        {
+          "id": "s016",
+          "cue": "s5_heater_off_click",
+          "target_offset_sec": 0.10,
+          "caption": "Now turn both heaters off to stress-test the hall.",
+          "speech": "Now turn both heaters off to stress-test the hall."
+        },
+        {
+          "id": "s017",
+          "cue": "s5_conflict_open",
+          "target_offset_sec": 0.15,
+          "caption": "Instead of a broken chart, it explains the math: 14 elders need sheltered seats, 0 available.",
+          "speech": "Instead of a broken chart, it explains the math: fourteen elders need sheltered seats, zero available."
+        },
+        {
+          "id": "s018",
+          "cue": "s5_fixes_hover",
+          "target_offset_sec": 0.15,
+          "caption": "It ranks four concrete fixes. One click restores heaters and clears every violation.",
+          "speech": "It ranks four concrete fixes. One click restores heaters and clears every violation."
+        }
+      ]
+    },
+    {
+      "id": "06_late_rsvp",
+      "title": "Late RSVP Minimal-Disruption Repair",
+      "source_clip": "video/v2/clips/scene_06.webm",
+      "cues_file": "video/v2/cues_06.json",
+      "sentences": [
+        {
+          "id": "s019",
+          "cue": "s6_lock_card",
+          "target_offset_sec": 0.15,
+          "caption": "Next, lock a printed card; elders stay auto-locked too.",
+          "speech": "Next, lock a printed card. Elders stay auto-locked too."
+        },
+        {
+          "id": "s020",
+          "cue": "s6_modal_open",
+          "target_offset_sec": 0.15,
+          "caption": "Add the late five-person Kulkarni family, including a 74-year-old elder.",
+          "speech": "Add the late five person Kool-kar-nee family, including a seventy-four-year-old elder."
+        },
+        {
+          "id": "s021",
+          "cue": "s6_preview_click",
+          "target_offset_sec": 0.10,
+          "caption": "Preview who moves before saving a single change.",
+          "speech": "Preview who moves before saving a single change."
+        },
+        {
+          "id": "s022",
+          "cue": "s6_ripple_visible",
+          "target_offset_sec": 0.15,
+          "caption": "Repair seats all five together at warm table T28, moving just 4 guests and 0 locked cards.",
+          "speech": "Repair seats all five together at warm table T twenty-eight, moving just four guests and zero locked cards."
+        }
+      ]
+    },
+    {
+      "id": "07a_aws_panel",
+      "title": "Where AWS Fits (App Panel & Judge Page)",
+      "source_clip": "video/v2/clips/scene_07a.webm",
+      "cues_file": "video/v2/cues_07a.json",
+      "sentences": [
+        {
+          "id": "s023",
+          "cue": "s7_aws_open",
+          "target_offset_sec": 0.15,
+          "caption": "Here is how every solve runs in AWS ap-south-1, deployed with SAM.",
+          "speech": "Here is how every solve runs in A W S A P south one, deployed with S-A-M."
+        },
+        {
+          "id": "s024",
+          "cue": "s7_aws_diagram",
+          "target_offset_sec": 0.15,
+          "caption": "Amplify Hosting serves the app through throttled API Gateway to pure Python 3.12 Lambda functions.",
+          "speech": "Amplify Hosting serves the app through throttled A P I Gateway to pure Python three point twelve Lambda functions."
+        },
+        {
+          "id": "s025",
+          "cue": "s7_aws_timings",
+          "target_offset_sec": 0.15,
+          "caption": "DynamoDB stores plans, an EventBridge warmer runs every 5 minutes, and CloudWatch guards three alarms.",
+          "speech": "Dynamo D B stores plans, an Event Bridge warmer runs every five minutes, and CloudWatch guards three alarms."
+        }
+      ]
+    },
+    {
+      "id": "07b_sfn_replay",
+      "title": "Step Functions Express Trace Replay",
+      "source_clip": "video/sfn_workflow_20s.mp4",
+      "cues_file": "video/v2/cues_07b.json",
+      "sentences": [
+        {
+          "id": "s026",
+          "cue": "s7_sfn_start",
+          "target_offset_sec": 0.15,
+          "caption": "This Step Functions Express trace comes from real CloudWatch Logs.",
+          "speech": "This Step Functions Express trace comes from real CloudWatch Logs."
+        },
+        {
+          "id": "s027",
+          "cue": "s7_sfn_map",
+          "target_offset_sec": 0.15,
+          "caption": "Validate checks rules, SolveMap fans out five parallel seeds, and PickBest chooses each flavor.",
+          "speech": "Validate checks rules, Solve Map fans out five parallel seeds, and Pick Best chooses each flavor."
+        },
+        {
+          "id": "s028",
+          "cue": "s7_sfn_branch",
+          "target_offset_sec": 0.15,
+          "caption": "The Choice state saves valid plans to DynamoDB or routes conflicts to the explainer.",
+          "speech": "The Choice state saves valid plans to Dynamo D B or routes conflicts to the explainer."
+        }
+      ]
+    },
+    {
+      "id": "08_close",
+      "title": "Close & Live Links",
+      "source_clip": "video/v2/clips/scene_08.webm",
+      "cues_file": "video/v2/cues_08.json",
+      "sentences": [
+        {
+          "id": "s029",
+          "cue": "s8_close_visible",
+          "target_offset_sec": 0.15,
+          "caption": "Verified by 91 Python tests, 44 UI tests, and 0 serious accessibility issues.",
+          "speech": "Verified by ninety-one Python tests, forty-four U I tests, and zero serious accessibility issues."
+        },
+        {
+          "id": "s030",
+          "cue": "s8_url_highlight",
+          "target_offset_sec": 0.15,
+          "caption": "Try Shaadi Seating Solver live at the link on screen. Code is public on GitHub.",
+          "speech": "Try Shaadi Seating Solver live at the link on screen. Code is public on GitHub."
+        }
+      ]
+    }
+  ]
+}
